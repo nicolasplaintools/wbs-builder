@@ -51,8 +51,26 @@ export function layout(tree, options = {}) {
   h.each((d) => {
     rowHeight[d.depth] = Math.max(rowHeight[d.depth] ?? 0, elementHeight(node(tree, d.data)));
   });
+  // A work package's activities hang below it, in the rows of other branches. A row that has a node
+  // in the activities' column must start below them, so nothing ever overlaps.
+  const hasActs = (n) => o.showActivities && !n.collapsed && n.children.length > 0 && node(tree, n.children[0]).type === 'activity';
+  const stackHeight = (n) => n.children.reduce((sum, a) => sum + activityHeight(node(tree, a)) + o.activityGap, 0);
+  const byDepth = [];
+  h.each((d) => { (byDepth[d.depth] ??= []).push(d); });
   const rowTop = [];
-  rowHeight.reduce((top, rh, i) => { rowTop[i] = top; return top + rh + o.vGap; }, 0);
+  byDepth.forEach((row, r) => {
+    let top = r === 0 ? 0 : rowTop[r - 1] + rowHeight[r - 1] + o.vGap;
+    for (let dd = 0; dd < r; dd++) {
+      for (const wp of byDepth[dd]) {
+        const wn = node(tree, wp.data);
+        if (!hasActs(wn)) continue;
+        const left = wp.x + shift - o.elementWidth / 2;
+        const clash = row.some((q) => { const qx = q.x + shift - o.elementWidth / 2; return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap; });
+        if (clash) top = Math.max(top, rowTop[dd] + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap);
+      }
+    }
+    rowTop[r] = top;
+  });
 
   const nodes = new Map();
   const edges = [];
@@ -94,7 +112,7 @@ export function layout(tree, options = {}) {
     if (d.parent) {
       const px = d.parent.x + shift;
       const pBottom = rowTop[d.parent.depth] + elementHeight(node(tree, d.parent.data));
-      const mid = pBottom + o.vGap / 2;
+      const mid = y - o.vGap / 2; // the bus runs just above the child row, below any activities hanging in between
       edges.push({ from: d.parent.data, to: d.data, points: [[px, pBottom], [px, mid], [cx, mid], [cx, y]] });
     }
   });

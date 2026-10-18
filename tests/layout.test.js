@@ -5,6 +5,7 @@ import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src
 import { createTree, setCollapsed } from '../src/model/tree.js';
 import { estimateLines, layout } from '../src/layout/layout.js';
 import { sample } from './helpers.js';
+import { demoTree } from '../src/io/demo.js';
 
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const noOverlaps = (res) => {
@@ -122,4 +123,19 @@ test('levels: expand makes progress when only a shallow node was collapsed by ha
   assert.equal(expandOneLevel(tree), true);
   assert.equal(tree.nodes[first].collapsed, false);
   assert.equal(expandOneLevel(tree), false);
+});
+
+test('layout: no two nodes overlap, activities included, even when work packages sit at different levels', () => {
+  for (const n of [20, 60, 150, 300]) {
+    const res = layout(demoTree(n));
+    const all = [...res.nodes.values()];
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const p = all[i];
+        const q = all[j];
+        const hit = p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
+        assert.ok(!hit, `demo ${n}: ${p.id} overlaps ${q.id}`);
+      }
+    }
+  }
 });
