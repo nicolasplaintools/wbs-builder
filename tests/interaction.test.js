@@ -17,8 +17,10 @@ test('drop: middle of an element = into (last child), edges = before/after a sib
   const { tree, root, a, b, b1 } = sample();
   const res = layout(tree);
   let t = dropTarget(tree, res, b1, ...at(res, a, 0.5, 0.5));
-  assert.equal(t.ok, false); // a is a work package: it holds activities
-  assert.match(t.reason, /holds activities/);
+  // a is a work package and cannot take packages: the middle then means "next to it", by pointer side
+  assert.deepEqual([t.mode, t.parentId, t.ok], ['after', root, true]);
+  t = dropTarget(tree, res, b1, ...at(res, a, 0.4, 0.5));
+  assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['before', root, 0, true]);
 
   t = dropTarget(tree, res, b1, ...at(res, root, 0.5, 0.5));
   assert.equal(t.mode, 'into');

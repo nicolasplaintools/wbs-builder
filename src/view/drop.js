@@ -35,15 +35,23 @@ export function dropTarget(tree, result, draggedId, wx, wy) {
   else if (hit.side) mode = hit.side;
   else mode = rx < 0.25 ? 'before' : rx > 0.75 ? 'after' : 'into';
 
-  let parentId;
-  let index;
-  if (mode === 'into') {
-    parentId = hit.id;
-    index = (node(tree, parentId).children ?? []).filter((c) => c !== draggedId).length;
-  } else {
-    parentId = parentOf(tree, hit.id);
+  // where the node would land for a given mode
+  const place = (m) => {
+    if (m === 'into') {
+      const parentId = hit.id;
+      return { parentId, index: (node(tree, parentId).children ?? []).filter((c) => c !== draggedId).length };
+    }
+    const parentId = parentOf(tree, hit.id);
     const siblings = node(tree, parentId).children.filter((c) => c !== draggedId);
-    index = siblings.indexOf(hit.id) + (mode === 'after' ? 1 : 0);
+    return { parentId, index: siblings.indexOf(hit.id) + (m === 'after' ? 1 : 0) };
+  };
+
+  let { parentId, index } = place(mode);
+  // A package dropped on the middle of one that cannot take packages (a work package) is meant as
+  // "next to it": use the side of the box the pointer is on instead of refusing.
+  if (mode === 'into' && dragged.type === 'element' && hit.kind !== 'activity' && hit.id !== tree.rootId && !canMove(tree, draggedId, parentId).ok) {
+    mode = rx < 0.5 ? 'before' : 'after';
+    ({ parentId, index } = place(mode));
   }
 
   const check = canMove(tree, draggedId, parentId);
