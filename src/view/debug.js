@@ -7,6 +7,9 @@ export function enableDebug(svg, chart) {
   const lines = [];
   const log = (s) => { lines.push(s); if (lines.length > 14) lines.shift(); box.textContent = lines.join('\n'); };
   const desc = (e) => `${e.type} ${e.pointerType ?? ''} btn=${e.button}/${e.buttons} on ${e.target.closest?.('[data-id]') ? 'node ' + e.target.closest('[data-id]').dataset.id : e.target.tagName}`;
+  const stack = (e) => document.elementsFromPoint(e.clientX, e.clientY).slice(0, 5)
+    .map((x) => `${x.tagName.toLowerCase()}${x.getAttribute('class') ? '.' + x.getAttribute('class').split(' ')[0] : ''}`).join(' > ');
+  svg.addEventListener('pointerdown', (e) => log(`  at ${Math.round(e.clientX)},${Math.round(e.clientY)}: ${stack(e)}`), true);
   let moves = 0;
   for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'click', 'dragstart']) {
     svg.addEventListener(t, (e) => { moves = 0; log(desc(e) + ` dragging=${chart.dragging}`); }, true);
