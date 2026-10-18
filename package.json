@@ -1,0 +1,21 @@
+{
+  "name": "wbs-builder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.js --watch",
+    "build": "node scripts/build.js",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "@ibm/plex-sans": "1.1.0",
+    "@ibm/plex-sans-condensed": "2.0.0",
+    "d3-hierarchy": "3.1.2",
+    "jspdf": "4.2.1",
+    "svg2pdf.js": "2.8.1"
+  }
+}
