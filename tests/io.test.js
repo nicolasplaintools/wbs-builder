@@ -9,8 +9,8 @@ import { sample } from './helpers.js';
 
 const SAMPLE = `Project Alpha
   Back end
-    - Design API | 3pd
-    - Build API | 10pd
+    - Design API | 3 person-days
+    - Build API | 10 person-days
   Front end`;
 
 test('save then open returns an identical tree', () => {
@@ -124,4 +124,18 @@ test('autosave debounces, saves, and restores; corrupt records are ignored', asy
   assert.deepEqual(serialize(restored.tree), serialize(tree));
   await store.put('current', { savedAt: 'x', project: { format: 'bad' } });
   assert.equal(await auto.restore(), null);
+});
+
+test('outline: effort accepts spelled-out units and the compact ones, and is written spelled out', () => {
+  const { tree, errors } = parseOutline('P\n  E\n    - a | 1 person-day\n    - b | 2.5 person-days\n    - c | 6 person-hours\n    - d | 3pd');
+  assert.deepEqual(errors, []);
+  const eff = (name) => Object.values(tree.nodes).find((n) => n.name === name).effort;
+  assert.deepEqual([eff('a'), eff('b'), eff('c'), eff('d')], [
+    { value: 1, unit: 'pd' }, { value: 2.5, unit: 'pd' }, { value: 6, unit: 'ph' }, { value: 3, unit: 'pd' },
+  ]);
+  const out = toOutline(tree);
+  assert.match(out, /- a \| 1 person-day$/m);
+  assert.match(out, /- b \| 2.5 person-days$/m);
+  assert.match(out, /- c \| 6 person-hours$/m);
+  assert.deepEqual(serialize(parseOutline(out).tree).nodes.map((n) => n.effort), serialize(tree).nodes.map((n) => n.effort));
 });

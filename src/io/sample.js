@@ -2,31 +2,31 @@
 export const SAMPLE_OUTLINE = `Website Redesign
   Discovery
     User research
-      - Interview stakeholders | 4pd
-      - Analyse current traffic | 2pd
+      - Interview stakeholders | 4 person-days
+      - Analyse current traffic | 2 person-days
     Requirements
-      - Write requirements document | 5pd
-      - Review with client | 1pd
+      - Write requirements document | 5 person-days
+      - Review with client | 1 person-days
   Design
     Visual design
-      - Design home page | 3pd
-      - Design article template | 4pd
-      - Design style guide | 3pd
+      - Design home page | 3 person-days
+      - Design article template | 4 person-days
+      - Design style guide | 3 person-days
     Prototype
   Build
     Front end
-      - Implement templates | 12pd
-      - Build component library | 8pd
+      - Implement templates | 12 person-days
+      - Build component library | 8 person-days
       - Accessibility fixes
     Back end
-      - Design API | 3pd
-      - Build API | 10pd
+      - Design API | 3 person-days
+      - Build API | 10 person-days
     Content migration
-      - Export old articles | 2pd
-      - Import into the new system | 4pd
+      - Export old articles | 2 person-days
+      - Import into the new system | 4 person-days
   Launch
     Testing
-      - Write test plan | 2pd
-      - Run test cycles | 6pd
+      - Write test plan | 2 person-days
+      - Run test cycles | 6 person-days
     Go live
     Training`;

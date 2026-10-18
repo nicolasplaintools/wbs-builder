@@ -1,8 +1,10 @@
 // Indented text outline: one node per line, indentation = depth (tab or 2 spaces per level),
-// a leading "- " marks an activity; only activities take effort, "| 3pd" or "| 12ph".
+// a leading "- " marks an activity; only activities take effort, "| 3 person-days" or "| 12 person-hours".
 import { attach, childMode, makeActivity, makeElement, node } from '../model/tree.js';
 
-const EFFORT = /^(\d+(?:\.\d+)?)\s*(ph|pd)$/i;
+const EFFORT = /^(\d+(?:\.\d+)?)\s*(person-hours?|person-days?|ph|pd)$/i;
+const UNIT_OF = { ph: 'ph', pd: 'pd', 'person-hour': 'ph', 'person-hours': 'ph', 'person-day': 'pd', 'person-days': 'pd' };
+const LONG = { ph: 'person-hours', pd: 'person-days' };
 
 // -> { tree, errors: [{ line, message }] }; tree is null when there are errors
 export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {}) {
@@ -29,8 +31,8 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
     const bar = body.lastIndexOf('|');
     if (bar >= 0) {
       const m = EFFORT.exec(body.slice(bar + 1).trim());
-      if (!m) return err(line, 'Effort must look like "| 3pd" or "| 12ph".');
-      effort = { value: Number(m[1]), unit: m[2].toLowerCase() };
+      if (!m) return err(line, 'Effort must look like "| 3 person-days" or "| 12 person-hours".');
+      effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
       body = body.slice(0, bar);
     }
     const name = body.trim();
@@ -75,7 +77,7 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
 
 export function toOutline(tree) {
   const lines = [];
-  const fmt = (e) => (e ? ` | ${e.value}${e.unit}` : '');
+  const fmt = (e) => (e ? ` | ${e.value} ${e.value === 1 ? LONG[e.unit].slice(0, -1) : LONG[e.unit]}` : '');
   const walk = (id, depth) => {
     const n = node(tree, id);
     const pad = '  '.repeat(depth);

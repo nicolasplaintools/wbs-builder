@@ -13,7 +13,7 @@ test('full content: every node with its code, name, total and activities', () =>
   assert.equal(m.nodes.length, 6);
   const svg = tileSvg(m, all(m));
   assert.match(svg, /^<svg xmlns=.* viewBox="/);
-  for (const s of ['>1.1<', '>1.1-A1<', '>Design<', '>3 pd<', '>12 ph<', '>36 ph<'.replace('36 ph', '4.5 pd')]) assert.ok(svg.includes(s), s);
+  for (const s of ['>1.1<', '>1.1-A1<', '>Design<', '>3 person-days<', '>12 person-hours<', '>4.5 person-days<']) assert.ok(svg.includes(s), s);
   assert.equal(m.nodes.find((n) => n.p.id === a1).isAct, true);
 });
 
@@ -21,11 +21,11 @@ test('content options: no activities, and names/codes only without any effort', 
   const { tree } = sample();
   const effort = buildPrintModel(tree, { content: 'effort' });
   assert.equal(effort.nodes.every((n) => !n.isAct), true);
-  assert.ok(tileSvg(effort, all(effort)).includes('4.5 pd'));
+  assert.ok(tileSvg(effort, all(effort)).includes('4.5 person-days'));
   const names = buildPrintModel(tree, { content: 'names' });
   const svg = tileSvg(names, all(names));
   assert.equal(names.nodes.length, 4); // project, A, B, B1: activities are left out
-  assert.ok(!/ pd<| ph</.test(svg));
+  assert.ok(!/ person-(days?|hours?)</.test(svg));
   assert.ok(svg.includes('>1.1<') && svg.includes('>B<'));
   assert.deepEqual(Object.keys(CONTENT), ['full', 'effort', 'names']);
 });
@@ -76,6 +76,6 @@ test('texts can be split from the shapes: same texts, in chart pixels, culled pe
   const node = m.nodes.find((n) => n.p.id === a).p;
   assert.equal(code.x, node.x + 10); // inside the node, in chart pixels
   assert.equal(code.y, node.y + 19);
-  assert.ok(texts.some((t) => t.anchor === 'end' && t.str.endsWith('pd')));
+  assert.ok(texts.some((t) => t.anchor === 'end' && t.str.endsWith('person-days')));
   assert.equal(tileTexts(m, { x: 5000, y: 5000, w: 300, h: 200 }).length, 0);
 });

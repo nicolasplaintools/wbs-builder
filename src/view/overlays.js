@@ -76,7 +76,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
   function effortRow(label, effort, defaultUnit) {
     const value = h('input', { type: 'number', name: 'value', min: '0', step: '0.5', placeholder: '—', 'aria-label': `${label} value` });
     if (effort) value.value = String(effort.value);
-    const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` }, h('option', { value: 'pd' }, 'pd'), h('option', { value: 'ph' }, 'ph'));
+    const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` }, h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
     unit.value = effort?.unit ?? defaultUnit;
     return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
   }

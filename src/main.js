@@ -204,7 +204,7 @@ $('settings').addEventListener('click', () => {
     text: 'Project settings:',
     fields: [
       { name: 'hours', label: 'Hours per person-day', type: 'number', value: tree.settings.hoursPerDay, min: '0.5', step: '0.5' },
-      { name: 'unit', label: 'Show totals in', options: ['pd', 'ph'], value: tree.settings.displayUnit },
+      { name: 'unit', label: 'Show totals in', options: [['pd', 'person-days'], ['ph', 'person-hours']], value: tree.settings.displayUnit },
     ],
     actions: [
       { label: 'Apply', run: ({ hours, unit }) => attempt(() => history.execute(setSettings({ hoursPerDay: Number(hours), displayUnit: unit }))) },
