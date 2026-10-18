@@ -105,3 +105,25 @@ body {
 .popover .row input[name="name"] { flex: 1; min-width: 0; }
 .popover .row input[name="value"] { width: 80px; }
 .popover .actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* drag and drop */
+.chart.dragging, .chart.dragging .node { cursor: grabbing; }
+.node.dim { opacity: .45; }
+.drop-ind { fill: none; stroke-width: 2.5; }
+.drop-ind.ok { stroke: var(--accent); }
+.drop-ind.bad { stroke: #B3261E; stroke-dasharray: 6 4; }
+.drop-ind.bar { fill: var(--accent); stroke: none; }
+:root[data-theme="dark"] .drop-ind.bad { stroke: #F2B8B5; }
+.drag-ghost, .drag-tip {
+  position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; max-width: 240px; padding: 3px 10px;
+  border-radius: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.drag-ghost { background: var(--accent-tint); border: 1px solid var(--accent); color: var(--ink); opacity: .9; }
+.drag-tip { background: #B3261E; color: #fff; white-space: normal; max-width: 280px; }
+.drag-ghost[hidden], .drag-tip[hidden] { display: none; }
+
+/* status text must not change the toolbar's size: it appears and changes while you work, and a re-wrap would shove the canvas */
+#levels { display: inline-block; min-width: 7.5em; }
+#dirty { display: inline-block; min-width: 11.5em; }
+#saved { display: inline-block; min-width: 13.5em; text-align: right; }
+#zoom-reset { min-width: 4.5em; text-align: center; }

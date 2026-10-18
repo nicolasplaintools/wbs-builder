@@ -3,12 +3,13 @@ import { parseOutline } from './io/outline.js';
 import { createAutosave, idbStore } from './io/autosave.js';
 import { SAMPLE_OUTLINE } from './io/sample.js';
 import { demoTree } from './io/demo.js';
-import { addChildActivity, addChildElement, deleteNode, editNode } from './model/actions.js';
-import { History, setSettings } from './model/commands.js';
+import { addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder } from './model/actions.js';
+import { History, move, setSettings } from './model/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
 import { ModelError, canAddActivity, canAddElement, createTree, node, setCollapsed } from './model/tree.js';
 import { createBar } from './view/bar.js';
 import { createChart, createMeasurer } from './view/chart.js';
+import { navigate } from './view/nav.js';
 import { createOverlays } from './view/overlays.js';
 
 const $ = (id) => document.getElementById(id);
@@ -55,6 +56,12 @@ const chart = createChart($('canvas'), {
   onViewport: (vp) => { $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp); },
   onToggleCollapse: (id) => { setCollapsed(tree, id, !node(tree, id).collapsed); changed(); },
   onActivate: (id) => overlays.openForm(id),
+  onDrop: (id, target) => attempt(() => {
+    setCollapsed(tree, target.parentId, false); // the moved node must not vanish into a collapsed parent
+    history.execute(move(id, target.parentId, target.index));
+    chart.select(id);
+  }),
+  onRefused: (reason) => bar.message(reason, true),
 });
 
 function styleGrid(vp) {
@@ -114,14 +121,41 @@ function addAndEdit(add, parentId) {
 
 chart.svg.addEventListener('keydown', (e) => {
   const id = chart.selected;
-  if (!id || overlays.busy || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'F2' || e.key === 'Enter') overlays.openForm(id);
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && id !== tree.rootId) overlays.openConfirm(id);
-  else if (e.key === 'Insert') {
+  if (!id || overlays.busy) return;
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key;
+
+  if (mod && !e.altKey && key.toLowerCase() === 'x' && id !== tree.rootId) { // cut: dimmed until pasted
+    chart.setCut(id);
+    bar.message('Cut. Select the new parent and press Ctrl/Cmd+V.');
+  } else if (mod && !e.altKey && key.toLowerCase() === 'v' && chart.cutId) { // paste as the last child
+    const cut = chart.cutId;
+    attempt(() => {
+      setCollapsed(tree, id, false);
+      pasteAsChild(history, cut, id);
+      chart.setCut(null);
+      chart.select(cut);
+    });
+  } else if (mod) {
+    return;
+  } else if (e.altKey && /^Arrow(Up|Left)$/.test(key)) { // reorder among siblings
+    attempt(() => reorder(history, id, -1));
+  } else if (e.altKey && /^Arrow(Down|Right)$/.test(key)) {
+    attempt(() => reorder(history, id, 1));
+  } else if (e.altKey) {
+    return;
+  } else if (/^(Arrow(Up|Down|Left|Right)|Home)$/.test(key)) { // move the selection through the tree
+    const step = navigate(tree, chart.layout, id, key);
+    if (step?.select) chart.select(step.select);
+    else if (step?.expand) { setCollapsed(tree, step.expand, false); changed(); }
+  } else if (key === 'F2' || key === 'Enter') overlays.openForm(id);
+  else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) overlays.openConfirm(id);
+  else if (key === 'Insert') {
     if (e.shiftKey ? canAddActivity(tree, id) : canAddElement(tree, id)) addAndEdit(e.shiftKey ? addChildActivity : addChildElement, id);
     else if (!e.shiftKey && canAddActivity(tree, id)) addAndEdit(addChildActivity, id);
-  } else if (e.key === 'Escape') chart.select(null);
-  else return;
+  } else if (key === 'Escape') {
+    if (chart.cutId) { chart.setCut(null); bar.clear(); } else chart.select(null);
+  } else return;
   e.preventDefault();
 });
 
@@ -278,5 +312,5 @@ const within = (promise, ms) => Promise.race([Promise.resolve(promise), new Prom
     }
   }
   // names wrap with the real font once it is loaded
-  fontsReady.then(() => { if (tree) { render(); chart.fit(); } });
+  fontsReady.then(() => { if (tree) { render(); if (!chart.touched) chart.fit(); } });
 })();

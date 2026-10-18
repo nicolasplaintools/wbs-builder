@@ -1,9 +1,10 @@
 // SVG chart: one transform on a root group for zoom/pan, nodes re-rendered by keyed diffing.
 import { codes } from '../model/numbering.js';
 import { rollup } from '../model/rollup.js';
-import { node } from '../model/tree.js';
+import { node, parentOf } from '../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
+import { dropTarget } from './drop.js';
 import { fmtEffort, fmtTotal } from './format.js';
 import { fit, panBy, reveal, zoomAt } from './viewport.js';
 
@@ -11,12 +12,22 @@ const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
 const MAX_LINES = 3;
 const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
+const DRAG_THRESHOLD = 5; // px a mouse must travel before a press becomes a drag
+const LONG_PRESS = 400; // ms a finger must rest on a node to drag it instead of panning
+const KIND_LABEL = { project: 'project', summary: 'summary element', workPackage: 'work package', planningPackage: 'planning package', activity: 'activity' };
 
 function el(name, attrs = {}, text) {
   const e = document.createElementNS(NS, name);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (text !== undefined) e.textContent = text;
   return e;
+}
+
+function div(cls) {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.hidden = true;
+  return d;
 }
 
 // canvas-based width of a string in the node label font
@@ -28,19 +39,25 @@ export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-seri
   };
 }
 
-export function createChart(container, { measureText, onSelect, onToggleCollapse, onViewport, onActivate } = {}) {
-  const svg = el('svg', { class: 'chart', tabindex: '0', role: 'img', 'aria-label': 'WBS chart' });
+export function createChart(container, { measureText, onSelect, onToggleCollapse, onViewport, onActivate, onDrop, onRefused } = {}) {
+  const svg = el('svg', { class: 'chart', tabindex: '0', role: 'tree', 'aria-label': 'WBS chart' });
   const world = el('g');
   const edgeLayer = el('g');
   const nodeLayer = el('g');
-  world.append(edgeLayer, nodeLayer);
+  const indicatorLayer = el('g', { 'pointer-events': 'none' });
+  world.append(edgeLayer, nodeLayer, indicatorLayer);
   svg.append(world);
-  container.append(svg);
+  const ghost = div('drag-ghost');
+  const tip = div('drag-tip');
+  container.append(svg, ghost, tip);
 
   let tree = null;
   let options = { showActivities: true };
   let result = null;
   let selected = null;
+  let cutId = null; // node waiting to be pasted (dimmed)
+  let dragId = null; // node being dragged (dimmed)
+  let touched = false; // the user has panned or zoomed since the last fit
   let vp = { scale: 1, tx: 0, ty: 0 };
   const listeners = new Set();
   const notify = () => listeners.forEach((fn) => fn());
@@ -94,6 +111,15 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     }
   }
 
+  // ARIA tree position of a node: flat treeitems with level / position / set size
+  function ariaFor(p, n, info) {
+    const parent = parentOf(tree, p.id);
+    const siblings = parent ? node(tree, parent).children : [p.id];
+    const level = p.kind === 'activity' ? result.nodes.get(parent).level + 1 : p.level;
+    const label = `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}, ${p.kind === 'activity' ? fmtEffort(n.effort) : fmtTotal(info.hours, info.unit, info.hoursPerDay)}`;
+    return { 'aria-level': level, 'aria-posinset': siblings.indexOf(p.id) + 1, 'aria-setsize': siblings.length, 'aria-label': label, ...(info.chevron ? { 'aria-expanded': String(!n.collapsed) } : {}) };
+  }
+
   function refresh() {
     if (!tree) return;
     result = layout(tree, { showActivities: options.showActivities, measureText });
@@ -112,10 +138,12 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
         code: code.get(p.id), hours: t.hours, rough: t.rough && p.kind === 'planningPackage', incomplete: t.incomplete, unit, hoursPerDay,
         chevron: hasElems || (hasActs && options.showActivities),
       };
-      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.collapsed, info, n.type === 'activity' ? n.effort : 0, p.id === selected]);
+      const aria = ariaFor(p, n, info);
+      const dim = p.id === cutId || p.id === dragId;
+      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.collapsed, info, n.type === 'activity' ? n.effort : 0, p.id === selected, dim, aria]);
       let view = nodeViews.get(p.id);
       if (!view) {
-        const g = el('g', { 'data-id': p.id });
+        const g = el('g', { 'data-id': p.id, id: `node-${p.id}`, role: 'treeitem' });
         nodeLayer.append(g);
         view = { g, sig: '' };
         nodeViews.set(p.id, view);
@@ -123,7 +151,10 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       if (view.sig !== sig) {
         view.sig = sig;
         view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
-        view.g.setAttribute('class', `node k-${p.kind}${p.id === selected ? ' sel' : ''}`);
+        view.g.setAttribute('class', `node k-${p.kind}${p.id === selected ? ' sel' : ''}${dim ? ' dim' : ''}`);
+        view.g.setAttribute('aria-selected', String(p.id === selected));
+        for (const a of ['aria-expanded']) view.g.removeAttribute(a);
+        for (const [k, v] of Object.entries(aria)) view.g.setAttribute(k, v);
         drawNode(view.g, p, n, info);
       }
     }
@@ -150,6 +181,12 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     notify();
   }
 
+  function setSelected(id) {
+    selected = id;
+    if (id) svg.setAttribute('aria-activedescendant', `node-${id}`);
+    else svg.removeAttribute('aria-activedescendant');
+  }
+
   // ---- public api ----
 
   const api = {
@@ -157,25 +194,29 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     setTree(t, o = options) {
       tree = t;
       options = o;
-      if (selected && !t.nodes[selected]) selected = null;
+      if (selected && !t.nodes[selected]) setSelected(null);
+      if (cutId && !t.nodes[cutId]) cutId = null;
       refresh();
     },
     refresh,
     get viewport() { return vp; },
     get bounds() { return result ?? { width: 0, height: 0 }; },
-    fit() { if (result) applyViewport(fit(result, size())); },
-    zoomBy(factor) { const s = size(); applyViewport(zoomAt(vp, factor, s.w / 2, s.h / 2)); },
+    get layout() { return result; },
+    fit() { if (result) { touched = false; applyViewport(fit(result, size())); } },
+    get touched() { return touched; },
+    zoomBy(factor) { touched = true; const s = size(); applyViewport(zoomAt(vp, factor, s.w / 2, s.h / 2)); },
     zoomTo(scale) { this.zoomBy(scale / vp.scale); },
     select(id, { scrollIntoView = true } = {}) {
-      selected = id;
+      setSelected(id);
       refresh();
-      if (id && scrollIntoView && result?.nodes.has(id)) {
-        const p = result.nodes.get(id);
-        applyViewport(reveal(vp, p, size()));
-      }
+      if (id && scrollIntoView && result?.nodes.has(id)) applyViewport(reveal(vp, result.nodes.get(id), size()));
       onSelect?.(id);
     },
     get selected() { return selected; },
+    // the node waiting to be pasted after Cut, shown dimmed
+    setCut(id) { cutId = id; refresh(); },
+    get cutId() { return cutId; },
+    get dragging() { return !!drag?.active; },
     // called after every refresh and viewport change (overlays reposition themselves)
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     // node rectangle in container pixels, or null if the node is not currently drawn
@@ -187,15 +228,17 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     focus() { svg.focus({ preventScroll: true }); },
   };
 
-  // ---- interaction: wheel, drag, pinch, keyboard ----
+  // ---- interaction: wheel, pan, pinch, drag ----
 
   const local = (e) => {
     const r = svg.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
+  const toWorld = ([x, y]) => [(x - vp.tx) / vp.scale, (y - vp.ty) / vp.scale];
 
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
+    touched = true;
     if (e.ctrlKey || e.metaKey) { // ctrl/cmd + wheel, and trackpad pinch (reported as ctrl+wheel)
       const [x, y] = local(e);
       // a mouse notch reports +-100, a pinch many small deltas: clamp so a notch is about 1.3x
@@ -205,10 +248,11 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     }
   }, { passive: false });
 
-  const pointers = new Map();
+  const pointers = new Map(); // pointers that are panning / pinching
   let last = null;
   let moved = false;
   let spaceDown = false;
+  let drag = null; // { id, pointerId, x0, y0, touch, active, timer, pos, target, raf }
 
   const gesture = () => {
     const pts = [...pointers.values()];
@@ -218,35 +262,133 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     return { mx, my, d };
   };
 
-  svg.addEventListener('pointerdown', (e) => {
-    svg.focus({ preventScroll: true });
-    const onNode = !!e.target.closest('[data-id]');
-    if (e.pointerType === 'mouse' && (e.button !== 0 || (onNode && !spaceDown))) return;
+  function startPan(e) {
     pointers.set(e.pointerId, local(e));
     svg.setPointerCapture(e.pointerId);
     last = gesture();
-    moved = false;
     svg.classList.add('panning');
+  }
+
+  // -- node dragging --
+
+  function drawIndicator(target) {
+    indicatorLayer.replaceChildren();
+    if (!target) return;
+    const i = target.indicator;
+    const cls = `drop-ind ${target.ok ? 'ok' : 'bad'}`;
+    if (i.type === 'box') indicatorLayer.append(el('rect', { class: cls, x: i.x - 3, y: i.y - 3, width: i.w + 6, height: i.h + 6, rx: 8 }));
+    else if (i.type === 'vbar') indicatorLayer.append(el('rect', { class: cls + ' bar', x: i.x - 2, y: i.y, width: 4, height: i.h, rx: 2 }));
+    else indicatorLayer.append(el('rect', { class: cls + ' bar', x: i.x, y: i.y - 2, width: i.w, height: 4, rx: 2 }));
+  }
+
+  function updateDrag() {
+    const [lx, ly] = drag.pos;
+    ghost.style.transform = `translate(${lx + 14}px, ${ly + 14}px)`;
+    drag.target = dropTarget(tree, result, drag.id, ...toWorld(drag.pos));
+    drawIndicator(drag.target);
+    const refused = drag.target && !drag.target.ok;
+    tip.hidden = !refused;
+    if (refused) {
+      tip.textContent = drag.target.reason;
+      tip.style.transform = `translate(${lx + 14}px, ${ly + 44}px)`;
+    }
+  }
+
+  // while dragging near an edge the chart scrolls on its own, so far-away targets stay reachable
+  function autoPan() {
+    if (!drag?.active) return;
+    const { w, h } = size();
+    const [x, y] = drag.pos;
+    const edge = 48;
+    const dx = x < edge ? 12 : x > w - edge ? -12 : 0;
+    const dy = y < edge ? 12 : y > h - edge ? -12 : 0;
+    if (dx || dy) { applyViewport(panBy(vp, dx, dy)); updateDrag(); }
+    drag.raf = requestAnimationFrame(autoPan);
+  }
+
+  function activateDrag() {
+    if (!drag || drag.active) return;
+    drag.active = true;
+    svg.setPointerCapture(drag.pointerId);
+    dragId = drag.id;
+    moved = true;
+    api.select(drag.id, { scrollIntoView: false });
+    ghost.textContent = node(tree, drag.id).name;
+    ghost.hidden = false;
+    svg.classList.add('dragging');
+    updateDrag();
+    drag.raf = requestAnimationFrame(autoPan);
+  }
+
+  function endDrag({ drop }) {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    cancelAnimationFrame(drag.raf);
+    const { active, id, target } = drag;
+    drag = null;
+    if (!active) return;
+    dragId = null;
+    ghost.hidden = true;
+    tip.hidden = true;
+    indicatorLayer.replaceChildren();
+    svg.classList.remove('dragging');
+    refresh();
+    if (!drop || !target) return;
+    if (target.ok) { if (!target.noop) onDrop?.(id, target); }
+    else onRefused?.(target.reason);
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    svg.focus({ preventScroll: true });
+    moved = false;
+    if (drag) endDrag({ drop: false }); // a second finger cancels a drag
+    const onNode = e.target.closest('[data-id]');
+    if (e.pointerType === 'mouse') {
+      if (e.button !== 0) return;
+      if (onNode && !spaceDown) { // a press on a node may become a drag; a plain click selects it
+        drag = { id: onNode.dataset.id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, touch: false, active: false, pos: local(e) };
+        return; // no pointer capture yet: a plain click must still reach the node
+      }
+      startPan(e);
+    } else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
+      drag = { id: onNode.dataset.id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, touch: true, active: false, pos: local(e) };
+      drag.timer = setTimeout(activateDrag, LONG_PRESS);
+    } else {
+      startPan(e);
+    }
   });
 
   svg.addEventListener('pointermove', (e) => {
+    if (drag && drag.pointerId === e.pointerId) {
+      drag.pos = local(e);
+      if (drag.active) { updateDrag(); return; }
+      const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
+      if (!drag.touch && dist > DRAG_THRESHOLD) activateDrag();
+      else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
+        clearTimeout(drag.timer);
+        drag = null;
+        startPan(e);
+      }
+      return;
+    }
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, local(e));
     const g = gesture();
     let next = panBy(vp, g.mx - last.mx, g.my - last.my);
     if (pointers.size > 1 && last.d > 0) next = zoomAt(next, g.d / last.d, g.mx, g.my);
-    if (Math.abs(g.mx - last.mx) + Math.abs(g.my - last.my) > 0) moved = true;
+    if (Math.abs(g.mx - last.mx) + Math.abs(g.my - last.my) > 0) { moved = true; touched = true; }
     last = g;
     applyViewport(next);
   });
 
-  const endPointer = (e) => {
+  const endPointer = (e, cancelled) => {
+    if (drag && drag.pointerId === e.pointerId) { endDrag({ drop: !cancelled }); return; }
     if (!pointers.delete(e.pointerId)) return;
     last = pointers.size ? gesture() : null;
     if (!pointers.size) svg.classList.remove('panning');
   };
-  svg.addEventListener('pointerup', endPointer);
-  svg.addEventListener('pointercancel', endPointer);
+  svg.addEventListener('pointerup', (e) => endPointer(e, false));
+  svg.addEventListener('pointercancel', (e) => endPointer(e, true));
 
   svg.addEventListener('click', (e) => {
     if (moved) { moved = false; return; }
@@ -263,7 +405,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
 
   svg.addEventListener('keydown', (e) => {
     if (e.key === ' ') { spaceDown = true; svg.classList.add('space'); e.preventDefault(); return; }
-    if (selected) return; // with a selection the arrows belong to node navigation (editing phase)
+    if (e.key === 'Escape' && drag?.active) { endDrag({ drop: false }); return; }
+    if (selected) return; // with a selection the arrows belong to node navigation
     const step = 60;
     const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
     if (d) { e.preventDefault(); applyViewport(panBy(vp, ...d)); }
