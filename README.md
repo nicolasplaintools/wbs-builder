@@ -37,6 +37,8 @@ Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages
 | --- | --- |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
+
+`npm run build` also writes `wbs-builder.zip` (the same site, without source maps) for Cloudflare's direct-upload option; files sit at the archive root.
 | Node version | 22 (env `NODE_VERSION=22`) |
 
 `public/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin) and long-lived caching for fonts and hashed chunks. `bitbucket-pipelines.yml` runs the tests and build on every push. After connecting a custom domain, nothing else in the app needs to change.

@@ -1,5 +1,7 @@
 import { build, context } from 'esbuild';
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
+import { statSync } from 'node:fs';
+import { zipDirectory } from './zip.js';
 
 const watch = process.argv.includes('--watch');
 const options = {
@@ -30,4 +32,7 @@ if (watch) {
   rmSync('dist', { recursive: true, force: true });
   copyStatic();
   await build({ ...options, minify: true });
+  // the same site as one archive, ready for Cloudflare Pages direct upload; source maps stay out of it
+  const files = zipDirectory('dist', 'wbs-builder.zip', { exclude: (name) => name.endsWith('.map') });
+  console.log(`wbs-builder.zip: ${files} files, ${(statSync('wbs-builder.zip').size / 1e6).toFixed(1)} MB`);
 }
