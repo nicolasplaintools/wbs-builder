@@ -16,7 +16,7 @@ const NAME_HINT = {
   activity: 'Action, verb + noun (e.g. “Design API”)',
 };
 
-export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete }) {
+export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onPrintBranch }) {
   const bar = h('div', { class: 'ctx', role: 'toolbar', 'aria-label': 'Node actions' });
   const pop = h('form', { class: 'popover', 'aria-label': 'Edit node' });
   bar.hidden = true;
@@ -53,6 +53,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     if (canAddElement(t, id)) els.push(button('+ Element', () => onAddElement(id), { title: 'Add child element (Insert)' }));
     if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
+    if (id !== t.rootId && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id), { title: 'Print this branch to PDF' }));
     if (id !== t.rootId) els.push(button('Delete', () => openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
     bar.replaceChildren(...els);
   }

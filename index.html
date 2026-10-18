@@ -33,13 +33,16 @@
       <span id="levels" class="status" aria-live="polite"></span>
     </div>
     <label class="check"><input id="show-activities" type="checkbox" checked> Show activities</label>
+    <button id="print" type="button">Print…</button>
     <button id="settings" type="button">Settings</button>
-    <span id="dirty" class="status dirty" aria-live="polite"></span>
-    <span id="saved" class="status" aria-live="polite"></span>
     <button id="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
   </header>
   <div id="message" class="message" role="status" hidden></div>
   <main id="canvas" class="canvas"></main>
+  <footer class="statusbar">
+    <span id="dirty" class="status dirty" aria-live="polite"></span>
+    <span id="saved" class="status" aria-live="polite"></span>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -14,3 +14,10 @@ Findings the print module must respect:
 4. **The SVG needs a `viewBox`**, otherwise the output is clipped to the width/height attributes.
 5. Fonts are not subset (about 200 KB per face per PDF); acceptable for v1.
 6. Poppler prints `Unknown character collection 'Adobe-Identity-H'` while rendering; harmless (missing CJK data).
+
+## Print performance (Phase 6)
+
+svg2pdf costs about 1.5 ms per `<text>` element (font and style resolution) and almost nothing per call, so a
+24-sheet chart of 500 nodes took 2.7-3.4 s to draw. The PDF module now sends only the shapes through svg2pdf and places
+the texts with jsPDF directly (same positions, from the same model, clipped to the printable area): drawing fell to
+0.3-0.6 s and the whole export to about 1.2 s, with a visually identical result.

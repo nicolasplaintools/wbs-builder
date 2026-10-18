@@ -11,6 +11,7 @@ import { createBar } from './view/bar.js';
 import { createChart, createMeasurer } from './view/chart.js';
 import { navigate } from './view/nav.js';
 import { createOverlays } from './view/overlays.js';
+import { createPrintPanel } from './view/print-panel.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -76,6 +77,7 @@ function render() {
   $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
+  if (printPanel.isOpen) printPanel.refresh();
 }
 
 function changed() {
@@ -110,7 +112,14 @@ const overlays = createOverlays($('canvas'), chart, {
   onAddActivity: (id) => addAndEdit(addChildActivity, id),
   onApply: (id, fields) => attempt(() => editNode(history, id, fields)),
   onDelete: (id) => attempt(() => chart.select(deleteNode(history, id))),
+  onPrintBranch: () => printPanel.open({ scope: 'branch' }),
 });
+
+const printPanel = createPrintPanel($('canvas'), {
+  chart,
+  getContext: () => ({ tree, selected: chart.selected, measureText, projectName: node(tree, tree.rootId).name }),
+});
+$('print').addEventListener('click', () => printPanel.open({ scope: 'whole' }));
 
 function addAndEdit(add, parentId) {
   const id = attempt(() => add(history, parentId));

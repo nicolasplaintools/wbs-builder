@@ -3,11 +3,12 @@ import { cpSync, mkdirSync, rmSync } from 'node:fs';
 
 const watch = process.argv.includes('--watch');
 const options = {
-  entryPoints: ['src/main.js'],
+  entryPoints: { app: 'src/main.js' },
   bundle: true,
   format: 'esm',
-  outfile: 'dist/app.js',
-  loader: { '.ttf': 'dataurl' },
+  splitting: true, // the PDF module (jsPDF) loads only when you print
+  outdir: 'dist',
+  chunkNames: 'chunks/[name]-[hash]',
   sourcemap: true,
   logLevel: 'info',
 };
@@ -16,7 +17,7 @@ function copyStatic() {
   mkdirSync('dist', { recursive: true });
   cpSync('index.html', 'dist/index.html');
   cpSync('src/styles.css', 'dist/styles.css');
-  cpSync('public', 'dist', { recursive: true, filter: (src) => !src.endsWith('.ttf') });
+  cpSync('public', 'dist', { recursive: true }); // the TTFs are fetched when a PDF is made
 }
 
 if (watch) {

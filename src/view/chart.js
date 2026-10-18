@@ -44,8 +44,9 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   const world = el('g');
   const edgeLayer = el('g');
   const nodeLayer = el('g');
+  const previewLayer = el('g', { 'pointer-events': 'none' });
   const indicatorLayer = el('g', { 'pointer-events': 'none' });
-  world.append(edgeLayer, nodeLayer, indicatorLayer);
+  world.append(edgeLayer, nodeLayer, previewLayer, indicatorLayer);
   svg.append(world);
   const ghost = div('drag-ghost');
   const tip = div('drag-tip');
@@ -213,6 +214,17 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       onSelect?.(id);
     },
     get selected() { return selected; },
+    // sheet grid of the print panel: { tiles: [{ x, y, w, h, label }], dx, dy } in chart pixels, or null
+    setPreview(preview) {
+      previewLayer.replaceChildren();
+      if (!preview) return;
+      const g = el('g', { transform: `translate(${preview.dx} ${preview.dy})` });
+      for (const t of preview.tiles) {
+        g.append(el('rect', { class: 'preview-tile', x: t.x, y: t.y, width: t.w, height: t.h }));
+        g.append(el('text', { class: 'preview-label', x: t.x + 14, y: t.y + 34 }, t.label));
+      }
+      previewLayer.append(g);
+    },
     // the node waiting to be pasted after Cut, shown dimmed
     setCut(id) { cutId = id; refresh(); },
     get cutId() { return cutId; },
