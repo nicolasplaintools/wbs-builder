@@ -323,6 +323,10 @@ $('expand').addEventListener('click', () => { expandOneLevel(tree); changed(); }
 $('show-activities').addEventListener('change', (e) => { showActivities = e.target.checked; render(); });
 
 // ---- start ----
+if (new URLSearchParams(location.search).has('debug')) {
+  import('./view/debug.js').then((m) => m.enableDebug($('canvas').querySelector('svg'), chart));
+}
+
 // Neither fonts nor IndexedDB may keep the app blank: give up waiting after a moment.
 const within = (promise, ms) => Promise.race([Promise.resolve(promise), new Promise((r) => setTimeout(() => r(null), ms))]);
 
