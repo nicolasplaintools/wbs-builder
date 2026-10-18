@@ -41,7 +41,7 @@ test('a branch prints on its own with its real codes; collapsed nodes keep their
   assert.ok(tileSvg(c, all(c)).includes('>+1<'));
 });
 
-test('markers: rough estimate on planning packages, incomplete mark above missing estimates', () => {
+test('markers: incomplete mark above missing estimates', () => {
   const { tree, h, a, root } = sample();
   h.execute(addActivity(a, 'No estimate'));
   const m = buildPrintModel(tree);

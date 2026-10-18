@@ -5,7 +5,6 @@ import { parseOutline, toOutline } from '../src/io/outline.js';
 import { createAutosave, memoryStore } from '../src/io/autosave.js';
 import { codes } from '../src/model/numbering.js';
 import { rollup } from '../src/model/rollup.js';
-import { setRoughEffort } from '../src/model/commands.js';
 import { sample } from './helpers.js';
 
 const SAMPLE = `Project Alpha
@@ -16,7 +15,6 @@ const SAMPLE = `Project Alpha
 
 test('save then open returns an identical tree', () => {
   const { tree, h, b1 } = sample();
-  h.execute(setRoughEffort(b1, { value: 4, unit: 'ph' }));
   const back = parseFile(toJson(tree));
   assert.deepEqual(serialize(back), serialize(tree));
   assert.deepEqual([...codes(back)], [...codes(tree)]);
@@ -57,11 +55,26 @@ test('the sample outline imports to the expected tree', () => {
   assert.equal(toOutline(tree), SAMPLE);
 });
 
-test('outline: tabs, ph units, rough estimates and CRLF are accepted', () => {
-  const { tree, errors } = parseOutline('P\r\n\tE | 2pd\r\n\tF\r\n\t\t- a | 6ph');
+test('outline: tabs, ph units, and CRLF are accepted', () => {
+  const { tree, errors } = parseOutline('P\r\n\tE\r\n\tF\r\n\t\t- a | 6ph');
   assert.deepEqual(errors, []);
-  const e = Object.values(tree.nodes).find((n) => n.name === 'E');
-  assert.deepEqual(e.roughEffort, { value: 2, unit: 'pd' });
+  const a = Object.values(tree.nodes).find((n) => n.name === 'a');
+  assert.deepEqual(a.effort, { value: 6, unit: 'ph' });
+});
+
+test('outline: a package with effort is refused, effort belongs to activities', () => {
+  const { errors } = parseOutline('P\n  E | 2pd');
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].line, 2);
+  assert.match(errors[0].message, /activit/);
+});
+
+test('files saved with the old rough estimate still open, the estimate is dropped', () => {
+  const { tree, b1 } = sample();
+  const data = JSON.parse(toJson(tree));
+  data.nodes.find((n) => n.id === b1).roughEffort = { value: 4, unit: 'ph' };
+  const back = parseFile(JSON.stringify(data));
+  assert.equal('roughEffort' in back.nodes[b1], false);
 });
 
 test('outline: bad lines are reported with line numbers, never silently dropped', () => {
@@ -86,7 +99,7 @@ test('outline: bad lines are reported with line numbers, never silently dropped'
   assert.match(errors[0].message, /holds activities/);
 });
 
-test('outline: element with children and its own effort, empty and rootless input', () => {
+test('outline: package with effort, empty and rootless input', () => {
   assert.deepEqual(parseOutline('P\n  A | 1pd\n    B').errors.map((e) => e.line), [2]);
   assert.equal(parseOutline('').errors[0].line, 1);
   assert.deepEqual(parseOutline('  indented first').errors.map((e) => e.line), [1]);

@@ -35,11 +35,12 @@ test('editNode applies name and effort as one undo step and ignores empty names'
   assert.equal(tree.nodes[a1].effort, null);
 });
 
-test('rough estimate can be edited on planning packages only', () => {
+test('effort can be edited on activities only', () => {
   const { tree, h, a, b1 } = sample();
-  assert.equal(editNode(h, b1, { rough: { value: 2, unit: 'pd' } }), true);
-  assert.deepEqual(tree.nodes[b1].roughEffort, { value: 2, unit: 'pd' });
-  assert.equal(editNode(h, a, { rough: { value: 2, unit: 'pd' } }), false);
+  const act = addChildActivity(h, b1);
+  assert.equal(editNode(h, act, { effort: { value: 2, unit: 'pd' } }), true);
+  assert.deepEqual(tree.nodes[act].effort, { value: 2, unit: 'pd' });
+  assert.equal(editNode(h, a, { effort: { value: 2, unit: 'pd' } }), false);
 });
 
 test('delete summary counts the subtree and its effort; delete selects the parent', () => {

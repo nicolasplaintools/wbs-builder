@@ -102,7 +102,7 @@ export function createPrintPanel(container, { chart, getContext }) {
     const ctx = getContext();
     const sel = selectedElement();
     scopeBranch.disabled = !sel;
-    branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select an element)';
+    branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
     if (o.scope === 'branch' && !sel) o.scope = 'whole';
     writeControls();
 
@@ -173,7 +173,7 @@ export function createPrintPanel(container, { chart, getContext }) {
   });
 
   const api = {
-    // scope 'branch' prints the selected element and everything visible below it
+    // scope 'branch' prints the selected package and everything visible below it
     open({ scope = 'whole' } = {}) {
       const ctx = getContext();
       const wasOpen = open;

@@ -14,7 +14,7 @@ const MAX_LINES = 3;
 const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
 const DRAG_THRESHOLD = 5; // px a mouse must travel before a press becomes a drag
 const LONG_PRESS = 400; // ms a finger must rest on a node to drag it instead of panning
-const KIND_LABEL = { project: 'project', summary: 'summary element', workPackage: 'work package', planningPackage: 'planning package', activity: 'activity' };
+const KIND_LABEL = { project: 'project', summary: 'summary package', workPackage: 'work package', planningPackage: 'planning package', activity: 'activity' };
 
 function el(name, attrs = {}, text) {
   const e = document.createElementNS(NS, name);
@@ -90,9 +90,9 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     if (isAct) g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
     g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
 
-    const total = isAct ? fmtEffort(n.effort) : fmtTotal(info.hours, info.unit, info.hoursPerDay);
-    const totalText = (info.rough ? 'rough ' : '') + total;
-    g.append(el('text', { class: 'total' + (info.rough ? ' rough' : ''), x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText));
+    // a planning package has no activities yet, so no effort to show
+    const totalText = isAct ? fmtEffort(n.effort) : p.kind === 'planningPackage' ? '' : fmtTotal(info.hours, info.unit, info.hoursPerDay);
+    g.append(el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText));
     if (info.incomplete && !isAct) {
       const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
       const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
@@ -136,7 +136,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       const hasElems = n.type === 'element' && n.children.some((c) => node(tree, c).type === 'element');
       const hasActs = n.type === 'element' && n.children.length > 0 && !hasElems;
       const info = {
-        code: code.get(p.id), hours: t.hours, rough: t.rough && p.kind === 'planningPackage', incomplete: t.incomplete, unit, hoursPerDay,
+        code: code.get(p.id), hours: t.hours, incomplete: t.incomplete, unit, hoursPerDay,
         chevron: hasElems || (hasActs && options.showActivities),
       };
       const aria = ariaFor(p, n, info);

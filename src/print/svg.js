@@ -44,8 +44,7 @@ export function buildPrintModel(tree, { rootId = tree.rootId, content = 'full', 
       p, n, isAct,
       code: code.get(p.id),
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: !mode.totals ? '' : isAct ? fmtEffort(n.effort) : fmtTotal(t.hours, displayUnit, hoursPerDay),
-      rough: mode.totals && !isAct && p.kind === 'planningPackage' && t.rough,
+      total: !mode.totals ? '' : isAct ? fmtEffort(n.effort) : p.kind === 'planningPackage' ? '' : fmtTotal(t.hours, displayUnit, hoursPerDay),
       incomplete: mode.totals && !isAct && t.incomplete,
     };
   });
@@ -75,7 +74,7 @@ function nodeParts(it) {
   if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
   text(pad, 19, 11.5, MUTED, it.code);
   if (it.total) {
-    const label = (it.rough ? 'rough ' : '') + it.total;
+    const label = it.total;
     text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, label, 'end');
     if (it.incomplete) {
       const cx = p.w - ELEMENT_PAD - label.length * SMALL_CHAR - 10;

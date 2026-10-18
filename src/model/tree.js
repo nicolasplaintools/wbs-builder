@@ -27,7 +27,7 @@ export function newId(tree) {
 }
 
 export function makeElement(tree, name) {
-  return { id: newId(tree), type: 'element', name, children: [], roughEffort: null, collapsed: false };
+  return { id: newId(tree), type: 'element', name, children: [], collapsed: false };
 }
 
 export function makeActivity(tree, name, effort = null) {
@@ -98,7 +98,7 @@ export function canMove(tree, id, newParentId) {
   }
   const sameParent = parentOf(tree, id) === newParentId;
   if (n.type === 'element' && !sameParent && !canAddElement(tree, newParentId)) {
-    return { ok: false, reason: 'A work package holds activities, so it cannot take child elements.' };
+    return { ok: false, reason: 'A work package holds activities, so it cannot take child packages.' };
   }
   if (n.type === 'activity' && !sameParent && !canAddActivity(tree, newParentId)) {
     return { ok: false, reason: 'Activities go only onto work packages or planning packages.' };

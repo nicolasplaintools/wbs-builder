@@ -12,7 +12,7 @@ export const SAMPLE_OUTLINE = `Website Redesign
       - Design home page | 3pd
       - Design article template | 4pd
       - Design style guide | 3pd
-    Prototype | 6pd
+    Prototype
   Build
     Front end
       - Implement templates | 12pd
@@ -29,4 +29,4 @@ export const SAMPLE_OUTLINE = `Website Redesign
       - Write test plan | 2pd
       - Run test cycles | 6pd
     Go live
-    Training | 3pd`;
+    Training`;

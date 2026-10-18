@@ -47,9 +47,8 @@ export function parseFile(input) {
     if (tree.nodes[n.id]) fail(`Duplicate node id ${n.id}.`);
     if (typeof n.name !== 'string' || !n.name.trim()) fail(`Node ${n.id} has no name.`);
     if (n.type === 'element') {
-      if (!Array.isArray(n.children)) fail(`Element ${n.id} has no children list.`);
-      if (!validEffort(n.roughEffort ?? null)) fail(`Element ${n.id} has an invalid rough estimate.`);
-      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], roughEffort: n.roughEffort ?? null, collapsed: !!n.collapsed };
+      if (!Array.isArray(n.children)) fail(`Package ${n.id} has no children list.`);
+      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], collapsed: !!n.collapsed };
     } else if (n.type === 'activity') {
       if (!validEffort(n.effort ?? null)) fail(`Activity ${n.id} has an invalid effort.`);
       tree.nodes[n.id] = { id: n.id, type: 'activity', name: n.name, effort: n.effort ?? null };
@@ -74,7 +73,7 @@ export function parseFile(input) {
       if (child.type === 'activity') acts++;
       walk(c);
     }
-    if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child elements and activities.`);
+    if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child packages and activities.`);
     if (acts && id === rootId) fail('The project root cannot hold activities.');
   };
   walk(rootId);

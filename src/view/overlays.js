@@ -50,7 +50,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
   function buildActions(id) {
     const t = getTree();
     const els = [];
-    if (canAddElement(t, id)) els.push(button('+ Element', () => onAddElement(id), { title: 'Add child element (Insert)' }));
+    if (canAddElement(t, id)) els.push(button('+ Package', () => onAddElement(id), { title: 'Add child package (Insert)' }));
     if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
     if (id !== t.rootId && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id), { title: 'Print this branch to PDF' }));
@@ -89,13 +89,9 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     name.value = n.name;
     const rows = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
     let effort = null;
-    let rough = null;
     if (n.type === 'activity') {
       effort = effortRow('Effort', n.effort, t.settings.displayUnit);
       rows.push(effort.row);
-    } else if (k === 'planningPackage') {
-      rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
-      rows.push(rough.row);
     }
     const read = (r) => (r.value.value === '' ? null : { value: Number(r.value.value), unit: r.unit.value });
     const apply = h('button', { type: 'submit' }, 'Apply');
@@ -105,7 +101,6 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
       e.preventDefault();
       const fields = { name: name.value };
       if (effort) fields.effort = read(effort);
-      if (rough) fields.rough = read(rough);
       close();
       onApply(id, fields);
     };

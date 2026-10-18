@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  History, addActivity, addElement, move, remove, rename, setEffort, setRoughEffort, setSettings,
+  History, addActivity, addElement, move, remove, rename, setEffort, setSettings,
 } from '../src/model/commands.js';
 import { codes } from '../src/model/numbering.js';
 import { rollup, toUnit } from '../src/model/rollup.js';
@@ -67,15 +67,13 @@ test('hours per day setting converts display, effort is stored as entered', () =
   assert.throws(() => h.execute(setSettings({ hoursPerDay: 0 })), ModelError);
 });
 
-test('rough estimate counts until the first activity replaces it', () => {
+test('a planning package has no effort until it gets activities', () => {
   const { tree, h, root, b1 } = sample();
-  h.execute(setRoughEffort(b1, { value: 5, unit: 'pd' }));
-  assert.equal(hours(tree, root), 36 + 40);
-  assert.equal(rollup(tree).get(root).rough, true);
+  assert.equal(hours(tree, root), 36);
+  assert.equal(hours(tree, b1), 0);
+  assert.equal(rollup(tree).get(b1).incomplete, false);
   h.execute(addActivity(b1, 'First', { value: 1, unit: 'pd' }));
   assert.equal(hours(tree, root), 36 + 8);
-  assert.equal(rollup(tree).get(root).rough, false);
-  assert.throws(() => h.execute(setRoughEffort(b1, null)), ModelError);
 });
 
 test('an activity without estimate counts as 0 and marks ancestors incomplete', () => {

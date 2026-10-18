@@ -13,10 +13,10 @@ const cleanName = (name) => {
 export function addElement(parentId, name, index) {
   let n;
   return {
-    label: 'Add element',
+    label: 'Add package',
     get id() { return n?.id; },
     do(t) {
-      if (!canAddElement(t, parentId)) throw new ModelError('This node cannot take child elements.');
+      if (!canAddElement(t, parentId)) throw new ModelError('This node cannot take child packages.');
       n ??= makeElement(t, cleanName(name));
       attach(t, parentId, n, index);
     },
@@ -101,21 +101,6 @@ export function setEffort(id, effort) {
       n.effort = effort;
     },
     undo(t) { node(t, id).effort = before; },
-  };
-}
-
-// rough top-down estimate, only on planning packages
-export function setRoughEffort(id, effort) {
-  let before;
-  return {
-    label: 'Set rough estimate',
-    do(t) {
-      if (kind(t, id) !== 'planningPackage') throw new ModelError('Only planning packages take a rough estimate.');
-      if (!validEffort(effort)) throw new ModelError('Invalid effort.');
-      before = node(t, id).roughEffort;
-      node(t, id).roughEffort = effort;
-    },
-    undo(t) { node(t, id).roughEffort = before; },
   };
 }
 

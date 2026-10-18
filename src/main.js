@@ -3,7 +3,7 @@ import { parseOutline } from './io/outline.js';
 import { createAutosave, idbStore } from './io/autosave.js';
 import { SAMPLE_OUTLINE } from './io/sample.js';
 import { demoTree } from './io/demo.js';
-import { addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder } from './model/actions.js';
+import { NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder } from './model/actions.js';
 import { History, move, setSettings } from './model/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
 import { ModelError, canAddActivity, canAddElement, createTree, node, setCollapsed } from './model/tree.js';
@@ -85,12 +85,12 @@ function styleGrid(vp) {
 const empty = document.createElement('div');
 empty.className = 'empty';
 empty.hidden = true;
-empty.innerHTML = '<strong>Start your breakdown</strong><span>Select a box, then choose <em>+ Element</em> or <em>+ Activity</em> (or press Insert). Double-click a name to rename it.</span><span>Or load the <em>Sample</em> from the menu to see a finished example.</span>';
+empty.innerHTML = '<strong>Start your breakdown</strong><span>Select a box, then choose <em>+ Package</em> or <em>+ Activity</em> (or press Insert). Double-click a name to rename it.</span><span>Or load the <em>Sample</em> from the menu to see a finished example.</span>';
 $('canvas').append(empty);
 
 function render() {
   const kids = node(tree, tree.rootId).children;
-  const untouched = kids.length === 0 || (kids.length === 1 && node(tree, kids[0]).name === 'New element' && node(tree, kids[0]).children.length === 0);
+  const untouched = kids.length === 0 || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME && node(tree, kids[0]).children.length === 0);
   empty.hidden = !untouched;
   chart.setTree(tree, { showActivities });
   $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
