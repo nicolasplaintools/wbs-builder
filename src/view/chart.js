@@ -229,6 +229,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     setCut(id) { cutId = id; refresh(); },
     get cutId() { return cutId; },
     get dragging() { return !!drag?.active; },
+    rev: 'mouse-key', // marks the input code in the ?debug log, to tell old builds from new
     // called after every refresh and viewport change (overlays reposition themselves)
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     // node rectangle in container pixels, or null if the node is not currently drawn

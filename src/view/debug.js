@@ -31,5 +31,5 @@ export function enableDebug(svg, chart) {
   svg.addEventListener('pointermove', (e) => { if (e.buttons && ++moves % 10 === 1) log(`move#${e.pointerId} x${moves} dragging=${chart.dragging}`); }, true);
   window.addEventListener('error', (e) => log('ERROR ' + e.message));
   window.addEventListener('unhandledrejection', (e) => log('REJECTED ' + e.reason));
-  log(`debug on · ${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`);
+  log(`debug on · input ${chart.rev ?? 'OLD'} · ${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`);
 }
