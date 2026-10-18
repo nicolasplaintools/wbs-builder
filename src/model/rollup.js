@@ -6,7 +6,7 @@ export const hoursOf = (effort, hoursPerDay) =>
 
 // -> Map id -> { hours, incomplete }
 //   only activities carry effort; packages just add up what is below them (a planning package has none yet)
-//   incomplete: an activity below has no estimate (counted as 0)
+//   incomplete: effort is missing below - an activity without estimate (counted as 0) or a planning package without activities
 export function rollup(tree) {
   const out = new Map();
   const { hoursPerDay } = tree.settings;
@@ -16,7 +16,7 @@ export function rollup(tree) {
     if (n.type === 'activity') {
       r = { hours: hoursOf(n.effort, hoursPerDay), incomplete: n.effort === null };
     } else if (n.children.length === 0) {
-      r = { hours: 0, incomplete: false };
+      r = { hours: 0, incomplete: id !== tree.rootId };
     } else {
       r = { hours: 0, incomplete: false };
       for (const c of n.children) {

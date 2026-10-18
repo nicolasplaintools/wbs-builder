@@ -5,7 +5,7 @@ import {
 } from '../src/model/commands.js';
 import { codes } from '../src/model/numbering.js';
 import { rollup, toUnit } from '../src/model/rollup.js';
-import { ModelError, kind, level, canAddActivity, canAddElement } from '../src/model/tree.js';
+import { ModelError, createTree, kind, level, canAddActivity, canAddElement } from '../src/model/tree.js';
 import { sample } from './helpers.js';
 
 const hours = (t, id) => rollup(t).get(id).hours;
@@ -71,13 +71,24 @@ test('a planning package has no effort until it gets activities', () => {
   const { tree, h, root, b1 } = sample();
   assert.equal(hours(tree, root), 36);
   assert.equal(hours(tree, b1), 0);
-  assert.equal(rollup(tree).get(b1).incomplete, false);
+  // no activities yet: the package and everything above it are marked incomplete
+  assert.equal(rollup(tree).get(b1).incomplete, true);
+  assert.equal(rollup(tree).get(root).incomplete, true);
   h.execute(addActivity(b1, 'First', { value: 1, unit: 'pd' }));
   assert.equal(hours(tree, root), 36 + 8);
+  assert.equal(rollup(tree).get(b1).incomplete, false);
+  assert.equal(rollup(tree).get(root).incomplete, false);
+});
+
+test('a fresh project\'s placeholder package is marked incomplete', () => {
+  const tree = createTree('P');
+  const only = tree.nodes[tree.rootId].children[0];
+  assert.equal(rollup(tree).get(only).incomplete, true);
 });
 
 test('an activity without estimate counts as 0 and marks ancestors incomplete', () => {
-  const { tree, h, root, a, b } = sample();
+  const { tree, h, root, a, b, b1 } = sample();
+  h.execute(addActivity(b1, 'Estimated', { value: 1, unit: 'pd' }));
   assert.equal(rollup(tree).get(root).incomplete, false);
   const id = h.execute(addActivity(a, 'No estimate')).id;
   const r = rollup(tree);

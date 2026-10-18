@@ -73,14 +73,11 @@ function nodeParts(it) {
   shapes.push(`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" stroke="${rect.stroke}" stroke-width="${rect.sw}"${rect.dash ? ` stroke-dasharray="${rect.dash}"` : ''}/>`);
   if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
   text(pad, 19, 11.5, MUTED, it.code);
-  if (it.total) {
-    const label = it.total;
-    text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, label, 'end');
-    if (it.incomplete) {
-      const cx = p.w - ELEMENT_PAD - label.length * SMALL_CHAR - 10;
-      shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
-      text(num(cx), 17.5, 10, INK, '!', 'middle');
-    }
+  if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  if (it.incomplete) {
+    const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
+    shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
+    text(num(cx), 17.5, 10, INK, '!', 'middle');
   }
   it.lines.forEach((line, i) => text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, INK, line));
   if (p.hidden) { // a collapsed node shows how many nodes it hides

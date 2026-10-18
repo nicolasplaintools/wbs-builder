@@ -96,7 +96,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     if (info.incomplete && !isAct) {
       const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
       const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
-      mark.append(el('title', {}, 'Some activities below have no estimate (counted as 0)'), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
+      mark.append(el('title', {}, 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities'), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
       g.append(mark);
     }
     lines.forEach((line, i) => {
