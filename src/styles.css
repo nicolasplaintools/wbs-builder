@@ -184,3 +184,13 @@ body {
 .empty strong { color: var(--ink); font-size: 15px; }
 .empty em { font-style: normal; color: var(--ink); font-weight: 600; }
 .empty[hidden] { display: none; }
+
+/* toolbar icons */
+.icon { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.toolbar button:has(> .icon) { display: inline-flex; align-items: center; justify-content: center; padding: 4px 7px; }
+
+.label { display: none; }
+@media (max-width: 720px) {
+  .more .label { display: inline; margin-left: 6px; }
+}
+.toolbar button { white-space: nowrap; }
