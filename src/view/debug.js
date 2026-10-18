@@ -28,7 +28,7 @@ export function enableDebug(svg, chart) {
   for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'click', 'dragstart']) {
     svg.addEventListener(t, (e) => { moves = 0; log(desc(e) + ` dragging=${chart.dragging}`); }, true);
   }
-  svg.addEventListener('pointermove', (e) => { if (e.buttons && ++moves % 10 === 1) log(`move#${e.pointerId} x${moves} dragging=${chart.dragging}`); }, true);
+  svg.addEventListener('pointermove', (e) => { if (e.buttons && ++moves % 10 === 1) log(`move#${e.pointerId} ${e.pointerType} x${moves} dragging=${chart.dragging}`); }, true);
   window.addEventListener('error', (e) => log('ERROR ' + e.message));
   window.addEventListener('unhandledrejection', (e) => log('REJECTED ' + e.reason));
   log(`debug on · input ${chart.rev ?? 'OLD'} · ${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`);

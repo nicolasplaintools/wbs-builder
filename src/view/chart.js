@@ -229,7 +229,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     setCut(id) { cutId = id; refresh(); },
     get cutId() { return cutId; },
     get dragging() { return !!drag?.active; },
-    rev: 'mouse-key', // marks the input code in the ?debug log, to tell old builds from new
+    rev: 'mouse-key2', // marks the input code in the ?debug log, to tell old builds from new
     // called after every refresh and viewport change (overlays reposition themselves)
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     // node rectangle in container pixels, or null if the node is not currently drawn
@@ -267,7 +267,9 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   let spaceDown = false;
   // Some setups report a mouse's moves under a different pointerId than its press and release, so all
   // mouse events share one key. The id of the press is kept for pointer capture.
-  const key = (e) => (e.pointerType === 'mouse' ? 'mouse' : e.pointerId);
+  // While the left button is held after a mouse press, moves with that button down belong to the press, whatever they claim to be.
+  let mouseHeld = false;
+  const key = (e) => (e.pointerType === 'mouse' || (mouseHeld && e.buttons & 1) ? 'mouse' : e.pointerId);
   let downId = 0;
   const capture = (id) => { try { svg.setPointerCapture(id); } catch { /* the pointer is gone: nothing to capture */ } };
   let drag = null; // { id, pointerId (key), x0, y0, touch, active, timer, pos, target, raf }
@@ -365,6 +367,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     const onNode = e.target.closest('[data-id]');
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
+      mouseHeld = true;
       if (onNode && !spaceDown) { // a press on a node may become a drag; a plain click selects it
         drag = { id: onNode.dataset.id, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: false, active: false, pos: local(e) };
         return; // no pointer capture yet: a plain click must still reach the node
@@ -405,6 +408,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   });
 
   const endPointer = (e, cancelled) => {
+    if (e.pointerType === 'mouse') mouseHeld = false;
     if (drag && drag.pointerId === key(e)) { endDrag({ drop: !cancelled }); return; }
     if (!pointers.delete(key(e))) return;
     last = pointers.size ? gesture() : null;
