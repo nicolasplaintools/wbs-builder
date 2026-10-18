@@ -6,16 +6,19 @@
 :root {
   --canvas: #F1F2F0; --grid: #D9DBD7; --node: #FAFAF9; --ink: #24272B; --muted: #5B6066;
   --edge: #8A8F94; --edge-soft: #C9CCC8; --accent: #186B60; --accent-tint: #DCEEEA; --danger: #B3261E;
+  --activity: #FBF2CC; --activity-edge: #CDB35A; --activity-bar: #B58A00;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
     --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
+    --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
   }
 }
 :root[data-theme="dark"] {
   --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
   --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
+  --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
 }
 
 * { box-sizing: border-box; }
@@ -61,8 +64,8 @@ body {
 .k-project .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
 .k-workPackage .n-rect { stroke-width: 2; }
 .k-planningPackage .n-rect { fill: transparent; stroke-dasharray: 5 3; } /* transparent, not none: clicks must hit the interior */
-.k-activity .n-rect { stroke: var(--edge-soft); }
-.n-bar { fill: var(--accent); }
+.k-activity .n-rect { fill: var(--activity); stroke: var(--activity-edge); }
+.n-bar { fill: var(--activity-bar); }
 .sel .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
 .node { cursor: pointer; }
 .name { font-size: 13px; fill: var(--ink); }

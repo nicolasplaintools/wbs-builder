@@ -46,7 +46,8 @@ test('layout: activities stack under their work package and can be hidden', () =
   const p2 = res.nodes.get(a2);
   assert.ok(p1.y >= wp.y + wp.h);
   assert.ok(p2.y >= p1.y + p1.h);
-  assert.equal(p1.x + p1.w / 2, wp.x + wp.w / 2);
+  assert.equal(p1.x, wp.x); // flush with the work package's left edge
+  assert.equal(p2.x, wp.x);
   assert.equal(layout(tree, { showActivities: false }).nodes.has(a1), false);
 });
 

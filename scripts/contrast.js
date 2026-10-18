@@ -14,7 +14,7 @@ const ratio = (a, b) => {
 const tokens = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
 const light = tokens(css.match(/:root\s*\{[^}]*\}/)[0]);
 const dark = tokens(css.match(/:root\[data-theme="dark"\]\s*\{[^}]*\}/)[0]);
-const pairs = [['ink', 'canvas'], ['ink', 'node'], ['muted', 'canvas'], ['muted', 'node'], ['accent', 'canvas'], ['accent', 'node'], ['accent', 'accent-tint'], ['ink', 'accent-tint'], ['danger', 'canvas']];
+const pairs = [['ink', 'canvas'], ['ink', 'node'], ['muted', 'canvas'], ['muted', 'node'], ['accent', 'canvas'], ['accent', 'node'], ['accent', 'accent-tint'], ['ink', 'accent-tint'], ['danger', 'canvas'], ['ink', 'activity'], ['muted', 'activity']];
 let bad = 0;
 for (const [name, t] of [['light', light], ['dark', dark]]) {
   for (const [f, b] of pairs) {

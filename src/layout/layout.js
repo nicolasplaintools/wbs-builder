@@ -56,12 +56,12 @@ export function layout(tree, options = {}) {
 
   const nodes = new Map();
   const edges = [];
-  const placeActivities = (n, cx, bottom) => {
+  const placeActivities = (n, left, bottom) => {
     let y = bottom + o.activityGap;
     for (const a of n.children) {
       const act = node(tree, a);
       const ah = activityHeight(act);
-      nodes.set(a, { id: a, kind: 'activity', x: cx - o.activityWidth / 2, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
+      nodes.set(a, { id: a, kind: 'activity', x: left, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
       y += ah + o.activityGap;
     }
   };
@@ -90,7 +90,7 @@ export function layout(tree, options = {}) {
       hidden: n.collapsed ? hiddenBelow(n) : 0,
       collapsible: n.children.length > 0,
     });
-    if (showActs) placeActivities(n, cx, y + hgt);
+    if (showActs) placeActivities(n, cx - o.elementWidth / 2, y + hgt); // flush with the parent's left edge
     if (d.parent) {
       const px = d.parent.x + shift;
       const pBottom = rowTop[d.parent.depth] + elementHeight(node(tree, d.parent.data));
