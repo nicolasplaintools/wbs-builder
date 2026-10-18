@@ -6,7 +6,7 @@ export function enableDebug(svg, chart) {
   document.body.append(box);
   const lines = [];
   const log = (s) => { lines.push(s); if (lines.length > 14) lines.shift(); box.textContent = lines.join('\n'); };
-  const desc = (e) => `${e.type} ${e.pointerType ?? ''} btn=${e.button}/${e.buttons} on ${e.target.closest?.('[data-id]') ? 'node ' + e.target.closest('[data-id]').dataset.id : e.target.tagName}`;
+  const desc = (e) => `${e.type} ${e.pointerType ?? ''}#${e.pointerId} btn=${e.button}/${e.buttons} on ${e.target.closest?.('[data-id]') ? 'node ' + e.target.closest('[data-id]').dataset.id : e.target.tagName}`;
   const stack = (e) => document.elementsFromPoint(e.clientX, e.clientY).slice(0, 5)
     .map((x) => `${x.tagName.toLowerCase()}${x.getAttribute('class') ? '.' + x.getAttribute('class').split(' ')[0] : ''}`).join(' > ');
   // the node box nearest to the pointer, so a press that misses can be compared with where the boxes really are
@@ -28,7 +28,7 @@ export function enableDebug(svg, chart) {
   for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture', 'click', 'dragstart']) {
     svg.addEventListener(t, (e) => { moves = 0; log(desc(e) + ` dragging=${chart.dragging}`); }, true);
   }
-  svg.addEventListener('pointermove', (e) => { if (e.buttons && ++moves % 10 === 1) log(`move x${moves} dragging=${chart.dragging}`); }, true);
+  svg.addEventListener('pointermove', (e) => { if (e.buttons && ++moves % 10 === 1) log(`move#${e.pointerId} x${moves} dragging=${chart.dragging}`); }, true);
   window.addEventListener('error', (e) => log('ERROR ' + e.message));
   window.addEventListener('unhandledrejection', (e) => log('REJECTED ' + e.reason));
   log(`debug on · ${navigator.userAgent.replace(/\(.*?\)/, '').slice(0, 60)}`);
