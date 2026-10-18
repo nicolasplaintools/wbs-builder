@@ -1,0 +1,84 @@
+// Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
+import { ModelError, UNITS, subtreeIds, validEffort } from '../model/tree.js';
+
+export const FORMAT = 'wbs';
+export const VERSION = 1;
+
+export class FileError extends ModelError {}
+
+export function serialize(tree) {
+  return {
+    format: FORMAT,
+    version: VERSION,
+    project: { rootId: tree.rootId, ...tree.settings },
+    nodes: subtreeIds(tree, tree.rootId).map((id) => structuredClone(tree.nodes[id])),
+  };
+}
+
+export const toJson = (tree) => JSON.stringify(serialize(tree), null, 2);
+
+const fail = (msg) => {
+  throw new FileError(msg);
+};
+
+// text or object -> tree; throws FileError with a readable message
+export function parseFile(input) {
+  let data = input;
+  if (typeof input === 'string') {
+    try {
+      data = JSON.parse(input);
+    } catch {
+      fail('This file is not valid JSON.');
+    }
+  }
+  if (!data || data.format !== FORMAT) fail('This is not a WBS file.');
+  if (data.version !== VERSION) {
+    fail(`Unsupported file version ${data.version}; this app reads version ${VERSION}.`);
+  }
+  const { project, nodes } = data;
+  if (!project || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
+  const { hoursPerDay, displayUnit, rootId } = project;
+  if (!(hoursPerDay > 0) || !Number.isFinite(hoursPerDay)) fail('Invalid hours per day.');
+  if (!UNITS.includes(displayUnit)) fail('Invalid display unit.');
+
+  const tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId, seq: nodes.length, parents: new Map() };
+  for (const n of nodes) {
+    if (!n || typeof n.id !== 'string' || !n.id) fail('A node has no id.');
+    if (tree.nodes[n.id]) fail(`Duplicate node id ${n.id}.`);
+    if (typeof n.name !== 'string' || !n.name.trim()) fail(`Node ${n.id} has no name.`);
+    if (n.type === 'element') {
+      if (!Array.isArray(n.children)) fail(`Element ${n.id} has no children list.`);
+      if (!validEffort(n.roughEffort ?? null)) fail(`Element ${n.id} has an invalid rough estimate.`);
+      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], roughEffort: n.roughEffort ?? null, collapsed: !!n.collapsed };
+    } else if (n.type === 'activity') {
+      if (!validEffort(n.effort ?? null)) fail(`Activity ${n.id} has an invalid effort.`);
+      tree.nodes[n.id] = { id: n.id, type: 'activity', name: n.name, effort: n.effort ?? null };
+    } else {
+      fail(`Node ${n.id} has an unknown type.`);
+    }
+  }
+  if (!tree.nodes[rootId] || tree.nodes[rootId].type !== 'element') fail('The project root is missing.');
+
+  // parents, cycles, orphans, mixing rule
+  const seen = new Set();
+  const walk = (id) => {
+    if (seen.has(id)) fail(`Node ${id} appears more than once in the tree.`);
+    seen.add(id);
+    const n = tree.nodes[id];
+    if (n.type !== 'element') return;
+    let acts = 0;
+    for (const c of n.children) {
+      const child = tree.nodes[c];
+      if (!child) fail(`Node ${id} lists a missing child ${c}.`);
+      tree.parents.set(c, id);
+      if (child.type === 'activity') acts++;
+      walk(c);
+    }
+    if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child elements and activities.`);
+    if (acts && id === rootId) fail('The project root cannot hold activities.');
+  };
+  walk(rootId);
+  if (seen.size !== nodes.length) fail('The file contains nodes that are not part of the tree.');
+  return tree;
+}
+
