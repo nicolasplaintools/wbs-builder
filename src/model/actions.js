@@ -10,13 +10,15 @@ export const NEW_ACTIVITY_NAME = 'New activity';
 
 // adding below a collapsed node opens it so the new node is visible
 export function addChildElement(history, parentId) {
+  const id = history.execute(addElement(parentId, NEW_ELEMENT_NAME)).id; // a refused add leaves the view as it was
   setCollapsed(history.tree, parentId, false);
-  return history.execute(addElement(parentId, NEW_ELEMENT_NAME)).id;
+  return id;
 }
 
 export function addChildActivity(history, parentId) {
+  const id = history.execute(addActivity(parentId, NEW_ACTIVITY_NAME)).id;
   setCollapsed(history.tree, parentId, false);
-  return history.execute(addActivity(parentId, NEW_ACTIVITY_NAME)).id;
+  return id;
 }
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

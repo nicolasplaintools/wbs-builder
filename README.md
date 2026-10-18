@@ -26,8 +26,14 @@ npm ci
 npm run dev        # build + serve on http://localhost:8080, rebuilds on change
 npm test           # unit tests (node --test)
 node scripts/contrast.js   # WCAG contrast of the theme tokens, both themes
-npm run build      # static site in dist/
+npm run build      # static site in dist/ and wbs-builder.zip
 ```
+
+### Monkey tests
+
+- `tests/monkey.test.js` runs 40 seeded random sessions of edits, moves, deletes, undo/redo, drops and navigation. After every step it checks the tree shape, roll-up, numbering, save/open round trip and (every few steps) that no boxes overlap. It is part of `npm test`; replay one failure with `MONKEY_SEED=17 node --test tests/monkey.test.js`.
+- `scripts/monkey-browser.mjs` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm i --no-save playwright-core && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree.
+
 
 ## Deploy (Cloudflare Pages)
 

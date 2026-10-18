@@ -1,0 +1,141 @@
+// Browser monkey: random clicks, drags, keys and toolbar use against the built app (dist/), seeded and repeatable.
+//   npm run build && npm i --no-save playwright-core && node scripts/monkey-browser.mjs [seed] [steps]
+// Needs a Chrome/Chromium: set CHROME_PATH if it is not /usr/bin/google-chrome.
+// After every step: no page errors, no two node boxes overlap, the tree stays a tree for assistive tech.
+import { createServer } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+
+let chromium;
+try {
+  ({ chromium } = await import('playwright-core'));
+} catch {
+  console.error('playwright-core is not installed: npm i --no-save playwright-core');
+  process.exit(2);
+}
+
+const dist = resolve(new URL('../dist', import.meta.url).pathname);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const server = createServer((q, r) => {
+  let p = join(dist, q.url.split('?')[0]);
+  if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+  if (!existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream' });
+  r.end(readFileSync(p));
+}).listen(0);
+const url = `http://localhost:${server.address().port}/`;
+
+const seed0 = Number(process.argv[2] ?? 1);
+const steps = Number(process.argv[3] ?? 250);
+const mulberry32 = (a) => () => {
+  a |= 0; a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+let failed = false;
+
+async function session(seed) {
+  const rnd = mulberry32(seed);
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url);
+  await page.waitForSelector('.node');
+  await page.waitForTimeout(600);
+
+  const nodes = () => page.locator('.node');
+  const randomNode = async () => {
+    const n = await nodes().count();
+    return n ? nodes().nth(Math.floor(rnd() * n)) : null;
+  };
+  const box = async (loc) => (loc ? loc.locator('.n-rect').boundingBox().catch(() => null) : null);
+
+  const actions = {
+    async click() { const n = await randomNode(); const b = await box(n); if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); },
+    async clickEmpty() { await page.mouse.click(30 + rnd() * 1300, 700); },
+    async dragToNode() {
+      const a = await box(await randomNode());
+      const t = await box(await randomNode());
+      if (!a || !t) return;
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(a.x + a.width / 2 + 12, a.y + 8, { steps: 3 });
+      await page.mouse.move(t.x + t.width * rnd(), t.y + t.height * rnd(), { steps: 8 });
+      if (rnd() < 0.1) await page.keyboard.press('Escape');
+      await page.mouse.up();
+    },
+    async dragToPoint() {
+      const a = await box(await randomNode());
+      if (!a) return;
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(rnd() * 1400, 60 + rnd() * 700, { steps: 8 });
+      await page.mouse.up();
+    },
+    async pan() { await page.mouse.move(700, 760); await page.mouse.down(); await page.mouse.move(700 + (rnd() - 0.5) * 400, 760 - rnd() * 100, { steps: 5 }); await page.mouse.up(); },
+    async wheelZoom() { await page.keyboard.down('Control'); await page.mouse.move(300 + rnd() * 800, 300 + rnd() * 300); await page.mouse.wheel(0, (rnd() - 0.5) * 400); await page.keyboard.up('Control'); },
+    async key() { await page.keyboard.press(pick(['Insert', 'Shift+Insert', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Control+x', 'Control+v', 'Control+z', 'Control+Shift+z', 'Control+y', 'Escape', 'Enter', 'Delete'])); },
+    async type() { await page.keyboard.press('F2'); await page.keyboard.type(pick(['Plan', 'R&D <x>', 'long '.repeat(20), '日本', ''])); await page.keyboard.press(pick(['Enter', 'Escape'])); },
+    async confirmDelete() { await page.keyboard.press('Delete'); const yes = page.locator('.ctx button.danger').last(); if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) await yes.click(); },
+    async toolbar() { await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand', '#show-activities', '#undo', '#redo']), { timeout: 2000 }).catch(() => {}); },
+    async settings() { await page.click('#settings'); if (rnd() < 0.5) await page.fill('.bar-form input', String(pick([4, 6, 8, 10]))); await page.click(pick(['.bar-form button[type=submit]', '.bar-form button[type=button]'])); },
+    async printPanel() { await page.click('#print'); await page.waitForTimeout(100); await page.selectOption('.print-panel select >> nth=0', { index: Math.floor(rnd() * 2) }).catch(() => {}); await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {}); },
+    async ctxButton() { const b = page.locator('.ctx button:not(.danger)'); const n = await b.count(); if (n) await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {}); },
+  };
+  const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3, confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, ctxButton: 4 };
+  const bag = Object.entries(weights).flatMap(([k, w]) => Array(w).fill(k));
+
+  const check = async (label) => {
+    if (errors.length) throw new Error(`${label}: page error: ${errors[0]}`);
+    // dismiss anything modal-ish so the next step starts clean
+    const overlap = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('.node .n-rect')].map((e) => ({ b: e.getBoundingClientRect(), id: e.closest('.node').dataset.id }));
+      for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
+        const p = r[i].b; const q = r[j].b;
+        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) return `${r[i].id} overlaps ${r[j].id}`;
+      }
+      return '';
+    });
+    if (overlap) throw new Error(`${label}: ${overlap}`);
+    const ok = await page.evaluate(() => {
+      const svg = document.querySelector('svg.chart');
+      const items = svg.querySelectorAll('[role=treeitem]');
+      const roots = [...items].filter((i) => i.getAttribute('aria-level') === '1').length;
+      return items.length > 0 && roots === 1 && document.querySelectorAll('.node').length === items.length;
+    });
+    if (!ok) throw new Error(`${label}: the accessible tree is broken`);
+  };
+
+  for (let i = 0; i < steps; i++) {
+    const name = pick(bag);
+    const label = `seed ${seed} step ${i} ${name}`;
+    try {
+      await actions[name]();
+    } catch (e) {
+      if (!/Timeout|detached|Target closed|not visible|intercepts/.test(String(e))) throw new Error(`${label}: ${e}`);
+    }
+    await page.waitForTimeout(15);
+    await check(label);
+  }
+  const count = await nodes().count();
+  console.log(`  seed ${seed}: ${count} nodes at the end`);
+  await page.context().close();
+}
+
+for (let s = seed0; s < seed0 + (process.argv[4] ? Number(process.argv[4]) : 1); s++) {
+  try {
+    await session(s);
+    console.log(`seed ${s}: ok (${steps} steps)`);
+  } catch (e) {
+    failed = true;
+    console.error(`seed ${s}: FAILED\n  ${e.message}\n  replay: node scripts/monkey-browser.mjs ${s} ${steps}`);
+  }
+}
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);

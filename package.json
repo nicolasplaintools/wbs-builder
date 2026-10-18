@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node scripts/build.js --watch",
     "build": "node scripts/build.js",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "monkey": "node scripts/monkey-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
