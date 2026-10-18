@@ -99,12 +99,13 @@ body {
 .ctx[hidden], .popover[hidden] { display: none; }
 .ctx button.danger { color: var(--danger); border-color: var(--danger); }
 .ctx-text { padding: 0 6px; }
-.popover { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; width: 280px; }
+.popover { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; width: 300px; }
 .popover .row { min-width: 0; }
 .popover .row { display: flex; align-items: center; gap: 6px; }
-.popover .row > span { width: 92px; color: var(--muted); flex: none; }
+.popover .row > span { width: 56px; color: var(--muted); flex: none; }
 .popover .row input[name="name"] { flex: 1; min-width: 0; }
-.popover .row input[name="value"] { width: 80px; }
+.popover .row input[name="value"] { width: 72px; flex: none; }
+.popover .row select { flex: 1; min-width: 0; }
 .popover .actions { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* drag and drop */
@@ -168,7 +169,7 @@ body {
   .statusbar { padding: 2px 12px; }
   .print-panel { left: 8px; right: 8px; width: auto; }
   .ctx { flex-wrap: wrap; max-width: calc(100% - 16px); white-space: normal; }
-  .popover { width: min(280px, calc(100% - 16px)); }
+  .popover { width: min(300px, calc(100% - 16px)); }
 }
 @media (pointer: coarse) {
   .toolbar button, .ctx button, .popover button, .bar-form button, .print-panel button { min-height: 40px; min-width: 40px; }
