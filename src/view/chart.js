@@ -264,7 +264,12 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   let last = null;
   let moved = false;
   let spaceDown = false;
-  let drag = null; // { id, pointerId, x0, y0, touch, active, timer, pos, target, raf }
+  // Some setups report a mouse's moves under a different pointerId than its press and release, so all
+  // mouse events share one key. The id of the press is kept for pointer capture.
+  const key = (e) => (e.pointerType === 'mouse' ? 'mouse' : e.pointerId);
+  let downId = 0;
+  const capture = (id) => { try { svg.setPointerCapture(id); } catch { /* the pointer is gone: nothing to capture */ } };
+  let drag = null; // { id, pointerId (key), x0, y0, touch, active, timer, pos, target, raf }
 
   const gesture = () => {
     const pts = [...pointers.values()];
@@ -275,8 +280,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   };
 
   function startPan(e) {
-    pointers.set(e.pointerId, local(e));
-    svg.setPointerCapture(e.pointerId);
+    pointers.set(key(e), local(e));
+    capture(e.pointerType === 'mouse' ? downId : e.pointerId);
     last = gesture();
     svg.classList.add('panning');
   }
@@ -322,7 +327,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     if (!drag || drag.active) return;
     if (drag.id === tree.rootId) { drag = null; return; } // the project root cannot move
     drag.active = true;
-    svg.setPointerCapture(drag.pointerId);
+    capture(downId);
     dragId = drag.id;
     moved = true;
     api.select(drag.id, { scrollIntoView: false });
@@ -353,18 +358,19 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
 
   svg.addEventListener('pointerdown', (e) => {
     svg.focus({ preventScroll: true });
+    downId = e.pointerId;
     moved = false;
     if (drag) endDrag({ drop: false }); // a second finger cancels a drag
     const onNode = e.target.closest('[data-id]');
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
       if (onNode && !spaceDown) { // a press on a node may become a drag; a plain click selects it
-        drag = { id: onNode.dataset.id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, touch: false, active: false, pos: local(e) };
+        drag = { id: onNode.dataset.id, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: false, active: false, pos: local(e) };
         return; // no pointer capture yet: a plain click must still reach the node
       }
       startPan(e);
     } else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
-      drag = { id: onNode.dataset.id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, touch: true, active: false, pos: local(e) };
+      drag = { id: onNode.dataset.id, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: true, active: false, pos: local(e) };
       drag.timer = setTimeout(activateDrag, LONG_PRESS);
     } else {
       startPan(e);
@@ -372,7 +378,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if (drag && drag.pointerId === e.pointerId) {
+    if (drag && drag.pointerId === key(e)) {
       drag.pos = local(e);
       if (drag.active) { updateDrag(); return; }
       const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
@@ -387,8 +393,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       }
       return;
     }
-    if (!pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId, local(e));
+    if (!pointers.has(key(e))) return;
+    pointers.set(key(e), local(e));
     const g = gesture();
     let next = panBy(vp, g.mx - last.mx, g.my - last.my);
     if (pointers.size > 1 && last.d > 0) next = zoomAt(next, g.d / last.d, g.mx, g.my);
@@ -398,8 +404,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   });
 
   const endPointer = (e, cancelled) => {
-    if (drag && drag.pointerId === e.pointerId) { endDrag({ drop: !cancelled }); return; }
-    if (!pointers.delete(e.pointerId)) return;
+    if (drag && drag.pointerId === key(e)) { endDrag({ drop: !cancelled }); return; }
+    if (!pointers.delete(key(e))) return;
     last = pointers.size ? gesture() : null;
     if (!pointers.size) svg.classList.remove('panning');
   };
