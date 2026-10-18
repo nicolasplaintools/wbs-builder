@@ -90,3 +90,22 @@ test('nav: up/down/left/right over visible nodes, collapsed nodes expand first',
   setCollapsed(tree, b, true);
   assert.deepEqual(navigate(tree, layout(tree), b, 'ArrowDown'), { expand: b });
 });
+
+test('drop: the gap beside a package and the space left of the first one count as before/after', () => {
+  const { tree, root, a, b } = sample(); // root > A (first), B
+  const res = layout(tree);
+  const pa = res.nodes.get(a);
+  const pb = res.nodes.get(b);
+  const y = pa.y + pa.h / 2;
+  // left of the first sibling, outside every box
+  let t = dropTarget(tree, res, b, pa.x - 30, y);
+  assert.deepEqual([t.mode, t.targetId, t.parentId, t.index, t.ok], ['before', a, root, 0, true]);
+  // in the gap between A and B: nearest side wins
+  t = dropTarget(tree, res, b, pa.x + pa.w + 4, y);
+  assert.equal(t.targetId, a);
+  assert.equal(t.mode, 'after');
+  // too far away from anything: no target
+  assert.equal(dropTarget(tree, res, b, pa.x - 300, y), null);
+  // between rows: no target
+  assert.equal(dropTarget(tree, res, b, pa.x - 30, pb.y - 2), null);
+});

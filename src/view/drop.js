@@ -5,10 +5,22 @@ import { canMove, node, parentOf } from '../model/tree.js';
 //    { ok, reason, mode: 'into'|'before'|'after', targetId, parentId, index, noop, indicator }
 // `index` is the position among the new parent's children after the dragged node is taken out,
 // exactly what the move command expects.
+const REACH = 60; // world px beside a package that still count as aiming at it
+
 export function dropTarget(tree, result, draggedId, wx, wy) {
   let hit = null;
   for (const p of result.nodes.values()) {
     if (wx >= p.x && wx <= p.x + p.w && wy >= p.y && wy <= p.y + p.h) { hit = p; break; }
+  }
+  // In the gap beside a package (or past the end of a row) the pointer still means "before" or "after" the nearest one,
+  // so a package can be dropped on the left of the first sibling or between two siblings without aiming at a box edge.
+  if (!hit) {
+    let best = Infinity;
+    for (const p of result.nodes.values()) {
+      if (p.kind === 'activity' || wy < p.y || wy > p.y + p.h) continue;
+      const d = wx < p.x ? p.x - wx : wx > p.x + p.w ? wx - (p.x + p.w) : 0;
+      if (d <= REACH && d < best) { best = d; hit = { ...p, side: wx < p.x + p.w / 2 ? 'before' : 'after' }; }
+    }
   }
   if (!hit || hit.id === draggedId) return null;
 
@@ -20,6 +32,7 @@ export function dropTarget(tree, result, draggedId, wx, wy) {
   if (hit.kind === 'activity') mode = dragged.type === 'activity' ? (ry < 0.5 ? 'before' : 'after') : 'into';
   else if (dragged.type === 'activity') mode = 'into';
   else if (hit.id === tree.rootId) mode = 'into';
+  else if (hit.side) mode = hit.side;
   else mode = rx < 0.25 ? 'before' : rx > 0.75 ? 'after' : 'into';
 
   let parentId;
