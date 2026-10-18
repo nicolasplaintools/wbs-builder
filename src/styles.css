@@ -96,7 +96,8 @@ body {
 .ctx[hidden], .popover[hidden] { display: none; }
 .ctx button.danger { color: var(--danger); border-color: var(--danger); }
 .ctx-text { padding: 0 6px; }
-.popover { display: grid; gap: 8px; padding: 10px; width: 280px; }
+.popover { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; width: 280px; }
+.popover .row { min-width: 0; }
 .popover .row { display: flex; align-items: center; gap: 6px; }
 .popover .row > span { width: 92px; color: var(--muted); flex: none; }
 .popover .row input[name="name"] { flex: 1; min-width: 0; }

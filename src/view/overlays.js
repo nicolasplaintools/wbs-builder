@@ -34,8 +34,8 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     elm.hidden = false;
     const ew = elm.offsetWidth;
     const eh = elm.offsetHeight;
-    const left = Math.max(4, Math.min(w - ew - 4, over ? rect.x : rect.x + rect.w / 2 - ew / 2));
-    let top = over ? rect.y : below ? rect.y + rect.h + 8 : rect.y - eh - 8;
+    const left = Math.max(4, Math.min(w - ew - 4, rect.x + rect.w / 2 - ew / 2));
+    let top = over ? rect.y + rect.h / 2 - eh / 2 : below ? rect.y + rect.h + 8 : rect.y - eh - 8;
     if (!over && !below && top < 4) top = rect.y + rect.h + 14; // below, clear of the collapse chevron
     elm.style.left = `${left}px`;
     elm.style.top = `${Math.max(4, Math.min(ch - eh - 4, top))}px`;
