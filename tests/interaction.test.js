@@ -13,40 +13,36 @@ const at = (res, id, fx, fy) => {
   return [p.x + p.w * fx, p.y + p.h * fy];
 };
 
-test('drop: middle of an element = into (last child), edges = before/after a sibling', () => {
+test('drop: anywhere over a package means into it, as its last child', () => {
   const { tree, root, a, b, b1 } = sample();
   const res = layout(tree);
-  let t = dropTarget(tree, res, b1, ...at(res, a, 0.5, 0.5));
-  // a is a work package and cannot take packages: the middle then means "next to it", by pointer side
-  assert.deepEqual([t.mode, t.parentId, t.ok], ['after', root, true]);
-  t = dropTarget(tree, res, b1, ...at(res, a, 0.4, 0.5));
-  assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['before', root, 0, true]);
-
-  t = dropTarget(tree, res, b1, ...at(res, root, 0.5, 0.5));
-  assert.equal(t.mode, 'into');
-  assert.equal(t.parentId, root);
-  assert.equal(t.index, 2); // after A and B
-  assert.equal(t.ok, true);
-
-  t = dropTarget(tree, res, b1, ...at(res, a, 0.1, 0.5));
-  assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['before', root, 0, true]);
-  t = dropTarget(tree, res, b1, ...at(res, a, 0.9, 0.5));
-  assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['after', root, 1, true]);
-  assert.equal(t.indicator.type, 'vbar');
+  // over B (a summary package): every part of the box, edges included, makes it the last child
+  for (const fx of [0.02, 0.1, 0.5, 0.9, 0.98]) {
+    const t = dropTarget(tree, res, a, ...at(res, b, fx, 0.5));
+    assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['into', b, 1, true], `fx ${fx}`); // after B1
+    assert.equal(t.indicator.type, 'box');
+  }
+  // the project root takes packages the same way
+  let t = dropTarget(tree, res, b1, ...at(res, root, 0.5, 0.5));
+  assert.deepEqual([t.mode, t.parentId, t.index, t.ok], ['into', root, 2, true]);
+  // a work package cannot take a package: refused, not silently redirected
+  t = dropTarget(tree, res, b1, ...at(res, a, 0.5, 0.5));
+  assert.equal(t.ok, false);
+  assert.match(t.reason, /holds activities/);
 });
 
-test('drop: index accounts for the dragged node leaving its old slot; same place is a no-op', () => {
+test('drop: same place is a no-op, and a package ends up last among its new siblings', () => {
   const { tree, h, root, a, b } = sample();
   const c = h.execute(addElement(root, 'C')).id;
   const res = layout(tree);
-  // drag A after C: A leaves slot 0, so the children are [B, C] and A goes to index 2
-  let t = dropTarget(tree, res, a, ...at(res, c, 0.9, 0.5));
-  assert.deepEqual([t.mode, t.index, t.ok, t.noop], ['after', 2, true, false]);
-  h.execute(move(a, root, t.index));
-  assert.deepEqual(tree.nodes[root].children, [b, c, a]);
+  let t = dropTarget(tree, res, a, ...at(res, b, 0.5, 0.5)); // A into B (B1 is its only child)
+  assert.deepEqual([t.mode, t.parentId, t.index, t.ok, t.noop], ['into', b, 1, true, false]);
+  h.execute(move(a, t.parentId, t.index));
+  assert.deepEqual(tree.nodes[b].children.slice(-1), [a]);
   const res2 = layout(tree);
-  t = dropTarget(tree, res2, a, ...at(res2, c, 0.9, 0.5)); // already right after C
+  t = dropTarget(tree, res2, a, ...at(res2, b, 0.5, 0.5)); // already B's last child
   assert.equal(t.noop, true);
+  assert.ok(c);
 });
 
 test('drop: invalid drops are refused with a reason', () => {
