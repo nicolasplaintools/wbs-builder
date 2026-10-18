@@ -127,7 +127,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     const id = chart.selected;
     if (id !== forId && mode !== 'actions') { mode = 'actions'; pop.hidden = true; barSig = ''; }
     forId = id;
-    const rect = id && !chart.dragging && chart.screenRect(id);
+    const rect = id && !chart.dragging && !chart.justDragged && chart.screenRect(id);
     if (!rect) { bar.hidden = true; pop.hidden = true; return; }
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }

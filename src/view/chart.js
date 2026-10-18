@@ -229,6 +229,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     setCut(id) { cutId = id; refresh(); },
     get cutId() { return cutId; },
     get dragging() { return !!drag?.active; },
+    get justDragged() { return justDragged; },
     rev: 'mouse-key2', // marks the input code in the ?debug log, to tell old builds from new
     // called after every refresh and viewport change (overlays reposition themselves)
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -272,6 +273,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   const key = (e) => (e.pointerType === 'mouse' || (mouseHeld && e.buttons & 1) ? 'mouse' : e.pointerId);
   let downId = 0;
   const capture = (id) => { try { svg.setPointerCapture(id); } catch { /* the pointer is gone: nothing to capture */ } };
+  let justDragged = false; // a drag has just ended: the node's menu stays away until the next press
   let drag = null; // { id, pointerId (key), x0, y0, touch, active, timer, pos, target, raf }
 
   const gesture = () => {
@@ -348,6 +350,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     const { active, id, target } = drag;
     drag = null;
     if (!active) return;
+    justDragged = true;
     dragId = null;
     ghost.hidden = true;
     tip.hidden = true;
@@ -363,6 +366,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     svg.focus({ preventScroll: true });
     downId = e.pointerId;
     moved = false;
+    if (justDragged) { justDragged = false; notify(); }
     if (drag) endDrag({ drop: false }); // a second finger cancels a drag
     const onNode = e.target.closest('[data-id]');
     if (e.pointerType === 'mouse') {
