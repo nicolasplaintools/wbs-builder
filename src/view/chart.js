@@ -320,6 +320,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
 
   function activateDrag() {
     if (!drag || drag.active) return;
+    if (drag.id === tree.rootId) { drag = null; return; } // the project root cannot move
     drag.active = true;
     svg.setPointerCapture(drag.pointerId);
     dragId = drag.id;
@@ -375,7 +376,10 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       drag.pos = local(e);
       if (drag.active) { updateDrag(); return; }
       const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
-      if (!drag.touch && dist > DRAG_THRESHOLD) activateDrag();
+      if (!drag.touch && dist > DRAG_THRESHOLD) {
+        if (drag.id === tree.rootId) { drag = null; startPan(e); } // the project root cannot move: grabbing it pans the view
+        else activateDrag();
+      }
       else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
         clearTimeout(drag.timer);
         drag = null;
