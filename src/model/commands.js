@@ -134,6 +134,24 @@ export function setSettings(patch) {
   };
 }
 
+// several commands as one undo step; if one fails, the ones already done are rolled back
+export function composite(label, cmds) {
+  return {
+    label,
+    get id() { return cmds.find((c) => c.id)?.id; },
+    do(t) {
+      const done = [];
+      try {
+        for (const c of cmds) { c.do(t); done.push(c); }
+      } catch (e) {
+        done.reverse().forEach((c) => c.undo(t));
+        throw e;
+      }
+    },
+    undo(t) { [...cmds].reverse().forEach((c) => c.undo(t)); },
+  };
+}
+
 export class History {
   constructor(tree, { limit = 200 } = {}) {
     this.tree = tree;

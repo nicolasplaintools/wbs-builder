@@ -28,7 +28,7 @@ export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-seri
   };
 }
 
-export function createChart(container, { measureText, onSelect, onToggleCollapse, onViewport } = {}) {
+export function createChart(container, { measureText, onSelect, onToggleCollapse, onViewport, onActivate } = {}) {
   const svg = el('svg', { class: 'chart', tabindex: '0', role: 'img', 'aria-label': 'WBS chart' });
   const world = el('g');
   const edgeLayer = el('g');
@@ -42,6 +42,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   let result = null;
   let selected = null;
   let vp = { scale: 1, tx: 0, ty: 0 };
+  const listeners = new Set();
+  const notify = () => listeners.forEach((fn) => fn());
   const nodeViews = new Map(); // id -> { g, sig }
   const edgeViews = new Map(); // "from>to" -> { path, sig }
 
@@ -54,6 +56,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     vp = next;
     world.setAttribute('transform', `translate(${vp.tx} ${vp.ty}) scale(${vp.scale})`);
     onViewport?.(vp);
+    notify();
   }
 
   // ---- rendering ----
@@ -144,6 +147,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     for (const [key, view] of edgeViews) {
       if (!liveEdges.has(key)) { view.path.remove(); edgeViews.delete(key); }
     }
+    notify();
   }
 
   // ---- public api ----
@@ -172,6 +176,15 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       onSelect?.(id);
     },
     get selected() { return selected; },
+    // called after every refresh and viewport change (overlays reposition themselves)
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    // node rectangle in container pixels, or null if the node is not currently drawn
+    screenRect(id) {
+      const p = result?.nodes.get(id);
+      return p ? { x: p.x * vp.scale + vp.tx, y: p.y * vp.scale + vp.ty, w: p.w * vp.scale, h: p.h * vp.scale } : null;
+    },
+    get size() { return size(); },
+    focus() { svg.focus({ preventScroll: true }); },
   };
 
   // ---- interaction: wheel, drag, pinch, keyboard ----
@@ -241,6 +254,11 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     if (chev) { onToggleCollapse?.(chev.dataset.chevron); return; }
     const n = e.target.closest('[data-id]');
     api.select(n ? n.dataset.id : null, { scrollIntoView: !!n });
+  });
+
+  svg.addEventListener('dblclick', (e) => {
+    const n = e.target.closest('[data-id]');
+    if (n) onActivate?.(n.dataset.id);
   });
 
   svg.addEventListener('keydown', (e) => {

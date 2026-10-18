@@ -11,10 +11,15 @@
   <header class="toolbar" role="toolbar" aria-label="Main">
     <strong class="brand">WBS Builder</strong>
     <div class="group">
+      <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
       <button id="save" type="button">Save</button>
       <button id="sample" type="button">Sample</button>
       <input id="file" type="file" accept=".json,.txt,.md,.wbs,text/plain,application/json" hidden>
+    </div>
+    <div class="group" aria-label="History">
+      <button id="undo" type="button" title="Undo (Ctrl/Cmd+Z)" disabled>Undo</button>
+      <button id="redo" type="button" title="Redo (Ctrl/Cmd+Shift+Z)" disabled>Redo</button>
     </div>
     <div class="group" aria-label="Zoom">
       <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -28,6 +33,8 @@
       <span id="levels" class="status" aria-live="polite"></span>
     </div>
     <label class="check"><input id="show-activities" type="checkbox" checked> Show activities</label>
+    <button id="settings" type="button">Settings</button>
+    <span id="dirty" class="status dirty" aria-live="polite"></span>
     <span id="saved" class="status" aria-live="polite"></span>
     <button id="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
   </header>

@@ -61,7 +61,7 @@ body {
 .n-rect { fill: var(--node); stroke: var(--edge); stroke-width: 1.25; }
 .k-project .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
 .k-workPackage .n-rect { stroke-width: 2; }
-.k-planningPackage .n-rect { fill: none; stroke-dasharray: 5 3; }
+.k-planningPackage .n-rect { fill: transparent; stroke-dasharray: 5 3; } /* transparent, not none: clicks must hit the interior */
 .k-activity .n-rect { stroke: var(--edge-soft); }
 .n-bar { fill: var(--accent); }
 .sel .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
@@ -75,3 +75,33 @@ body {
 .chev { cursor: pointer; }
 .chev rect { fill: var(--node); stroke: var(--edge); stroke-width: 1.25; }
 .chev text { font-size: 11px; fill: var(--ink); }
+
+/* editing overlays */
+.toolbar button:disabled { opacity: .45; cursor: default; background: none; }
+.dirty { color: var(--accent); }
+.bar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bar-form input, .bar-form select, .popover input, .popover select {
+  font: inherit; color: var(--ink); background: var(--node); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 8px;
+}
+.bar-form input:focus-visible, .bar-form select:focus-visible, .popover input:focus-visible, .popover select:focus-visible,
+.bar-form button:focus-visible, .popover button:focus-visible, .ctx button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bar-form button, .popover button, .ctx button {
+  font: inherit; color: var(--ink); background: var(--node); border: 1px solid var(--edge-soft); border-radius: 6px; padding: 3px 10px; cursor: pointer;
+}
+.bar-form button:hover, .popover button:hover, .ctx button:hover { background: var(--accent-tint); }
+.bar-form button[type="submit"], .popover button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--canvas); }
+.ctx, .popover {
+  position: absolute; z-index: 5; background: var(--node); border: 1px solid var(--edge); border-radius: 8px; padding: 4px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .18);
+}
+.ctx { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ctx[hidden], .popover[hidden] { display: none; }
+.ctx button.danger { color: #B3261E; border-color: #B3261E; }
+:root[data-theme="dark"] .ctx button.danger { color: #F2B8B5; border-color: #F2B8B5; }
+.ctx-text { padding: 0 6px; }
+.popover { display: grid; gap: 8px; padding: 10px; width: 280px; }
+.popover .row { display: flex; align-items: center; gap: 6px; }
+.popover .row > span { width: 92px; color: var(--muted); flex: none; }
+.popover .row input[name="name"] { flex: 1; min-width: 0; }
+.popover .row input[name="value"] { width: 80px; }
+.popover .actions { display: flex; justify-content: flex-end; gap: 6px; }

@@ -3,10 +3,13 @@ import { parseOutline } from './io/outline.js';
 import { createAutosave, idbStore } from './io/autosave.js';
 import { SAMPLE_OUTLINE } from './io/sample.js';
 import { demoTree } from './io/demo.js';
-import { History } from './model/commands.js';
+import { addChildActivity, addChildElement, deleteNode, editNode } from './model/actions.js';
+import { History, setSettings } from './model/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
-import { node, setCollapsed } from './model/tree.js';
+import { ModelError, canAddActivity, canAddElement, createTree, node, setCollapsed } from './model/tree.js';
+import { createBar } from './view/bar.js';
 import { createChart, createMeasurer } from './view/chart.js';
+import { createOverlays } from './view/overlays.js';
 
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -26,7 +29,10 @@ $('theme-toggle').addEventListener('click', () => {
 let tree = null;
 let history = null;
 let showActivities = true;
+let dirty = false; // changed since the last save to a file
+let fileHandle = null; // File System Access handle for write-back, where supported
 const measureText = createMeasurer();
+const bar = createBar($('message'));
 
 const autosave = (() => {
   try {
@@ -39,10 +45,16 @@ const autosave = (() => {
   }
 })();
 
+function setDirty(v) {
+  dirty = v;
+  $('dirty').textContent = v ? '● Unsaved file changes' : '';
+}
+
 const chart = createChart($('canvas'), {
   measureText,
   onViewport: (vp) => { $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp); },
   onToggleCollapse: (id) => { setCollapsed(tree, id, !node(tree, id).collapsed); changed(); },
+  onActivate: (id) => overlays.openForm(id),
 });
 
 function styleGrid(vp) {
@@ -55,6 +67,8 @@ function styleGrid(vp) {
 function render() {
   chart.setTree(tree, { showActivities });
   $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
+  $('undo').disabled = !history.canUndo;
+  $('redo').disabled = !history.canRedo;
 }
 
 function changed() {
@@ -62,20 +76,80 @@ function changed() {
   autosave?.schedule(tree);
 }
 
-function setTree(next, { fit = true } = {}) {
+function setTree(next, { fit = true, clean = true } = {}) {
   tree = next;
   history = new History(tree);
-  history.onChange(changed);
+  history.onChange(() => { setDirty(true); changed(); });
+  if (clean) setDirty(false);
   render();
   if (fit) chart.fit();
 }
 
-function message(text, error = false) {
-  const m = $('message');
-  m.hidden = !text;
-  m.textContent = text ?? '';
-  m.classList.toggle('error', error);
+// runs an edit; a refused edit shows its reason in the bar and changes nothing
+function attempt(fn) {
+  try {
+    bar.clear();
+    return fn();
+  } catch (e) {
+    if (!(e instanceof ModelError)) throw e;
+    bar.message(e.message, true);
+  }
 }
+
+// ---- editing ----
+const overlays = createOverlays($('canvas'), chart, {
+  getTree: () => tree,
+  onAddElement: (id) => addAndEdit(addChildElement, id),
+  onAddActivity: (id) => addAndEdit(addChildActivity, id),
+  onApply: (id, fields) => attempt(() => editNode(history, id, fields)),
+  onDelete: (id) => attempt(() => chart.select(deleteNode(history, id))),
+});
+
+function addAndEdit(add, parentId) {
+  const id = attempt(() => add(history, parentId));
+  if (!id) return;
+  chart.select(id);
+  overlays.openForm(id); // the placeholder name is selected, so typing replaces it
+}
+
+chart.svg.addEventListener('keydown', (e) => {
+  const id = chart.selected;
+  if (!id || overlays.busy || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'F2' || e.key === 'Enter') overlays.openForm(id);
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && id !== tree.rootId) overlays.openConfirm(id);
+  else if (e.key === 'Insert') {
+    if (e.shiftKey ? canAddActivity(tree, id) : canAddElement(tree, id)) addAndEdit(e.shiftKey ? addChildActivity : addChildElement, id);
+    else if (!e.shiftKey && canAddActivity(tree, id)) addAndEdit(addChildActivity, id);
+  } else if (e.key === 'Escape') chart.select(null);
+  else return;
+  e.preventDefault();
+});
+
+function undo() { if (history.undo()) bar.clear(); }
+function redo() { if (history.redo()) bar.clear(); }
+$('undo').addEventListener('click', undo);
+$('redo').addEventListener('click', redo);
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; // let fields undo their own text
+  const key = e.key.toLowerCase();
+  if (key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (key === 'y') { e.preventDefault(); redo(); }
+});
+
+$('settings').addEventListener('click', () => {
+  bar.ask({
+    text: 'Project settings:',
+    fields: [
+      { name: 'hours', label: 'Hours per person-day', type: 'number', value: tree.settings.hoursPerDay, min: '0.5', step: '0.5' },
+      { name: 'unit', label: 'Show totals in', options: ['pd', 'ph'], value: tree.settings.displayUnit },
+    ],
+    actions: [
+      { label: 'Apply', run: ({ hours, unit }) => attempt(() => history.execute(setSettings({ hoursPerDay: Number(hours), displayUnit: unit }))) },
+      { label: 'Cancel' },
+    ],
+  });
+});
 
 // ---- files ----
 function loadText(text, name = '') {
@@ -87,43 +161,94 @@ function loadText(text, name = '') {
       if (!parsed) {
         const shown = errors.slice(0, 8).map((e) => `Line ${e.line}: ${e.message}`);
         if (errors.length > 8) shown.push(`…and ${errors.length - 8} more`);
-        message(shown.join('\n'), true);
-        return;
+        bar.message(shown.join('\n'), true);
+        return false;
       }
       setTree(parsed);
     }
-    message(null);
+    bar.clear();
+    return true;
   } catch (e) {
     if (!(e instanceof FileError)) throw e;
-    message(e.message, true);
+    bar.message(e.message, true);
+    return false;
   }
 }
 
-$('open').addEventListener('click', () => $('file').click());
+// replacing the project with unsaved file changes asks first, inline
+function guard(action) {
+  if (!dirty) return action();
+  bar.ask({ text: 'This replaces the project, which has unsaved file changes.', actions: [{ label: 'Replace', run: action }, { label: 'Cancel' }] });
+}
+
+$('new').addEventListener('click', () => guard(() => {
+  bar.ask({
+    text: 'New WBS:',
+    fields: [{ name: 'name', label: 'Project name', value: '' }],
+    actions: [
+      { label: 'Create', run: ({ name }) => { fileHandle = null; setTree(createTree(name.trim() || 'Project')); setDirty(true); } },
+      { label: 'Cancel' },
+    ],
+  });
+}));
+
+$('open').addEventListener('click', () => guard(async () => {
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await showOpenFilePicker({ types: [{ description: 'WBS or outline', accept: { 'application/json': ['.json'], 'text/plain': ['.txt', '.md'] } }] });
+      const file = await handle.getFile();
+      if (loadText(await file.text(), file.name)) fileHandle = /\.json$/i.test(file.name) ? handle : null;
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  $('file').click();
+}));
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
-  if (f) loadText(await f.text(), f.name);
+  if (f && loadText(await f.text(), f.name)) fileHandle = null;
   e.target.value = '';
 });
-$('sample').addEventListener('click', () => loadText(SAMPLE_OUTLINE));
-$('save').addEventListener('click', () => {
-  const blob = new Blob([toJson(tree)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(blob),
-    download: `${node(tree, tree.rootId).name.replace(/[^\w.-]+/g, '-')}.wbs.json`,
-  });
+$('sample').addEventListener('click', () => guard(() => { fileHandle = null; loadText(SAMPLE_OUTLINE); }));
+
+async function save() {
+  const text = toJson(tree);
+  const fileName = `${node(tree, tree.rootId).name.replace(/[^\w.-]+/g, '-')}.wbs.json`;
+  if (window.showSaveFilePicker) {
+    try {
+      fileHandle ??= await showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'WBS file', accept: { 'application/json': ['.json'] } }] });
+      const w = await fileHandle.createWritable();
+      await w.write(text);
+      await w.close();
+      setDirty(false);
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      fileHandle = null; // fall back to a download
+    }
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: fileName });
   a.click();
   URL.revokeObjectURL(a.href);
+  setDirty(false);
+}
+$('save').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+});
+window.addEventListener('beforeunload', (e) => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
 });
 
 const canvas = $('canvas');
 canvas.addEventListener('dragover', (e) => { e.preventDefault(); canvas.classList.add('dragover'); });
 canvas.addEventListener('dragleave', () => canvas.classList.remove('dragover'));
-canvas.addEventListener('drop', async (e) => {
+canvas.addEventListener('drop', (e) => {
   e.preventDefault();
   canvas.classList.remove('dragover');
   const f = e.dataTransfer.files[0];
-  if (f) loadText(await f.text(), f.name);
+  if (f) guard(async () => { if (loadText(await f.text(), f.name)) fileHandle = null; });
 });
 
 // ---- toolbar ----
