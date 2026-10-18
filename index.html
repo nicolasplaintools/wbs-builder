@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WBS Builder</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M8 2v4M3 10V6h10v4M3 10v4M13 10v4%27 fill=%27none%27 stroke=%27%231E7F72%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M8 2v4M3 10V6h10v4M3 10v4M13 10v4%27 fill=%27none%27 stroke=%27%23186B60%27 stroke-width=%271.5%27/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="toolbar" role="toolbar" aria-label="Main">
     <strong class="brand">WBS Builder</strong>
+    <div class="group" aria-label="History">
+      <button id="undo" type="button" title="Undo (Ctrl/Cmd+Z)" disabled>Undo</button>
+      <button id="redo" type="button" title="Redo (Ctrl/Cmd+Shift+Z)" disabled>Redo</button>
+    </div>
+    <button id="menu-toggle" type="button" class="menu-toggle" aria-expanded="false" aria-controls="more">Menu</button>
+    <div id="more" class="more">
     <div class="group">
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
       <button id="save" type="button">Save</button>
       <button id="sample" type="button">Sample</button>
       <input id="file" type="file" accept=".json,.txt,.md,.wbs,text/plain,application/json" hidden>
-    </div>
-    <div class="group" aria-label="History">
-      <button id="undo" type="button" title="Undo (Ctrl/Cmd+Z)" disabled>Undo</button>
-      <button id="redo" type="button" title="Redo (Ctrl/Cmd+Shift+Z)" disabled>Redo</button>
     </div>
     <div class="group" aria-label="Zoom">
       <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -36,6 +38,7 @@
     <button id="print" type="button">Print…</button>
     <button id="settings" type="button">Settings</button>
     <button id="theme-toggle" type="button" aria-label="Toggle theme">◐</button>
+    </div>
   </header>
   <div id="message" class="message" role="status" hidden></div>
   <main id="canvas" class="canvas"></main>

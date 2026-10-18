@@ -18,3 +18,25 @@ src/io/       json, outline import, autosave
 src/print/    sheet tiling, pdf export
 tests/        unit tests for model, layout, io, tiling
 ```
+
+## Develop
+
+```
+npm ci
+npm run dev        # build + serve on http://localhost:8080, rebuilds on change
+npm test           # unit tests (node --test)
+node scripts/contrast.js   # WCAG contrast of the theme tokens, both themes
+npm run build      # static site in dist/
+```
+
+## Deploy (Cloudflare Pages)
+
+Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages → connect Bitbucket, or upload `dist/` directly) with:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Node version | 22 (env `NODE_VERSION=22`) |
+
+`public/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin) and long-lived caching for fonts and hashed chunks. `bitbucket-pipelines.yml` runs the tests and build on every push. After connecting a custom domain, nothing else in the app needs to change.

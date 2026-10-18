@@ -27,6 +27,15 @@ $('theme-toggle').addEventListener('click', () => {
   try { localStorage.setItem('theme', root.dataset.theme); } catch {}
 });
 
+// ---- phone menu ----
+const more = $('more');
+const setMenu = (open) => { more.classList.toggle('open', open); $('menu-toggle').setAttribute('aria-expanded', String(open)); };
+$('menu-toggle').addEventListener('click', () => setMenu(!more.classList.contains('open')));
+more.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b && ['new', 'open', 'save', 'sample', 'print', 'settings', 'fit'].includes(b.id)) setMenu(false);
+});
+
 // ---- state ----
 let tree = null;
 let history = null;
@@ -72,7 +81,17 @@ function styleGrid(vp) {
   c.backgroundPosition = `${vp.tx}px ${vp.ty}px`;
 }
 
+// A project with no elements yet: say what to do next instead of showing a lone box.
+const empty = document.createElement('div');
+empty.className = 'empty';
+empty.hidden = true;
+empty.innerHTML = '<strong>Start your breakdown</strong><span>Select a box, then choose <em>+ Element</em> or <em>+ Activity</em> (or press Insert). Double-click a name to rename it.</span><span>Or load the <em>Sample</em> from the menu to see a finished example.</span>';
+$('canvas').append(empty);
+
 function render() {
+  const kids = node(tree, tree.rootId).children;
+  const untouched = kids.length === 0 || (kids.length === 1 && node(tree, kids[0]).name === 'New element' && node(tree, kids[0]).children.length === 0);
+  empty.hidden = !untouched;
   chart.setTree(tree, { showActivities });
   $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
   $('undo').disabled = !history.canUndo;
