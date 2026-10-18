@@ -2,48 +2,41 @@
 // WBS elements are laid out top-down by level (tidy tree); activities stack under their work package.
 import { hierarchy, tree as d3tree } from 'd3-hierarchy';
 import { kind, node } from '../model/tree.js';
+import { wrapText } from './text.js';
 
 export const DEFAULTS = {
   elementWidth: 180,
   activityWidth: 160,
   hGap: 24,         // horizontal gap between sibling slots
   vGap: 48,         // vertical gap between levels
-  activityGap: 6,   // gap between a work package and its first activity, and between activities
+  activityGap: 10,  // gap between a work package and its first activity, and between activities
   lineHeight: 17,
-  charWidth: 6,     // average glyph width of 13 px Plex Sans Condensed, for the default estimator
+  charWidth: 6,     // average glyph width of 13 px Plex Sans Condensed, for the default measurer
   maxLines: 3,
   showActivities: true,
   rootId: null,     // lay out only this branch (used by "Print this branch")
 };
 
-// default text-fit estimate; the view can pass a real measurer through options.measureLines
-export function estimateLines(text, maxChars, maxLines) {
-  const lines = [];
-  let cur = '';
-  for (let word of text.split(/\s+/).filter(Boolean)) {
-    while (word.length > maxChars) {
-      if (cur) { lines.push(cur); cur = ''; }
-      lines.push(word.slice(0, maxChars));
-      word = word.slice(maxChars);
-    }
-    if (!cur) cur = word;
-    else if (cur.length + 1 + word.length <= maxChars) cur += ' ' + word;
-    else { lines.push(cur); cur = word; }
-  }
-  if (cur) lines.push(cur);
-  return Math.min(Math.max(lines.length, 1), maxLines);
-}
+// character-count estimate used when no real text measurer is given (tests, Node)
+export const estimateLines = (text, maxChars, maxLines) =>
+  wrapText(text, maxChars, (str) => str.length, maxLines).length;
 
-const ELEMENT_PAD = 10;
-const ACTIVITY_INSET = 10 + 4 + 44; // left pad + accent bar + effort column
+// geometry shared with the renderers
+export const ELEMENT_PAD = 10;
+export const ACTIVITY_BAR = 4;
+export const ACTIVITY_INSET = 2 * ELEMENT_PAD + ACTIVITY_BAR; // text width = node width - inset
+export const HEADER_HEIGHT = 15; // code + total row
+export const nodeHeight = (lines, lineHeight) => 8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8;
 
 export function layout(tree, options = {}) {
   const o = { ...DEFAULTS, ...options };
-  const count = o.measureLines ?? ((text, widthPx) => estimateLines(text, Math.floor(widthPx / o.charWidth), o.maxLines));
+  // options.measureText(str) -> px lets the view use the real font; the default is a per-character estimate
+  const measureText = o.measureText ?? ((str) => str.length * o.charWidth);
+  const count = (text, widthPx) => wrapText(text, widthPx, measureText, o.maxLines).length;
   const rootId = o.rootId ?? tree.rootId;
 
-  const elementHeight = (n) => 8 + 15 + 2 + count(n.name, o.elementWidth - 2 * ELEMENT_PAD) * o.lineHeight + 8;
-  const activityHeight = (n) => 8 + count(n.name, o.activityWidth - ACTIVITY_INSET) * o.lineHeight + 8;
+  const elementHeight = (n) => nodeHeight(count(n.name, o.elementWidth - 2 * ELEMENT_PAD), o.lineHeight);
+  const activityHeight = (n) => nodeHeight(count(n.name, o.activityWidth - ACTIVITY_INSET), o.lineHeight);
   const elementKids = (n) => (n.collapsed ? [] : n.children.filter((c) => node(tree, c).type === 'element'));
 
   // x: tidy tree over visible elements, every slot as wide as an element plus the gap
