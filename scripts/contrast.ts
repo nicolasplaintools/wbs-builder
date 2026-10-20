@@ -17,7 +17,9 @@ const light = tokens(css.match(/:root\s*\{[^}]*\}/)![0]);
 const dark = tokens(css.match(/:root\[data-theme="dark"\]\s*\{[^}]*\}/)![0]);
 const pairs: [string, string][] = [['ink', 'canvas'], ['ink', 'node'], ['muted', 'canvas'], ['muted', 'node'],
   ['accent', 'canvas'], ['accent', 'node'], ['accent', 'accent-tint'], ['ink', 'accent-tint'], ['danger', 'canvas'],
-    ['ink', 'activity'], ['muted', 'activity']];
+    ['ink', 'activity'], ['muted', 'activity'], ['ink', 'root-fill'], ['muted', 'root-fill'],
+    ['ink', 'pkg'], ['muted', 'pkg'], ['ink', 'pkg-sel'], ['muted', 'pkg-sel'], ['ink', 'activity-sel'],
+    ['muted', 'activity-sel']];
 let bad = 0;
 for (const [name, t] of [['light', light], ['dark', dark]] as [string, Record<string, string>][]) {
   for (const [f, b] of pairs) {

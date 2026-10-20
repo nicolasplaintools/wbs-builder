@@ -7,18 +7,27 @@
   --canvas: #F1F2F0; --grid: #D9DBD7; --node: #FAFAF9; --ink: #24272B; --muted: #5B6066;
   --edge: #8A8F94; --edge-soft: #C9CCC8; --accent: #186B60; --accent-tint: #DCEEEA; --danger: #B3261E;
   --activity: #FBF2CC; --activity-edge: #CDB35A; --activity-bar: #B58A00;
+  --root-fill: #FFFFFF; --root-edge: #4B5057; --root-edge-sel: #2A4F8A;
+  --pkg: #DDF0DC; --pkg-edge: #4E8F58; --pkg-sel: #B5E6B4; --pkg-edge-sel: #168A2E;
+  --activity-sel: #FBE48A; --activity-edge-sel: #D4A200;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
     --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
     --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
+    --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
+    --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #22462A; --pkg-edge-sel: #5FDB7D;
+    --activity-sel: #433810; --activity-edge-sel: #F0C030;
   }
 }
 :root[data-theme="dark"] {
   --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
   --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
   --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
+  --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
+  --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #22462A; --pkg-edge-sel: #5FDB7D;
+  --activity-sel: #433810; --activity-edge-sel: #F0C030;
 }
 
 * { box-sizing: border-box; }
@@ -61,12 +70,15 @@ body {
 .chart text { font-family: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; font-variant-numeric: tabular-nums; }
 .edge { fill: none; stroke: var(--edge); stroke-width: 1.25; }
 .n-rect { fill: var(--node); stroke: var(--edge); stroke-width: 1.25; }
-.k-project .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+.k-project .n-rect { fill: var(--root-fill); stroke: var(--root-edge); stroke-width: 2; }
+.k-summary .n-rect, .k-workPackage .n-rect, .k-planningPackage .n-rect { fill: var(--pkg); stroke: var(--pkg-edge); }
 .k-workPackage .n-rect { stroke-width: 2; }
-.k-planningPackage .n-rect { fill: transparent; stroke-dasharray: 5 3; } /* transparent, not none: clicks must hit the interior */
+.k-planningPackage .n-rect { stroke-dasharray: 5 3; }
 .k-activity .n-rect { fill: var(--activity); stroke: var(--activity-edge); }
 .n-bar { fill: var(--activity-bar); }
-.sel .n-rect { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+.sel.k-project .n-rect { stroke: var(--root-edge-sel); }
+.sel.k-summary .n-rect, .sel.k-workPackage .n-rect, .sel.k-planningPackage .n-rect { fill: var(--pkg-sel); stroke: var(--pkg-edge-sel); stroke-width: 2; }
+.sel.k-activity .n-rect { fill: var(--activity-sel); stroke: var(--activity-edge-sel); stroke-width: 2; }
 .node { cursor: pointer; }
 .name { font-size: 13px; fill: var(--ink); }
 .code, .total { font-size: 11.5px; fill: var(--muted); }
