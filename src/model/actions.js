@@ -1,9 +1,9 @@
 // High-level editing operations used by the UI: each is one undo step.
 import {
-  addActivity, addElement, composite, move, remove, rename, setEffort,
+  addActivity, addElement, composite, move, remove, rename, setEffort, setRough,
 } from './commands.js';
 import { rollup } from './rollup.js';
-import { ModelError, cleanName, kind, node, parentOf, setCollapsed, subtreeIds } from './tree.js';
+import { ModelError, canSetRough, cleanName, kind, node, parentOf, setCollapsed, subtreeIds } from './tree.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';
@@ -23,15 +23,16 @@ export function addChildActivity(history, parentId) {
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-// fields: { name?, effort? (activities only: packages take their effort from below) }; undefined = leave alone,
-// effort null = clear. An empty name is ignored (the old name stays). Returns true if anything changed.
-export function editNode(history, id, { name, effort } = {}) {
+// fields: { name?, effort? (activities only), rough? (planning packages only: the rest take their effort from below) };
+// undefined = leave alone, effort / rough null = clear. An empty name is ignored (the old name stays). Returns true if anything changed.
+export function editNode(history, id, { name, effort, rough } = {}) {
   const t = history.tree;
   const n = node(t, id);
   const cmds = [];
   const trimmed = typeof name === 'string' ? cleanName(name) : '';
   if (trimmed && trimmed !== n.name) cmds.push(rename(id, trimmed));
   if (effort !== undefined && n.type === 'activity' && !same(effort, n.effort)) cmds.push(setEffort(id, effort));
+  if (rough !== undefined && canSetRough(t, id) && !same(rough, n.roughEffort)) cmds.push(setRough(id, rough));
   if (!cmds.length) return false;
   history.execute(cmds.length === 1 ? cmds[0] : composite('Edit', cmds));
   return true;

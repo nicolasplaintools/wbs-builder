@@ -1,6 +1,6 @@
 // Every edit is a command with do/undo, so undo, redo and autosave share one path.
 import {
-  ModelError, UNITS, attach, canAddActivity, canAddElement, canMove, detach, kind, makeActivity,
+  ModelError, UNITS, attach, canAddActivity, canAddElement, canMove, canSetRough, detach, kind, makeActivity,
   makeElement, node, removeSubtree, restoreSubtree, validEffort, validHoursPerDay,
 } from './tree.js';
 
@@ -10,25 +10,38 @@ const cleanName = (name) => {
   return s;
 };
 
+// a planning package that gains a child stops being one: its rough estimate gives way (undo brings it back)
+const takeRough = (t, parentId) => {
+  const p = node(t, parentId);
+  const had = p.roughEffort ?? null;
+  p.roughEffort = null;
+  return had;
+};
+const giveRough = (t, parentId, had) => { node(t, parentId).roughEffort = had; };
+
 export function addElement(parentId, name, index) {
   let n;
+  let rough = null;
   return {
     label: 'Add package',
     get id() { return n?.id; },
     do(t) {
       if (!canAddElement(t, parentId)) throw new ModelError('This node cannot take child packages.');
       n ??= makeElement(t, cleanName(name));
+      rough = takeRough(t, parentId);
       attach(t, parentId, n, index);
     },
     undo(t) {
       detach(t, n.id);
       delete t.nodes[n.id];
+      giveRough(t, parentId, rough);
     },
   };
 }
 
 export function addActivity(parentId, name, effort = null, index) {
   let n;
+  let rough = null;
   return {
     label: 'Add activity',
     get id() { return n?.id; },
@@ -36,11 +49,13 @@ export function addActivity(parentId, name, effort = null, index) {
       if (!canAddActivity(t, parentId)) throw new ModelError('This node cannot take activities.');
       if (!validEffort(effort)) throw new ModelError('Invalid effort.');
       n ??= makeActivity(t, cleanName(name), effort);
+      rough = takeRough(t, parentId);
       attach(t, parentId, n, index);
     },
     undo(t) {
       detach(t, n.id);
       delete t.nodes[n.id];
+      giveRough(t, parentId, rough);
     },
   };
 }
@@ -74,17 +89,20 @@ export function remove(id) {
 // index = position among the new parent's children after the node has been taken out
 export function move(id, newParentId, index) {
   let from;
+  let rough = null;
   return {
     label: 'Move',
     do(t) {
       const check = canMove(t, id, newParentId);
       if (!check.ok) throw new ModelError(check.reason);
       from = detach(t, id);
+      rough = from.pid === newParentId ? null : takeRough(t, newParentId);
       attach(t, newParentId, node(t, id), index);
     },
     undo(t) {
       detach(t, id);
       attach(t, from.pid, node(t, id), from.index);
+      if (from.pid !== newParentId) giveRough(t, newParentId, rough);
     },
   };
 }
@@ -101,6 +119,21 @@ export function setEffort(id, effort) {
       n.effort = effort;
     },
     undo(t) { node(t, id).effort = before; },
+  };
+}
+
+// the rough estimate of a planning package; null clears it
+export function setRough(id, effort) {
+  let before;
+  return {
+    label: 'Set rough estimate',
+    do(t) {
+      if (!canSetRough(t, id)) throw new ModelError('Only a package without activities or child packages takes a rough estimate.');
+      if (!validEffort(effort)) throw new ModelError('Invalid effort.');
+      before = node(t, id).roughEffort ?? null;
+      node(t, id).roughEffort = effort;
+    },
+    undo(t) { node(t, id).roughEffort = before; },
   };
 }
 

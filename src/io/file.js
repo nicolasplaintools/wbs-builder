@@ -53,7 +53,8 @@ export function parseFile(input) {
     n = { ...n, name: cleanName(n.name) }; // names are cut at NAME_MAX characters, like typed ones
     if (n.type === 'element') {
       if (!Array.isArray(n.children)) fail(`Package ${n.id} has no children list.`);
-      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], collapsed: !!n.collapsed };
+      if (!validEffort(n.roughEffort ?? null)) fail(`Package ${n.id} has an invalid rough estimate.`);
+      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], collapsed: !!n.collapsed, roughEffort: n.roughEffort ?? null };
     } else if (n.type === 'activity') {
       if (!validEffort(n.effort ?? null)) fail(`Activity ${n.id} has an invalid effort.`);
       tree.nodes[n.id] = { id: n.id, type: 'activity', name: n.name, effort: n.effort ?? null };
@@ -80,6 +81,7 @@ export function parseFile(input) {
     }
     if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child packages and activities.`);
     if (acts && id === rootId) fail('The project root cannot hold activities.');
+    if (n.roughEffort && (n.children.length || id === rootId)) fail(`"${n.name}" has a rough estimate but is not a planning package.`);
   };
   walk(rootId);
   if (seen.size !== nodes.length) fail('The file contains nodes that are not part of the tree.');

@@ -32,7 +32,7 @@ export function newId(tree) {
 }
 
 export function makeElement(tree, name) {
-  return { id: newId(tree), type: 'element', name, children: [], collapsed: false };
+  return { id: newId(tree), type: 'element', name, children: [], collapsed: false, roughEffort: null };
 }
 
 export function makeActivity(tree, name, effort = null) {
@@ -91,6 +91,10 @@ export const canAddElement = (tree, parentId) =>
 // the project root is the total deliverable and holds WBS elements only
 export const canAddActivity = (tree, parentId) =>
   node(tree, parentId).type === 'element' && parentId !== tree.rootId && childMode(tree, parentId) !== 'elements';
+
+// a rough top-down estimate belongs to a planning package: a childless element that is not the project
+export const canSetRough = (tree, id) =>
+  node(tree, id).type === 'element' && id !== tree.rootId && node(tree, id).children.length === 0;
 
 // { ok: true } or { ok: false, reason }
 export function canMove(tree, id, newParentId) {

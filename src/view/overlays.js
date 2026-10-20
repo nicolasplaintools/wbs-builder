@@ -2,7 +2,7 @@
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
 import { subtreeSummary } from '../model/actions.js';
 import { parseEffortInput } from '../model/effort.js';
-import { NAME_MAX, canAddActivity, canAddElement, kind, node } from '../model/tree.js';
+import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node } from '../model/tree.js';
 import { fmtTotal } from './format.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -91,9 +91,13 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     name.value = n.name;
     const rows = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
     let effort = null;
+    let rough = null; // a planning package may carry a rough top-down estimate
     if (n.type === 'activity') {
       effort = effortRow('Effort', n.effort, t.settings.displayUnit);
       rows.push(effort.row);
+    } else if (canSetRough(t, id)) {
+      rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
+      rows.push(rough.row);
     }
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const apply = h('button', { type: 'submit' }, 'Apply');
@@ -103,16 +107,17 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     pop.onsubmit = (e) => {
       e.preventDefault();
       const fields = { name: name.value };
-      if (effort) {
-        const parsed = parseEffortInput(effort.value.value);
+      for (const [field, row] of [['effort', effort], ['rough', rough]]) {
+        if (!row) continue;
+        const parsed = parseEffortInput(row.value.value);
         if (parsed.error) { // refused inline: the form stays open and the stored value is untouched
           problem.textContent = parsed.error;
           problem.hidden = false;
-          effort.value.setAttribute('aria-invalid', 'true');
-          effort.value.focus();
+          row.value.setAttribute('aria-invalid', 'true');
+          row.value.focus();
           return;
         }
-        fields.effort = parsed.value === null ? null : { value: parsed.value, unit: effort.unit.value };
+        fields[field] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value };
       }
       close();
       onApply(id, fields);

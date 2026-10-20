@@ -19,3 +19,10 @@ export const fmtTotal = (hours, unit, hoursPerDay) => {
   const v = toUnit(hours, unit, hoursPerDay);
   return `${fmtNumber(v)} ${unitName(unit, v)}`;
 };
+
+// the total shown on an element: a planning package with a rough estimate reads "rough 10 person-days";
+// an element whose total includes rough figures reads "~39 person-days"; a plain planning package shows none
+export const fmtElementTotal = (kind, { hours, rough }, unit, hoursPerDay) => {
+  if (kind === 'planningPackage') return rough ? `rough ${fmtTotal(hours, unit, hoursPerDay)}` : '';
+  return `${rough ? '~' : ''}${fmtTotal(hours, unit, hoursPerDay)}`;
+};

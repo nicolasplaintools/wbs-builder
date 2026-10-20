@@ -5,7 +5,7 @@ import { node, parentOf } from '../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { dropTarget } from './drop.js';
-import { fmtEffort, fmtTotal } from './format.js';
+import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
 import { fit, panBy, reveal, zoomAt } from './viewport.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -91,8 +91,8 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     if (isAct) g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
     g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
 
-    // a planning package has no activities yet, so no effort to show
-    const totalText = isAct ? fmtEffort(n.effort) : p.kind === 'planningPackage' ? '' : fmtTotal(info.hours, info.unit, info.hoursPerDay);
+    // a planning package has no activities yet: it shows only its rough estimate, if it has one
+    const totalText = isAct ? fmtEffort(n.effort) : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
     g.append(el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText));
     if (info.incomplete && !isAct) {
       const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
@@ -118,7 +118,9 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
     const parent = parentOf(tree, p.id);
     const siblings = parent ? node(tree, parent).children : [p.id];
     const level = p.kind === 'activity' ? result.nodes.get(parent).level + 1 : p.level;
-    const label = `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}, ${p.kind === 'activity' ? fmtEffort(n.effort) : fmtTotal(info.hours, info.unit, info.hoursPerDay)}`;
+    const total = p.kind === 'activity' ? fmtEffort(n.effort) : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay) || fmtTotal(info.hours, info.unit, info.hoursPerDay);
+    const roughNote = info.rough ? (p.kind === 'planningPackage' ? ' (rough estimate)' : ' (includes rough estimates)') : '';
+    const label = `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : ''}`;
     return { 'aria-level': level, 'aria-posinset': siblings.indexOf(p.id) + 1, 'aria-setsize': siblings.length, 'aria-label': label, ...(info.chevron ? { 'aria-expanded': String(!n.collapsed) } : {}) };
   }
 
@@ -137,7 +139,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       const hasElems = n.type === 'element' && n.children.some((c) => node(tree, c).type === 'element');
       const hasActs = n.type === 'element' && n.children.length > 0 && !hasElems;
       const info = {
-        code: code.get(p.id), hours: t.hours, incomplete: t.incomplete, unit, hoursPerDay,
+        code: code.get(p.id), hours: t.hours, incomplete: t.incomplete, rough: t.rough, unit, hoursPerDay,
         chevron: hasElems || (hasActs && options.showActivities),
       };
       const aria = ariaFor(p, n, info);

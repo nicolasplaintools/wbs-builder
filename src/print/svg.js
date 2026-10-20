@@ -5,7 +5,7 @@ import { rollup } from '../model/rollup.js';
 import { node } from '../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
-import { fmtEffort, fmtTotal } from '../view/format.js';
+import { fmtEffort, fmtElementTotal } from '../view/format.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -44,7 +44,7 @@ export function buildPrintModel(tree, { rootId = tree.rootId, content = 'full', 
       p, n, isAct,
       code: code.get(p.id),
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: !mode.totals ? '' : isAct ? fmtEffort(n.effort) : p.kind === 'planningPackage' ? '' : fmtTotal(t.hours, displayUnit, hoursPerDay),
+      total: !mode.totals ? '' : isAct ? fmtEffort(n.effort) : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
       incomplete: mode.totals && !isAct && t.incomplete,
     };
   });

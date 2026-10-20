@@ -62,19 +62,30 @@ test('outline: tabs, ph units, and CRLF are accepted', () => {
   assert.deepEqual(a.effort, { value: 6, unit: 'ph' });
 });
 
-test('outline: a package with effort is refused, effort belongs to activities', () => {
-  const { errors } = parseOutline('P\n  E | 2pd');
+test('outline: effort on a package line is a rough estimate, refused when the package holds other lines', () => {
+  const ok = parseOutline('P\n  E | 2pd');
+  assert.equal(ok.errors.length, 0);
+  assert.deepEqual(Object.values(ok.tree.nodes).find((n) => n.name === 'E').roughEffort, { value: 2, unit: 'pd' });
+  const { errors } = parseOutline('P\n  E | 2pd\n    - A | 1pd');
   assert.equal(errors.length, 1);
   assert.equal(errors[0].line, 2);
-  assert.match(errors[0].message, /activit/);
+  assert.match(errors[0].message, /rough estimate/);
+  assert.equal(parseOutline('P\n  E\n    F | 1pd\n  G | 3pd').errors.length, 0); // leaves may carry one; E holds F and has none
 });
 
-test('files saved with the old rough estimate still open, the estimate is dropped', () => {
-  const { tree, b1 } = sample();
+test('rough estimates: kept on a planning package, refused anywhere else, old files without the field open', () => {
+  const { tree, a, b, b1 } = sample();
   const data = JSON.parse(toJson(tree));
   data.nodes.find((n) => n.id === b1).roughEffort = { value: 4, unit: 'ph' };
-  const back = parseFile(JSON.stringify(data));
-  assert.equal('roughEffort' in back.nodes[b1], false);
+  assert.deepEqual(parseFile(JSON.stringify(data)).nodes[b1].roughEffort, { value: 4, unit: 'ph' });
+  for (const id of [a, b]) { // a work package and a summary element
+    const bad = JSON.parse(toJson(tree));
+    bad.nodes.find((n) => n.id === id).roughEffort = { value: 4, unit: 'ph' };
+    assert.throws(() => parseFile(JSON.stringify(bad)), /rough estimate/);
+  }
+  const old = JSON.parse(toJson(tree));
+  for (const n of old.nodes) delete n.roughEffort;
+  assert.equal(parseFile(JSON.stringify(old)).nodes[b1].roughEffort, null);
 });
 
 test('outline: bad lines are reported with line numbers, never silently dropped', () => {

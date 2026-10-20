@@ -1,5 +1,6 @@
 // Indented text outline: one node per line, indentation = depth (tab or 2 spaces per level),
-// a leading "- " marks an activity; only activities take effort, "| 3 person-days" or "| 12 person-hours".
+// a leading "- " marks an activity and takes effort, "| 3 person-days" or "| 12 person-hours"; the same on a package line
+// is its rough estimate, allowed only on a planning package (one that ends up with no children).
 import { attach, childMode, cleanName, makeActivity, makeElement, node } from '../model/tree.js';
 
 const EFFORT = /^(\d+(?:\.\d+)?)\s*(person-hours?|person-days?|ph|pd)$/i;
@@ -12,6 +13,7 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
   const err = (line, message) => errors.push({ line, message });
   const tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: null, seq: 0, parents: new Map() };
   const stack = []; // stack[depth] = { id, line }
+  const roughLine = new Map(); // package id -> line that gave it a rough estimate
 
   text.split(/\r\n|\r|\n/).forEach((raw, i) => {
     const line = i + 1;
@@ -64,12 +66,15 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
     } else {
       if (mode === 'activities') return err(line, `"${parent.name}" already holds activities, so it cannot take child packages.`);
       const e = makeElement(tree, name);
-      if (effort) err(line, 'Packages take no effort of their own; it comes from their activities. Start the line with "- " to make it an activity.');
+      if (effort) { e.roughEffort = effort; roughLine.set(e.id, line); }
       attach(tree, parentId, e);
       stack[depth] = { id: e.id, line };
     }
   });
 
+  for (const [id, line] of roughLine) {
+    if (tree.nodes[id].children.length) err(line, 'Only a package with nothing below it takes a rough estimate; this one holds other lines. Start an activity line with "- " to give it effort.');
+  }
   if (tree.rootId === null && !errors.length) err(1, 'The outline is empty.');
   errors.sort((a, b) => a.line - b.line);
   return errors.length ? { tree: null, errors } : { tree, errors: [] };
@@ -83,7 +88,7 @@ export function toOutline(tree) {
     const pad = '  '.repeat(depth);
     if (n.type === 'activity') lines.push(`${pad}- ${n.name}${fmt(n.effort)}`);
     else {
-      lines.push(`${pad}${n.name}`);
+      lines.push(`${pad}${n.name}${n.children.length === 0 ? fmt(n.roughEffort) : ''}`);
       n.children.forEach((c) => walk(c, depth + 1));
     }
   };
