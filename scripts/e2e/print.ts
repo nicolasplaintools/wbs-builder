@@ -126,6 +126,25 @@ await t('TIL-08 a very large sheet count is warned about with the count, and gen
   ok(await a.page.locator('.print-panel button[type=submit]').isEnabled(), 'Create PDF stays disabled');
 });
 
+await t('PDF-06 kanji names: the dialog warns, the PDF is still made with every sheet', async (go) => {
+  const a = await go();
+  const outline = ['日本語プロジェクト', '  要件定義', '    - 利害関係者への聞き取り | 4pd', '    - 現状分析 | 2pd',
+    '  設計', '    - 画面設計 | 3pd', '  Latin only', '    - plain | 1pd'].join('\n');
+  await a.page.setInputFiles('#file', { name: 'kanji.txt', mimeType: 'text/plain', buffer: Buffer.from(outline) });
+  await a.page.waitForSelector('.node:has-text("要件定義")', { state: 'attached' });
+  await a.page.click('#print');
+  const warn = (await a.page.textContent('.print-warnings'))!;
+  ok(/\d+ names? \(.*日本語プロジェクト.*\) use characters the PDF fonts do not have/.test(warn), `warning: ${warn}`);
+  ok(!warn.includes('Latin only'), 'a printable name was flagged');
+  const summary = (await a.page.textContent('.print-summary'))!;
+  const [dl] = await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
+    a.page.click('.print-panel button[type=submit]')]);
+  const pdf = readFileSync((await dl.path()), 'latin1');
+  ok(/^%PDF/.test(pdf), 'not a pdf');
+  eq((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length, Number(/^(\d+) sheet/.exec(summary)![1]), summary);
+  ok(!/Could not create/.test((await a.page.textContent('.print-status'))!), 'the PDF failed');
+});
+
 await t('PRT-02 branch PDF has the header path', async (go) => {
   const a = await go();
   await a.click('Build,');

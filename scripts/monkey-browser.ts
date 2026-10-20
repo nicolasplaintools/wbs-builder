@@ -123,6 +123,17 @@ async function session(seed: number): Promise<void> {
       await page.selectOption('.print-panel select >> nth=0', { index: Math.floor(rnd() * 2) }).catch(() => {});
       await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {});
     },
+    // a real PDF of whatever the tree is now (kanji names included), checked to finish without an error
+    async createPdf() {
+      await page.click('#print');
+      await page.click('.print-panel button[type=submit]');
+      await page.waitForFunction(() => /^(Created|Could not|Cancelled)/.test(
+        document.querySelector('.print-status')?.textContent ?? ''), null, { timeout: 20000 })
+        .catch((cause: unknown) => { throw new Error('the PDF never finished', { cause }); });
+      const status = (await page.textContent('.print-status')) ?? '';
+      await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {});
+      if (status.startsWith('Could not')) throw new Error(`the PDF failed: ${status}`);
+    },
     async ctxButton() {
       const b = page.locator('.ctx button:not(.danger)');
       const n = await b.count();
@@ -130,7 +141,8 @@ async function session(seed: number): Promise<void> {
     },
   };
   const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3,
-    confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, ctxButton: 4, rough: 2, roughOnPlanning: 4 };
+    confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, createPdf: 1, ctxButton: 4, rough: 2,
+    roughOnPlanning: 4 };
   const bag = Object.entries(weights).flatMap(([k,
     w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
 

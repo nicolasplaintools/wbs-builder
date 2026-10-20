@@ -29,3 +29,11 @@ export const asAct = (tree: Tree, id: string): ActivityNode => {
 };
 export const byName = (tree: Tree,
   name: string): WbsNode => must(Object.values(tree.nodes).find((n) => n.name === name), `node named ${name}`);
+
+// small seeded random generator, so a failing monkey session replays exactly
+export const mulberry32 = (a: number) => (): number => {
+  a |= 0; a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
