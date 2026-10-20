@@ -15,7 +15,8 @@ function visibleElements(tree: Tree): { n: ElementNode; level: number }[] {
   return out;
 }
 
-const elementChildren = (tree: Tree, n: ElementNode): string[] => n.children.filter((c) => node(tree, c).type === 'element');
+const elementChildren = (tree: Tree,
+  n: ElementNode): string[] => n.children.filter((c) => node(tree, c).type === 'element');
 
 export function maxDepth(tree: Tree): number {
   let d = 1;

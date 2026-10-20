@@ -67,7 +67,8 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
 
   const elementHeight = (n: ElementNode) => nodeHeight(count(n.name, o.elementWidth - 2 * ELEMENT_PAD), o.lineHeight);
   const activityHeight = (n: ActivityNode) => nodeHeight(count(n.name, o.activityWidth - ACTIVITY_INSET), o.lineHeight);
-  const elementKids = (n: ElementNode): string[] => (n.collapsed ? [] : n.children.filter((c) => node(tree, c).type === 'element'));
+  const elementKids = (n: ElementNode): string[] => (n.collapsed ? [] : n.children.filter((c) => node(tree,
+    c).type === 'element'));
 
   // x: tidy tree over visible elements, every slot as wide as an element plus the gap
   const h = hierarchy(rootId, (id) => elementKids(element(tree, id)));
@@ -83,20 +84,25 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
   });
   // A work package's activities hang below it, in the rows of other branches. A row that has a node
   // in the activities' column must start below them, so nothing ever overlaps.
-  const hasActs = (n: ElementNode) => o.showActivities && !n.collapsed && n.children.length > 0 && node(tree, n.children[0]!).type === 'activity';
-  const stackHeight = (n: ElementNode) => n.children.reduce((sum, a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, 0);
+  const hasActs = (n: ElementNode) => o.showActivities && !n.collapsed && n.children.length > 0
+    && node(tree, n.children[0]).type === 'activity';
+  const stackHeight = (n: ElementNode) => n.children.reduce((sum,
+    a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, 0);
   const byDepth: HierarchyPointNode<string>[][] = [];
   pt.each((d) => { (byDepth[d.depth] ??= []).push(d); });
   const rowTop: number[] = [];
   byDepth.forEach((row, r) => {
-    let top = r === 0 ? 0 : rowTop[r - 1]! + rowHeight[r - 1]! + o.vGap;
+    let top = r === 0 ? 0 : rowTop[r - 1] + rowHeight[r - 1] + o.vGap;
     for (let dd = 0; dd < r; dd++) {
-      for (const wp of byDepth[dd]!) {
+      for (const wp of byDepth[dd]) {
         const wn = element(tree, wp.data);
         if (!hasActs(wn)) continue;
         const left = wp.x + shift - o.elementWidth / 2;
-        const clash = row.some((q) => { const qx = q.x + shift - o.elementWidth / 2; return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap; });
-        if (clash) top = Math.max(top, rowTop[dd]! + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap);
+        const clash = row.some((q) => {
+          const qx = q.x + shift - o.elementWidth / 2;
+          return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap;
+        });
+        if (clash) top = Math.max(top, rowTop[dd] + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap);
       }
     }
     rowTop[r] = top;
@@ -130,9 +136,10 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
     const n = element(tree, d.data);
     const cx = d.x + shift;
     const hgt = elementHeight(n);
-    const y = rowTop[d.depth]!;
+    const y = rowTop[d.depth];
     const k = kind(tree, d.data);
-    const showActs = o.showActivities && !n.collapsed && n.children.length > 0 && node(tree, n.children[0]!).type === 'activity';
+    const showActs = o.showActivities && !n.collapsed && n.children.length > 0
+      && node(tree, n.children[0]).type === 'activity';
     nodes.set(d.data, {
       id: d.data, kind: k, x: cx - o.elementWidth / 2, y, w: o.elementWidth, h: hgt, level: d.depth + 1,
       hidden: n.collapsed ? hiddenBelow(n) : 0,
@@ -141,7 +148,7 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
     if (showActs) placeActivities(n, cx - o.elementWidth / 2, y + hgt); // flush with the parent's left edge
     if (d.parent) {
       const px = d.parent.x + shift;
-      const pBottom = rowTop[d.parent.depth]! + elementHeight(element(tree, d.parent.data));
+      const pBottom = rowTop[d.parent.depth] + elementHeight(element(tree, d.parent.data));
       const mid = y - o.vGap / 2; // the bus runs just above the child row, below any activities hanging in between
       edges.push({ from: d.parent.data, to: d.data, points: [[px, pBottom], [px, mid], [cx, mid], [cx, y]] });
     }

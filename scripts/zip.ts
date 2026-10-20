@@ -9,7 +9,7 @@ const TABLE = Array.from({ length: 256 }, (_, n) => {
 });
 const crc32 = (buf: Uint8Array): number => {
   let c = 0xffffffff;
-  for (const b of buf) c = TABLE[(c ^ b) & 0xff]! ^ (c >>> 8);
+  for (const b of buf) c = TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 };
 
@@ -22,7 +22,8 @@ function* walk(dir: string): Generator<string> {
 }
 
 // Files go at the archive root (not inside a dist/ folder), as Cloudflare Pages direct upload expects.
-export function zipDirectory(dir: string, outFile: string, { exclude = (_name: string) => false }: { exclude?: (name: string) => boolean } = {}): number {
+export function zipDirectory(dir: string, outFile: string,
+  { exclude = () => false }: { exclude?: (name: string) => boolean } = {}): number {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;

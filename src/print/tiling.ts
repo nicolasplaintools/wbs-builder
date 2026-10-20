@@ -10,7 +10,13 @@ export interface Plan {
   mmPerPx: number; cols: number; rows: number; count: number; tiles: Tile[]; printable: Size;
   minTextPt: number; tooSmall: boolean; label: string;
 }
-export interface PlanOptions { bounds: Bounds; paper?: Paper; orientation?: Orientation; scale: Scale; overlapMm?: number }
+export interface PlanOptions {
+  bounds: Bounds;
+  paper?: Paper;
+  orientation?: Orientation;
+  scale: Scale;
+  overlapMm?: number;
+}
 
 export const MM_PER_PX = 25.4 / 96; // CSS px -> mm at 100%
 export const MARGIN_MM = 12;        // room on every sheet for the header, crop marks and neighbour labels
@@ -49,7 +55,8 @@ export function rowLetter(row: number): string {
 }
 
 const EPS = 1e-9;
-const count = (extent: number, printable: number, overlap: number): number => (extent <= printable + EPS ? 1 : 1 + Math.ceil((extent - printable - EPS) / (printable - overlap)));
+const count = (extent: number, printable: number, overlap: number): number =>
+  (extent <= printable + EPS ? 1 : 1 + Math.ceil((extent - printable - EPS) / (printable - overlap)));
 
 // scale: { mode: 'fit', sheetsWide: 1..10 } | { mode: 'fixed', percent: 25..200 }
 // -> { mmPerPx, cols, rows, count, tiles, printable, minTextPt, tooSmall, label }
@@ -103,5 +110,6 @@ export function suggestSheetsWide(opts: Omit<PlanOptions, 'scale'>): number | nu
 
 // default: fit to 1 sheet wide when that stays readable, else 100%
 export function defaultScale(opts: Omit<PlanOptions, 'scale'>): Scale {
-  return plan({ ...opts, scale: { mode: 'fit', sheetsWide: 1 } }).tooSmall ? { mode: 'fixed', percent: 100 } : { mode: 'fit', sheetsWide: 1 };
+  return plan({ ...opts, scale: { mode: 'fit', sheetsWide: 1 } }).tooSmall ? { mode: 'fixed',
+    percent: 100 } : { mode: 'fit', sheetsWide: 1 };
 }

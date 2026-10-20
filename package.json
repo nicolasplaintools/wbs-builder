@@ -9,15 +9,19 @@
     "typecheck": "tsc",
     "test": "tsx --test tests/*.test.ts",
     "monkey": "tsx scripts/monkey-browser.ts",
-    "e2e": "tsx scripts/e2e.ts"
+    "e2e": "tsx scripts/e2e.ts",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^26.6.5",
     "esbuild": "0.28.2",
+    "eslint": "^10.13.0",
     "playwright-core": "^1.64.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "6.0",
+    "typescript-eslint": "^8.72.0"
   },
   "dependencies": {
     "@ibm/plex-sans": "1.1.0",

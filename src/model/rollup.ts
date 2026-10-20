@@ -9,7 +9,8 @@ export const hoursOf = (effort: Effort | null | undefined, hoursPerDay: number):
 // -> Map id -> { hours, incomplete, rough }
 //   rough: the total includes a rough estimate (a planning package's own, or one below)
 //   only activities carry effort; packages just add up what is below them (a planning package has none yet)
-//   incomplete: effort is missing below - an activity without estimate (counted as 0) or a planning package without activities
+//   incomplete: effort is missing below - an activity without estimate (counted as 0) or a planning package without
+// activities
 export function rollup(tree: Tree): Map<string, Roll> {
   const out = new Map<string, Roll>();
   const { hoursPerDay } = tree.settings;

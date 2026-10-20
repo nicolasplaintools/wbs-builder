@@ -8,7 +8,9 @@ import {
 } from '../src/model/actions.js';
 import { codes } from '../src/model/numbering.js';
 import { hoursOf, rollup } from '../src/model/rollup.js';
-import { ModelError, createTree, node, parentOf, setCollapsed, subtreeIds, type Effort, type Tree, type Unit, type WbsNode } from '../src/model/tree.js';
+import {
+  ModelError, createTree, node, parentOf, setCollapsed, subtreeIds, type Effort, type Tree, type Unit,
+} from '../src/model/tree.js';
 import { parseFile, serialize, toJson, type WbsFile } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
 import { layout } from '../src/layout/layout.js';
@@ -24,10 +26,19 @@ const mulberry32 = (a: number) => (): number => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-const NAMES = ['Plan', 'Build', 'Test', 'Ship', 'Docs', 'A very long package name that has to wrap over several lines in a box', 'Ünïcödé ✓', 'x'];
+const NAMES = ['Plan', 'Build', 'Test', 'Ship', 'Docs',
+  'A very long package name that has to wrap over several lines in a box', 'Ünïcödé ✓', 'x'];
 const HOSTILE = ['R&D <b> "q"', '  padded  ', 'tab\there', '日本語', '- dash', 'a | b', ''];
 
-const stripView = (s: WbsFile) => ({ ...s, nodes: s.nodes.map((n) => { const { collapsed: _c, ...rest } = n as WbsNode & { collapsed?: boolean }; return rest; }) }); // collapsing is not an undo step
+// collapsing is not an undo step
+const stripView = (s: WbsFile) => ({
+  ...s,
+  nodes: s.nodes.map((n) => {
+    const rest: Record<string, unknown> = { ...n };
+    delete rest['collapsed'];
+    return rest;
+  }),
+});
 
 function checkTree(tree: Tree, where: string): void {
   const fail = (m: string): never => assert.fail(`${where}: ${m}`);
@@ -49,7 +60,8 @@ function checkTree(tree: Tree, where: string): void {
     // a rough estimate lives on a planning package only: childless, not the project
     const rough = n.roughEffort ?? null;
     if (rough) {
-      if (n.children.length || id === tree.rootId) fail(`"${n.name}" holds a rough estimate but is not a planning package`);
+      if (n.children.length
+        || id === tree.rootId) fail(`"${n.name}" holds a rough estimate but is not a planning package`);
       if (!(rough.value >= 0) || !['pd', 'ph'].includes(rough.unit)) fail(`"${n.name}" has an invalid rough estimate`);
       roughHours += hoursOf(rough, tree.settings.hoursPerDay);
     }
@@ -62,18 +74,26 @@ function checkTree(tree: Tree, where: string): void {
     }
   };
   walk(tree.rootId);
-  if (seen.size !== Object.keys(tree.nodes).length) fail(`${Object.keys(tree.nodes).length - seen.size} node(s) are stored but unreachable`);
+  const stored = Object.keys(tree.nodes).length;
+  if (seen.size !== stored) fail(`${stored - seen.size} node(s) are stored but unreachable`);
   if (seen.size !== subtreeIds(tree, tree.rootId).length) fail('subtreeIds disagrees with a walk');
 
   const roll = rollup(tree);
   const total = roll.get(tree.rootId)!.hours;
-  if (Math.abs(total - (activityHours + roughHours)) > 1e-9) fail(`roll-up ${total} != activities ${activityHours} + rough ${roughHours}`);
-  // the rough flag is set exactly on the nodes that have a rough estimate in their subtree, and a rough package is not "incomplete"
+  if (Math.abs(total - (activityHours + roughHours)) > 1e-9) {
+    fail(`roll-up ${total} != activities ${activityHours} + rough ${roughHours}`);
+  }
+  // the rough flag is set exactly on the nodes that have a rough estimate in their subtree, and a rough package is not
+  // "incomplete"
   for (const id of seen) {
     const n = node(tree, id);
-    const below = subtreeIds(tree, id).some((i) => { const m = node(tree, i); return m.type === 'element' && !!m.roughEffort; });
+    const below = subtreeIds(tree, id).some((i) => {
+      const m = node(tree, i);
+      return m.type === 'element' && !!m.roughEffort;
+    });
     if (roll.get(id)!.rough !== below) fail(`rough flag of "${n.name}" is ${roll.get(id)!.rough}, expected ${below}`);
-    if (n.type === 'element' && n.roughEffort && roll.get(id)!.incomplete) fail(`"${n.name}" has a rough estimate yet is marked incomplete`);
+    if (n.type === 'element' && n.roughEffort
+      && roll.get(id)!.incomplete) fail(`"${n.name}" has a rough estimate yet is marked incomplete`);
   }
   const c = codes(tree);
   if (c.size !== seen.size || new Set(c.values()).size !== seen.size) fail('codes are missing or not unique');
@@ -87,14 +107,17 @@ function checkLayout(tree: Tree, where: string): void {
     const res = layout(tree, { showActivities });
     const all = [...res.nodes.values()];
     for (const p of all) {
-      assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= -1e-6 && p.y >= -1e-6, `${where}: bad position for ${p.id}`);
-      assert.ok(p.x + p.w <= res.width + 1e-6 && p.y + p.h <= res.height + 1e-6, `${where}: ${p.id} outside the chart bounds`);
+      assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= -1e-6 && p.y >= -1e-6,
+        `${where}: bad position for ${p.id}`);
+      assert.ok(p.x + p.w <= res.width + 1e-6 && p.y + p.h <= res.height + 1e-6,
+        `${where}: ${p.id} outside the chart bounds`);
     }
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
         const p = all[i];
         const q = all[j];
-        assert.ok(!(p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h), `${where}: ${p.id} overlaps ${q.id} (activities ${showActivities})`);
+        assert.ok(!(p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h),
+          `${where}: ${p.id} overlaps ${q.id} (activities ${showActivities})`);
       }
     }
   }
@@ -102,13 +125,14 @@ function checkLayout(tree: Tree, where: string): void {
 
 function run(seed: number, steps: number): Tree {
   const rnd = mulberry32(seed);
-  const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)]!;
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
   const tree = createTree('Monkey', { hoursPerDay: pick([6, 7.5, 8]) });
   const history = new History(tree);
   const start = stripView(serialize(tree));
   const ids = () => Object.keys(tree.nodes);
   const log = [];
-  const effort = (): Effort | null => (rnd() < 0.2 ? null : { value: Math.round(rnd() * 80) / 4, unit: pick<Unit>(['pd', 'ph']) });
+  const effort = (): Effort | null => (rnd() < 0.2 ? null : { value: Math.round(rnd() * 80) / 4,
+    unit: pick<Unit>(['pd', 'ph']) });
   const name = () => (rnd() < 0.15 ? pick(HOSTILE) : pick(NAMES));
   let cut = null;
 
@@ -116,7 +140,8 @@ function run(seed: number, steps: number): Tree {
     const id = pick(ids());
     const other = pick(ids());
     const action = pick([
-      'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'rough', 'rough', 'roughClear', 'delete', 'reorder', 'move', 'move',
+      'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'rough', 'rough', 'roughClear', 'delete',
+        'reorder', 'move', 'move',
       'cut', 'paste', 'collapse', 'expand', 'collapseNode', 'settings', 'undo', 'redo', 'drop', 'nav',
     ]);
     const before = JSON.stringify(serialize(tree));
@@ -128,7 +153,8 @@ function run(seed: number, steps: number): Tree {
         case 'addEl': addChildElement(history, id); break;
         case 'addAct': addChildActivity(history, id); break;
         case 'edit': editNode(history, id, { name: name(), effort: effort() }); break;
-        case 'rough': // through the editor (silently ignores a node that takes none) and straight at the command (must refuse)
+        // through the editor (silently ignores a node that takes none) and straight at the command (must refuse)
+        case 'rough':
           if (rnd() < 0.5) editNode(history, id, { rough: effort() });
           else history.execute(setRough(id, effort()));
           break;
@@ -141,7 +167,8 @@ function run(seed: number, steps: number): Tree {
         case 'collapse': collapseOneLevel(tree); break;
         case 'expand': expandOneLevel(tree); break;
         case 'collapseNode': setCollapsed(tree, id, rnd() < 0.5); break;
-        case 'settings': history.execute(setSettings({ hoursPerDay: pick([4, 6, 8, 10]), displayUnit: pick(['pd', 'ph']) })); break;
+        case 'settings': history.execute(setSettings({ hoursPerDay: pick([4, 6, 8, 10]),
+          displayUnit: pick(['pd', 'ph']) })); break;
         case 'undo': history.undo(); break;
         case 'redo': history.redo(); break;
         case 'drop': {
@@ -163,7 +190,9 @@ function run(seed: number, steps: number): Tree {
         default: break;
       }
     } catch (e) {
-      if (!(e instanceof ModelError)) throw new Error(`${label}: unexpected ${(e as Error)?.stack ?? e}`);
+      if (!(e instanceof ModelError)) {
+        throw new Error(`${label}: unexpected ${(e as Error).stack ?? String(e)}`, { cause: e });
+      }
       refused = true;
     }
     // a refused action changes nothing
@@ -180,7 +209,8 @@ function run(seed: number, steps: number): Tree {
   checkTree(tree, `seed ${seed} after undoing everything`);
   assert.deepEqual(stripView(serialize(tree)), start, `seed ${seed}: undoing everything does not restore the start`);
   while (history.canRedo) history.redo();
-  assert.equal(JSON.stringify(stripView(serialize(tree))), end, `seed ${seed}: redoing everything does not restore the end`);
+  assert.equal(JSON.stringify(stripView(serialize(tree))), end,
+    `seed ${seed}: redoing everything does not restore the end`);
   return tree;
 }
 
@@ -188,7 +218,8 @@ const moveFor = (id: string, t: DropTarget) => move(id, t.parentId, t.index);
 
 const seeds = process.env.MONKEY_SEED ? [Number(process.env.MONKEY_SEED)] : Array.from({ length: 40 }, (_, i) => i + 1);
 
-test(`monkey: ${seeds.length} random sessions keep every invariant (tree shape, roll-up, codes, save/open, undo/redo, layout)`, () => {
+test(`monkey: ${seeds.length} random sessions keep every invariant `
+  + '(tree shape, roll-up, codes, save/open, undo/redo, layout)', () => {
   for (const seed of seeds) run(seed, 150);
 });
 
@@ -196,7 +227,8 @@ test('monkey: the outline round trip survives random trees', () => {
   for (const seed of seeds) {
     const tree = run(seed, 60);
     // outline files cannot carry every character, so use trees whose names are safe in that format
-    for (const n of Object.values(tree.nodes)) n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim() || 'n';
+    for (const n of Object.values(tree.nodes)) n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
+      || 'n';
     const out = toOutline(tree);
     const { tree: back, errors } = parseOutline(out, tree.settings);
     assert.deepEqual(errors, [], `seed ${seed}: ${out}`);

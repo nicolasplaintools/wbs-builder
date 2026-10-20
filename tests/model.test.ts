@@ -9,7 +9,8 @@ import { ModelError, createTree, kind, level, canAddActivity, canAddElement, typ
 import { asAct, asEl, sample } from './helpers.js';
 
 const hours = (t: Tree, id: string): number => rollup(t).get(id)!.hours;
-const snapshot = (t: Tree): string => JSON.stringify([Object.entries(t.nodes).sort(([x], [y]) => x.localeCompare(y)), t.settings]);
+const snapshot = (t: Tree): string => JSON.stringify([Object.entries(t.nodes).sort(([x], [y]) => x.localeCompare(y)),
+  t.settings]);
 
 test('derived kinds follow content and update after edits and undo', () => {
   const { tree, h, root, a, b, b1 } = sample();

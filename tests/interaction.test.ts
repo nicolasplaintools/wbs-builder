@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, addElement, move } from '../src/model/commands.js';
+import { addElement, move } from '../src/model/commands.js';
 import { layout, type LayoutResult } from '../src/layout/layout.js';
 import { setCollapsed } from '../src/model/tree.js';
 import { dropTarget } from '../src/view/drop.js';
@@ -51,7 +51,8 @@ test('drop: invalid drops are refused with a reason', () => {
   assert.equal(dropTarget(tree, res, b, ...at(res, b1, 0.5, 0.5))!.ok, false); // own subtree
   assert.match(dropTarget(tree, res, b, ...at(res, b1, 0.5, 0.5))!.reason!, /own subtree/);
   assert.match(dropTarget(tree, res, b1, ...at(res, a1, 0.5, 0.5))!.reason!, /activity/);   // element onto activity
-  assert.match(dropTarget(tree, res, a1, ...at(res, b, 0.5, 0.5))!.reason!, /work packages or planning/); // activity onto summary
+  // activity onto summary
+  assert.match(dropTarget(tree, res, a1, ...at(res, b, 0.5, 0.5))!.reason!, /work packages or planning/);
   assert.match(dropTarget(tree, res, root, ...at(res, a, 0.5, 0.5))!.reason!, /root/);
   assert.equal(dropTarget(tree, res, a1, 5000, 5000), null);
   assert.equal(dropTarget(tree, res, a1, ...at(res, a1, 0.5, 0.5)), null); // over itself

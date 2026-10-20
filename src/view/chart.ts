@@ -1,62 +1,20 @@
 // SVG chart: one transform on a root group for zoom/pan, nodes re-rendered by keyed diffing.
 import { codes } from '../model/numbering.js';
 import { rollup } from '../model/rollup.js';
-import { element, node, parentOf, type Kind, type Tree, type Unit, type WbsNode } from '../model/tree.js';
-import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type LayoutResult, type Placed } from '../layout/layout.js';
-import { wrapText } from '../layout/text.js';
+import { node, type Tree } from '../model/tree.js';
+import { layout, type LayoutResult } from '../layout/layout.js';
+import { ariaFor, div, drawNode, el, indicatorShape, type NodeInfo } from './chart-node.js';
 import { dropTarget, type DropTarget } from './drop.js';
-import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { fit, panBy, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
+import type { ChartOptions, DragState, Preview } from './chart-types.js';
+import { fit, gestureOf, panBy, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
 
-const NS = 'http://www.w3.org/2000/svg';
-const LINE_HEIGHT = 17;
-const MAX_LINES = 3;
-const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
 const DRAG_THRESHOLD = 5; // px a mouse must travel before a press becomes a drag
 const LONG_PRESS = 400; // ms a finger must rest on a node to drag it instead of panning
-const KIND_LABEL: Record<Kind, string> = { project: 'project', summary: 'summary package', workPackage: 'work package', planningPackage: 'planning package', activity: 'activity' };
 
-function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}, text?: string): SVGElementTagNameMap[K] {
-  const e = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function div(cls: string): HTMLDivElement {
-  const d = document.createElement('div');
-  d.className = cls;
-  d.hidden = true;
-  return d;
-}
-
-// canvas-based width of a string in the node label font
-export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-serif'): (s: string) => number {
-  const ctx = document.createElement('canvas').getContext('2d')!;
-  return (str: string) => {
-    ctx.font = font; // set each time so a font that finishes loading later is picked up
-    return ctx.measureText(str).width;
-  };
-}
-
-export interface NodeInfo { code: string; hours: number; incomplete: boolean; rough: boolean; unit: Unit; hoursPerDay: number; chevron: boolean }
-export interface ChartOptions {
-  measureText?: (s: string) => number;
-  onSelect?: (id: string | null) => void;
-  onToggleCollapse?: (id: string) => void;
-  onViewport?: (vp: Viewport) => void;
-  onActivate?: (id: string) => void;
-  onDrop?: (id: string, target: DropTarget) => void;
-  onRefused?: (reason: string) => void;
-}
-export interface Preview { tiles: { x: number; y: number; w: number; h: number; label: string }[]; dx: number; dy: number }
-interface DragState {
-  id: string; pointerId: string | number; x0: number; y0: number; touch: boolean; active: boolean;
-  pos: [number, number]; timer?: ReturnType<typeof setTimeout>; target?: DropTarget | null; raf?: number;
-}
 export type Chart = ReturnType<typeof createChart>;
 
-export function createChart(container: HTMLElement, { measureText, onSelect, onToggleCollapse, onViewport, onActivate, onDrop, onRefused }: ChartOptions = {}) {
+export function createChart(container: HTMLElement,
+  { measureText, onSelect, onToggleCollapse, onViewport, onActivate, onDrop, onRefused }: ChartOptions = {}) {
   const svg = el('svg', { class: 'chart', tabindex: '0', role: 'tree', 'aria-label': 'WBS chart' });
   const world = el('g');
   const edgeLayer = el('g');
@@ -97,54 +55,11 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
 
   // ---- rendering ----
 
-  function drawNode(g: SVGGElement, p: Placed, n: WbsNode, info: NodeInfo): void {
-    g.replaceChildren();
-    const isAct = p.kind === 'activity';
-    const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
-    const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
-    const lines = wrapText(n.name, textW, measureText ?? ((s) => s.length * 6), MAX_LINES);
-
-    g.append(el('rect', { class: 'n-rect', width: p.w, height: p.h, rx: isAct ? 4 : 6 }));
-    if (isAct) g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
-    g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
-
-    // a planning package has no activities yet: it shows only its rough estimate, if it has one
-    const totalText = isAct ? fmtEffort(n.type === 'activity' ? n.effort : null) : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
-    g.append(el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText));
-    if (info.incomplete && !isAct) {
-      const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
-      const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
-      mark.append(el('title', {}, 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities'), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
-      g.append(mark);
-    }
-    lines.forEach((line, i) => {
-      g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
-    });
-
-    if (info.chevron) {
-      const collapsed = n.type === 'element' && n.collapsed;
-      const label = collapsed ? `+${p.hidden}` : '−';
-      const w = collapsed ? Math.max(18, label.length * 7 + 10) : 16;
-      const chev = el('g', { class: 'chev', 'data-chevron': p.id, transform: `translate(${p.w / 2} ${p.h})`, role: 'button', 'aria-label': collapsed ? 'Expand' : 'Collapse' });
-      chev.append(el('rect', { x: -w / 2, y: -8, width: w, height: 16, rx: 8 }), el('text', { y: 4, 'text-anchor': 'middle' }, label));
-      g.append(chev);
-    }
-  }
-
-  // ARIA tree position of a node: flat treeitems with level / position / set size
-  function ariaFor(p: Placed, n: WbsNode, info: NodeInfo): Record<string, string | number> {
-    const parent = parentOf(tree!, p.id);
-    const siblings = parent ? element(tree!, parent).children : [p.id];
-    const level = p.kind === 'activity' ? result!.nodes.get(parent!)!.level! + 1 : p.level!;
-    const total = p.kind === 'activity' ? fmtEffort(n.type === 'activity' ? n.effort : null) : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay) || fmtTotal(info.hours, info.unit, info.hoursPerDay);
-    const roughNote = info.rough ? (p.kind === 'planningPackage' ? ' (rough estimate)' : ' (includes rough estimates)') : '';
-    const label = `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : ''}`;
-    return { 'aria-level': level, 'aria-posinset': siblings.indexOf(p.id) + 1, 'aria-setsize': siblings.length, 'aria-label': label, ...(info.chevron ? { 'aria-expanded': String(!(n.type === 'element' && n.collapsed)) } : {}) };
-  }
-
   function refresh(): void {
     if (!tree) return;
-    result = layout(tree, { rootId: viewRoot && tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities, measureText });
+    result = layout(tree,
+      { rootId: viewRoot && tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities,
+        measureText });
     const totals = rollup(tree);
     const code = codes(tree);
     const { displayUnit: unit, hoursPerDay } = tree.settings;
@@ -160,9 +75,10 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
         code: code.get(p.id)!, hours: t.hours, incomplete: t.incomplete, rough: t.rough, unit, hoursPerDay,
         chevron: hasElems || (hasActs && options.showActivities),
       };
-      const aria = ariaFor(p, n, info);
+      const aria = ariaFor(tree, result, p, n, info);
       const dim = p.id === cutId || p.id === dragId;
-      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed, info, n.type === 'activity' ? n.effort : 0, p.id === selected, dim, aria]);
+      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed,
+        info, n.type === 'activity' ? n.effort : 0, p.id === selected, dim, aria]);
       let view = nodeViews.get(p.id);
       if (!view) {
         const g = el('g', { 'data-id': p.id, id: `node-${p.id}`, role: 'treeitem' });
@@ -177,7 +93,7 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
         view.g.setAttribute('aria-selected', String(p.id === selected));
         for (const a of ['aria-expanded']) view.g.removeAttribute(a);
         for (const [k, v] of Object.entries(aria)) view.g.setAttribute(k, String(v));
-        drawNode(view.g, p, n, info);
+        drawNode(view.g, p, n, info, measureText);
       }
     }
     for (const [id, view] of nodeViews) {
@@ -296,21 +212,23 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
   let spaceDown = false;
   // Some setups report a mouse's moves under a different pointerId than its press and release, so all
   // mouse events share one key. The id of the press is kept for pointer capture.
-  // While the left button is held after a mouse press, moves with that button down belong to the press, whatever they claim to be.
+  // While the left button is held after a mouse press, moves with that button down belong to the press, whatever they
+  // claim to be.
   let mouseHeld = false;
-  const key = (e: PointerEvent): string | number => (e.pointerType === 'mouse' || (mouseHeld && e.buttons & 1) ? 'mouse' : e.pointerId);
+  const key = (e: PointerEvent): string | number => (e.pointerType === 'mouse'
+    || (mouseHeld && e.buttons & 1) ? 'mouse' : e.pointerId);
   let downId = 0;
-  const capture = (id: number): void => { try { svg.setPointerCapture(id); } catch { /* the pointer is gone: nothing to capture */ } };
+  const capture = (id: number): void => {
+    try {
+      svg.setPointerCapture(id);
+    } catch {
+      /* the pointer is gone: nothing to capture */
+    }
+  };
   let justDragged = false; // a drag has just ended: the node's menu stays away until the next press
   let drag: DragState | null = null;
 
-  const gesture = () => {
-    const pts = [...pointers.values()];
-    const mx = pts.reduce((s, q) => s + q[0], 0) / pts.length;
-    const my = pts.reduce((s, q) => s + q[1], 0) / pts.length;
-    const d = pts.length > 1 ? Math.hypot(pts[0]![0] - pts[1]![0], pts[0]![1] - pts[1]![1]) : 0;
-    return { mx, my, d };
-  };
+  const gesture = () => gestureOf([...pointers.values()]);
 
   function startPan(e: PointerEvent): void {
     pointers.set(key(e), local(e));
@@ -322,13 +240,7 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
   // -- node dragging --
 
   function drawIndicator(target: DropTarget | null | undefined): void {
-    indicatorLayer.replaceChildren();
-    if (!target) return;
-    const i = target.indicator;
-    const cls = `drop-ind ${target.ok ? 'ok' : 'bad'}`;
-    if (i.type === 'box') indicatorLayer.append(el('rect', { class: cls, x: i.x - 3, y: i.y - 3, width: i.w + 6, height: i.h + 6, rx: 8 }));
-    else if (i.type === 'vbar') indicatorLayer.append(el('rect', { class: cls + ' bar', x: i.x - 2, y: i.y, width: 4, height: i.h, rx: 2 }));
-    else indicatorLayer.append(el('rect', { class: cls + ' bar', x: i.x, y: i.y - 2, width: i.w, height: 4, rx: 2 }));
+    indicatorLayer.replaceChildren(...(target ? [indicatorShape(target)] : []));
   }
 
   function updateDrag(): void {
@@ -402,12 +314,14 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
       if (e.button !== 0) return;
       mouseHeld = true;
       if (onNode && !spaceDown) { // a press on a node may become a drag; a plain click selects it
-        drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: false, active: false, pos: local(e) };
+        drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: false,
+          active: false, pos: local(e) };
         return; // no pointer capture yet: a plain click must still reach the node
       }
       startPan(e);
     } else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
-      drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: true, active: false, pos: local(e) };
+      drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: true, active: false,
+        pos: local(e) };
       drag.timer = setTimeout(activateDrag, LONG_PRESS);
     } else {
       startPan(e);
@@ -420,7 +334,8 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
       if (drag.active) { updateDrag(); return; }
       const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
       if (!drag.touch && dist > DRAG_THRESHOLD) {
-        if (drag.id === tree!.rootId) { drag = null; startPan(e); } // the project root cannot move: grabbing it pans the view
+        // the project root cannot move: grabbing it pans the view
+        if (drag.id === tree!.rootId) { drag = null; startPan(e); }
         else activateDrag();
       }
       else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
@@ -468,7 +383,8 @@ export function createChart(container: HTMLElement, { measureText, onSelect, onT
     if (e.key === 'Escape' && drag?.active) { endDrag({ drop: false }); return; }
     if (selected) return; // with a selection the arrows belong to node navigation
     const step = 60;
-    const d = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] } as Record<string, [number, number]>)[e.key];
+    const d = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step],
+      ArrowDown: [0, -step] } as Record<string, [number, number]>)[e.key];
     if (d) { e.preventDefault(); applyViewport(panBy(vp, ...d)); }
   });
   svg.addEventListener('keyup', (e) => {

@@ -13,7 +13,8 @@ test('full content: every node with its code, name, total and activities', () =>
   assert.equal(m.nodes.length, 6);
   const svg = tileSvg(m, all(m));
   assert.match(svg, /^<svg xmlns=.* viewBox="/);
-  for (const s of ['>1.1<', '>1.1-A1<', '>Design<', '>3 person-days<', '>12 person-hours<', '>4.5 person-days<']) assert.ok(svg.includes(s), s);
+  for (const s of ['>1.1<', '>1.1-A1<', '>Design<', '>3 person-days<', '>12 person-hours<',
+    '>4.5 person-days<']) assert.ok(svg.includes(s), s);
   assert.equal(must(m.nodes.find((n) => n.p.id === a1)).isAct, true);
 });
 

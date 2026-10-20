@@ -13,8 +13,8 @@ export interface Command {
   undo(t: Tree): void;
 }
 
-const cleanName = (name: unknown): string => {
-  const s = String(name ?? '').trim();
+const cleanName = (name: string | null | undefined): string => {
+  const s = (name ?? '').trim();
   if (!s) throw new ModelError('A name is required.');
   return s;
 };
@@ -137,7 +137,8 @@ export function setRough(id: string, effort: Effort | null): Command {
   return {
     label: 'Set rough estimate',
     do(t: Tree) {
-      if (!canSetRough(t, id)) throw new ModelError('Only a package without activities or child packages takes a rough estimate.');
+      if (!canSetRough(t,
+        id)) throw new ModelError('Only a package without activities or child packages takes a rough estimate.');
       if (!validEffort(effort)) throw new ModelError('Invalid effort.');
       const n = element(t, id);
       before = n.roughEffort ?? null;
@@ -153,7 +154,9 @@ export function setSettings(patch: Partial<Settings>): Command {
     label: 'Change settings',
     do(t: Tree) {
       const next = { ...t.settings, ...patch };
-      if (!validHoursPerDay(next.hoursPerDay)) throw new ModelError('Hours per day must be a number above 0 and up to 24.');
+      if (!validHoursPerDay(next.hoursPerDay)) {
+        throw new ModelError('Hours per day must be a number above 0 and up to 24.');
+      }
       if (!UNITS.includes(next.displayUnit)) throw new ModelError('Unknown unit.');
       before = t.settings;
       t.settings = next;

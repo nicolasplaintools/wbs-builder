@@ -12,6 +12,7 @@ Full specification: [docs/SPEC.md](docs/SPEC.md)
 
 ```
 src/model/    tree, commands, roll-up, numbering
+src/*.ts      page wiring: main, file actions, other-tab guard, theme/menu shell
 src/layout/   layout engine
 src/view/     svg renderer, toolbar, panels
 src/io/       json, outline import, autosave
@@ -28,6 +29,7 @@ Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and t
 npm ci
 npm run dev        # build + serve on http://localhost:8080, rebuilds on change
 npm run typecheck  # tsc --noEmit over src, tests and scripts (esbuild strips types, it does not check them)
+npm run lint       # typescript-eslint (type-aware): max 400 lines per file, 120 columns, one class per file
 npm test           # unit tests (node:test through tsx)
 npx tsx scripts/contrast.ts   # WCAG contrast of the theme tokens, both themes
 npm run e2e        # browser cases in Chrome against dist/ (build first; CHROME_PATH if not /usr/bin/google-chrome)

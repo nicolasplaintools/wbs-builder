@@ -8,12 +8,13 @@ export function demoTree(n = 500): Tree {
   const elements: string[] = [tree.rootId];
   let count = 2;
   for (let i = 0; count < n * 0.15; i++) {
-    elements.push(h.execute(addElement(elements[Math.floor(i / 4)]!, `Deliverable ${i + 1}`)).id!);
+    elements.push(h.execute(addElement(elements[Math.floor(i / 4)], `Deliverable ${i + 1}`)).id!);
     count++;
   }
   const leaves = elements.slice(Math.ceil(elements.length / 4));
   for (let i = 0; count < n; i++) {
-    h.execute(addActivity(leaves[i % leaves.length]!, `Do task ${i + 1}`, { value: 1 + (i % 5), unit: i % 3 ? 'pd' : 'ph' }));
+    h.execute(addActivity(leaves[i % leaves.length], `Do task ${i + 1}`,
+      { value: 1 + (i % 5), unit: i % 3 ? 'pd' : 'ph' }));
     count++;
   }
   return tree;

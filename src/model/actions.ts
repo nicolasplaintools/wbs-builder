@@ -3,7 +3,8 @@ import {
   addActivity, addElement, composite, move, remove, rename, setEffort, setRough, type Command, type History,
 } from './commands.js';
 import { rollup } from './rollup.js';
-import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort, type Tree } from './tree.js';
+import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
+  type Tree } from './tree.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';
@@ -24,15 +25,18 @@ export function addChildActivity(history: History, parentId: string): string {
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // fields: { name?, effort? (activities only), rough? (planning packages only: the rest take their effort from below) };
-// undefined = leave alone, effort / rough null = clear. An empty name is ignored (the old name stays). Returns true if anything changed.
-export function editNode(history: History, id: string, { name, effort, rough }: { name?: string; effort?: Effort | null; rough?: Effort | null } = {}): boolean {
+// undefined = leave alone, effort / rough null = clear. An empty name is ignored (the old name stays). Returns true if
+// anything changed.
+export function editNode(history: History, id: string,
+  { name, effort, rough }: { name?: string; effort?: Effort | null; rough?: Effort | null } = {}): boolean {
   const t = history.tree;
   const n = node(t, id);
   const cmds: Command[] = [];
   const trimmed = typeof name === 'string' ? cleanName(name) : '';
   if (trimmed && trimmed !== n.name) cmds.push(rename(id, trimmed));
   if (effort !== undefined && n.type === 'activity' && !same(effort, n.effort)) cmds.push(setEffort(id, effort));
-  if (rough !== undefined && canSetRough(t, id) && !same(rough, (n as { roughEffort?: Effort | null }).roughEffort)) cmds.push(setRough(id, rough));
+  if (rough !== undefined && canSetRough(t, id)
+    && !same(rough, (n as { roughEffort?: Effort | null }).roughEffort)) cmds.push(setRough(id, rough));
   if (!cmds.length) return false;
   history.execute(cmds.length === 1 ? cmds[0] : composite('Edit', cmds));
   return true;

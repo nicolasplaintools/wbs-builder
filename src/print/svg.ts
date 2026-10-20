@@ -3,7 +3,8 @@
 import { codes } from '../model/numbering.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree, type WbsNode } from '../model/tree.js';
-import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult, type Placed } from '../layout/layout.js';
+import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult,
+  type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
 
@@ -19,7 +20,14 @@ const SMALL_CHAR = 6.4;
 // what each print option puts on the page
 export type ContentKind = 'full' | 'effort' | 'names';
 export interface ContentMode { label: string; activities: boolean; totals: boolean }
-export interface PrintText { x: number; y: number; size: number; fill: string; str: string; anchor: 'start' | 'middle' | 'end' }
+export interface PrintText {
+  x: number;
+  y: number;
+  size: number;
+  fill: string;
+  str: string;
+  anchor: 'start' | 'middle' | 'end';
+}
 export interface PrintNode {
   p: Placed; n: WbsNode; isAct: boolean; code: string; lines: string[]; total: string; incomplete: boolean;
   parts?: { shapes: string; texts: PrintText[] };
@@ -36,11 +44,21 @@ export const CONTENT: Record<ContentKind, ContentMode> = {
   names: { label: 'Names and codes only', activities: false, totals: false },
 };
 
-const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]!);
+const esc = (s: unknown): string => String(s).replace(/[&<>"]/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 const num = (v: number): number => Math.round(v * 100) / 100;
 
 // rootId lays out one branch; collapsed nodes stay collapsed, exactly as on screen
-export function buildPrintModel(tree: Tree, { rootId = tree.rootId, content = 'full', measureText }: { rootId?: string; content?: ContentKind; measureText?: ((s: string) => number) | undefined } = {}): PrintModel {
+export interface PrintModelOptions {
+  rootId?: string;
+  content?: ContentKind;
+  measureText?: ((s: string) => number) | undefined;
+}
+
+export function buildPrintModel(
+  tree: Tree,
+  { rootId = tree.rootId, content = 'full', measureText }: PrintModelOptions = {},
+): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });
   const totals = rollup(tree);
@@ -57,11 +75,13 @@ export function buildPrintModel(tree: Tree, { rootId = tree.rootId, content = 'f
       p, n, isAct,
       code: code.get(p.id)!,
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null) : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
+      total: !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null) : fmtElementTotal(p.kind, t,
+        displayUnit, hoursPerDay),
       incomplete: mode.totals && !isAct && t.incomplete,
     };
   });
-  return { content, mode, result, nodes, edges: result.edges, bounds: { width: result.width, height: result.height }, rootId };
+  return { content, mode, result, nodes, edges: result.edges, bounds: { width: result.width, height: result.height },
+    rootId };
 }
 
 // a node as shapes (SVG source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
@@ -69,7 +89,7 @@ export function buildPrintModel(tree: Tree, { rootId = tree.rootId, content = 'f
 // include them (texts: true) so the SVG alone stays a complete picture.
 function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   if (it.parts) return it.parts;
-  const { p, n } = it;
+  const { p } = it;
   const k = p.kind;
   const rect = {
     project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
@@ -80,10 +100,13 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   }[k] as { fill: string; stroke: string; sw: number; dash?: string };
   const pad = it.isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
   const texts: PrintText[] = [];
-  const text = (x: number, y: number, size: number, fill: string, str: string, anchor: PrintText['anchor'] = 'start') => texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
+  const text = (x: number, y: number, size: number, fill: string, str: string,
+    anchor: PrintText['anchor'] = 'start') => texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
 
   const shapes = [`<g transform="translate(${num(p.x)} ${num(p.y)})">`];
-  shapes.push(`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" stroke="${rect.stroke}" stroke-width="${rect.sw}"${rect.dash ? ` stroke-dasharray="${rect.dash}"` : ''}/>`);
+  const dash = rect.dash ? ` stroke-dasharray="${rect.dash}"` : '';
+  shapes.push(`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" `
+    + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`);
   if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
   text(pad, 19, 11.5, MUTED, it.code);
   if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
@@ -96,7 +119,8 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   if (p.hidden) { // a collapsed node shows how many nodes it hides
     const label = `+${p.hidden}`;
     const w = Math.max(18, label.length * 7 + 10);
-    shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h - 8}" width="${w}" height="16" rx="8" fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
+    shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h - 8}" width="${w}" height="16" rx="8" fill="#fff" `
+      + `stroke="${EDGE}" stroke-width="1.25"/>`);
     text(num(p.w / 2), p.h + 4, 11, INK, label, 'middle');
   }
   shapes.push('</g>');
@@ -104,8 +128,11 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   return it.parts;
 }
 
-const textSvg = (t: PrintText): string =>
-  `<text x="${num(t.x)}" y="${num(t.y)}" font-family="${FONT}" font-size="${t.size}" fill="${t.fill}"${t.anchor === 'start' ? '' : ` text-anchor="${t.anchor}"`}>${esc(t.str)}</text>`;
+const textSvg = (t: PrintText): string => {
+  const anchor = t.anchor === 'start' ? '' : ` text-anchor="${t.anchor}"`;
+  return `<text x="${num(t.x)}" y="${num(t.y)}" font-family="${FONT}" font-size="${t.size}" fill="${t.fill}"${anchor}>`
+    + `${esc(t.str)}</text>`;
+};
 
 const hits = (rect: Rect, x: number, y: number, w: number, h: number, slack = 14): boolean =>
   x < rect.x + rect.w + slack && x + w > rect.x - slack && y < rect.y + rect.h + slack && y + h > rect.y - slack;
@@ -119,7 +146,8 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
     const x = Math.min(...xs);
     const y = Math.min(...ys);
     if (hits(rect, x, y, Math.max(...xs) - x, Math.max(...ys) - y, 2)) {
-      body.push(`<polyline points="${e.points.map((q) => q.map(num).join(',')).join(' ')}" fill="none" stroke="${EDGE}" stroke-width="1.25"/>`);
+      const points = e.points.map((q) => q.map(num).join(',')).join(' ');
+      body.push(`<polyline points="${points}" fill="none" stroke="${EDGE}" stroke-width="1.25"/>`);
     }
   }
   for (const it of model.nodes) {
@@ -128,7 +156,9 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
     body.push(parts.shapes);
     if (texts) body.push(...parts.texts.map(textSvg));
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${num(rect.w)}" height="${num(rect.h)}" viewBox="${num(rect.x)} ${num(rect.y)} ${num(rect.w)} ${num(rect.h)}">${body.join('')}</svg>`;
+  const view = `${num(rect.x)} ${num(rect.y)} ${num(rect.w)} ${num(rect.h)}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${num(rect.w)}" height="${num(rect.h)}" viewBox="${view}">`
+    + `${body.join('')}</svg>`;
 }
 
 // the texts that touch the tile, in chart pixels

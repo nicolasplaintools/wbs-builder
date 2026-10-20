@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MM_PER_PX, defaultScale, minTextPt, plan, printableSize, rowLetter, sheetSize, suggestSheetsWide, type Orientation, type Paper, type Scale } from '../src/print/tiling.js';
+import { MM_PER_PX, defaultScale, minTextPt, plan, printableSize, rowLetter, sheetSize, suggestSheetsWide,
+  type Orientation, type Paper, type Scale } from '../src/print/tiling.js';
 import { must } from './helpers.js';
 
-const A4: { paper: Paper; orientation: Orientation; overlapMm: number } = { paper: 'A4', orientation: 'landscape', overlapMm: 5 };
+const A4: { paper: Paper; orientation: Orientation; overlapMm: number } = { paper: 'A4', orientation: 'landscape',
+  overlapMm: 5 };
 const near = (a: number, b: number, eps = 1e-6): void => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 
 test('sheet sizes and printable areas (12 mm margins)', () => {
@@ -58,7 +60,8 @@ test('overlap 0 / 10 mm, orientation and paper change the grid', () => {
 test('an exact fit does not add a sheet; one pixel over does', () => {
   const exact = { width: 273 / MM_PER_PX, height: 100 };
   assert.equal(plan({ ...A4, bounds: exact, scale: { mode: 'fixed', percent: 100 } }).cols, 1);
-  assert.equal(plan({ ...A4, bounds: { ...exact, width: exact.width + 2 }, scale: { mode: 'fixed', percent: 100 } }).cols, 2);
+  assert.equal(plan({ ...A4, bounds: { ...exact, width: exact.width + 2 },
+    scale: { mode: 'fixed', percent: 100 } }).cols, 2);
 });
 
 test('minimum readable text: 6 pt warning and the suggested number of sheets', () => {

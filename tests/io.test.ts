@@ -15,7 +15,7 @@ const SAMPLE = `Project Alpha
   Front end`;
 
 test('save then open returns an identical tree', () => {
-  const { tree, h, b1 } = sample();
+  const { tree, b1 } = sample();
   const back = parseFile(toJson(tree));
   assert.deepEqual(serialize(back), serialize(tree));
   assert.deepEqual([...codes(back)], [...codes(tree)]);
@@ -30,7 +30,8 @@ test('files: unknown versions and broken content are refused with a clear messag
   assert.throws(() => parseFile({ ...good, version: 2 }), /newer version \(2\)/);
   const mixed = structuredClone(good);
   const find = (pred: (n: WbsNode) => boolean): WbsNode => must(mixed.nodes.find(pred));
-  const wp = find((n) => n.type === 'element' && n.children.some((c) => c.startsWith('n_') && find((x) => x.id === c).type === 'activity')) as ElementNode;
+  const wp = find((n) => n.type === 'element'
+    && n.children.some((c) => c.startsWith('n_') && find((x) => x.id === c).type === 'activity')) as ElementNode;
   wp.children.push(find((n) => n.name === 'B1').id);
   assert.throws(() => parseFile(mixed), FileError);
   const orphan = structuredClone(good);
@@ -72,7 +73,8 @@ test('outline: effort on a package line is a rough estimate, refused when the pa
   assert.equal(errors.length, 1);
   assert.equal(errors[0].line, 2);
   assert.match(errors[0].message, /rough estimate/);
-  assert.equal(parseOutline('P\n  E\n    F | 1pd\n  G | 3pd').errors.length, 0); // leaves may carry one; E holds F and has none
+  // leaves may carry one; E holds F and has none
+  assert.equal(parseOutline('P\n  E\n    F | 1pd\n  G | 3pd').errors.length, 0);
 });
 
 test('rough estimates: kept on a planning package, refused anywhere else, old files without the field open', () => {
@@ -142,7 +144,9 @@ test('autosave debounces, saves, and restores; corrupt records are ignored', asy
 const effortOf = (n: WbsNode) => (n.type === 'activity' ? n.effort : null);
 
 test('outline: effort accepts spelled-out units and the compact ones, and is written spelled out', () => {
-  const parsed = parseOutline('P\n  E\n    - a | 1 person-day\n    - b | 2.5 person-days\n    - c | 6 person-hours\n    - d | 3pd');
+  const parsed = parseOutline(
+    'P\n  E\n    - a | 1 person-day\n    - b | 2.5 person-days\n    - c | 6 person-hours\n    - d | 3pd',
+  );
   assert.deepEqual(parsed.errors, []);
   const tree = must(parsed.tree);
   const eff = (name: string) => asAct(tree, byName(tree, name).id).effort;

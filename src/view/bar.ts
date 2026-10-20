@@ -2,7 +2,15 @@
 
 import { h } from './dom.js';
 
-export interface BarField { name: string; label: string; type?: string; value?: string | number; min?: number | string; step?: number | string; options?: (string | [string, string])[] }
+export interface BarField {
+  name: string;
+  label: string;
+  type?: string;
+  value?: string | number;
+  min?: number | string;
+  step?: number | string;
+  options?: (string | [string, string])[];
+}
 export interface BarAction { label: string; run?: (values: Record<string, string>) => void }
 
 export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void } = {}) {
@@ -20,15 +28,20 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
       el.hidden = false;
       el.classList.toggle('error', error);
     },
-    // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] + actions [{ label, primary, run(values) }]
+    // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +
+    // actions [{ label, primary, run(values) }]
     ask({ text, fields = [], actions }: { text?: string; fields?: BarField[]; actions: BarAction[] }): void {
       const form = h('form', { class: 'bar-form' });
       if (text) form.append(h('span', { class: 'bar-text' }, text));
       const inputs: Record<string, HTMLInputElement | HTMLSelectElement> = {};
       for (const f of fields) {
         const input = f.options
-          ? h('select', { name: f.name }, ...f.options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return Object.assign(h('option', { value: v }, l), { selected: v === f.value }); }))
-          : h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '', ...(f.min !== undefined ? { min: f.min } : {}), ...(f.step ? { step: f.step } : {}), required: '' });
+          ? h('select', { name: f.name }, ...f.options.map((o) => {
+            const [v, l] = Array.isArray(o) ? o : [o, o];
+            return Object.assign(h('option', { value: v }, l), { selected: v === f.value });
+          }))
+          : h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '',
+            ...(f.min !== undefined ? { min: f.min } : {}), ...(f.step ? { step: f.step } : {}), required: '' });
         inputs[f.name] = input;
         form.append(h('label', {}, f.label + ' ', input));
       }

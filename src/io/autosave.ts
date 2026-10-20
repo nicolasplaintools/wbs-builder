@@ -22,14 +22,14 @@ export function idbStore(dbName = 'wbs-builder', storeName = 'projects'): Store 
       const req = indexedDB.open(dbName, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(storeName);
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error ?? new Error('Could not open the database'));
     });
   const run = async (mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<unknown> => {
     const db = await open();
     return new Promise((resolve, reject) => {
       const req = fn(db.transaction(storeName, mode).objectStore(storeName));
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error ?? new Error('The database request failed'));
     });
   };
   return {
@@ -40,10 +40,17 @@ export function idbStore(dbName = 'wbs-builder', storeName = 'projects'): Store 
 
 export function memoryStore(): Store {
   const m = new Map<string, unknown>();
-  return { get: async (k) => m.get(k), put: async (k, v) => void m.set(k, v) };
+  return {
+    get: (k) => Promise.resolve(m.get(k)),
+    put: (k, v) => {
+      m.set(k, v);
+      return Promise.resolve();
+    },
+  };
 }
 
-export function createAutosave(store: Store, { delay = 1000, onSaved = () => {}, onError = () => {}, backup = globalThis.localStorage as Backup | undefined }: AutosaveOptions = {}) {
+export function createAutosave(store: Store,
+  { delay = 1000, onSaved = () => {}, onError = () => {}, backup = globalThis.localStorage }: AutosaveOptions = {}) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: Tree | null = null;
 
@@ -63,21 +70,24 @@ export function createAutosave(store: Store, { delay = 1000, onSaved = () => {},
   }
 
   return {
-    // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on the next start
+    // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on
+    // the next start
     parkSync() {
       if (!pending) return;
-      try { backup?.setItem(PENDING, JSON.stringify({ savedAt: new Date().toISOString(), project: serialize(pending) })); } catch { /* storage full or blocked */ }
+      try { backup?.setItem(PENDING,
+        JSON.stringify({ savedAt: new Date().toISOString(),
+          project: serialize(pending) })); } catch { /* storage full or blocked */ }
     },
     schedule(tree: Tree) {
       pending = tree;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(flush, delay);
+      timer = setTimeout(() => void flush(), delay);
     },
     flush,
     async restore(): Promise<{ tree: Tree; savedAt: Date } | null> {
       let rec = (await store.get(KEY).catch(() => null)) as Record_ | null | undefined;
       try {
-        const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null');
+        const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null') as Record_ | null;
         backup?.removeItem(PENDING);
         if (parked && (!rec || parked.savedAt >= rec.savedAt)) rec = parked;
       } catch { /* an unreadable parked copy is dropped */ }

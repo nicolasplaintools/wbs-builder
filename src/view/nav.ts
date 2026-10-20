@@ -6,7 +6,8 @@ import type { LayoutResult } from '../layout/layout.js';
 //   Up: parent (activities: the previous activity, then the work package)
 //   Down: first visible child (a collapsed node expands first); activities: the next activity
 //   Left / Right: the neighbour on the same level (elements only)
-export function navigate(tree: Tree, result: LayoutResult, id: string, key: string): { select: string } | { expand: string } | null {
+export function navigate(tree: Tree, result: LayoutResult, id: string,
+  key: string): { select: string } | { expand: string } | null {
   const visible = (i: string) => result.nodes.has(i);
   const n = node(tree, id);
   const parent = parentOf(tree, id);
@@ -17,7 +18,7 @@ export function navigate(tree: Tree, result: LayoutResult, id: string, key: stri
     const siblings = element(tree, parent!).children.filter(visible);
     const i = siblings.indexOf(id);
     if (key === 'ArrowUp') return { select: (i > 0 ? siblings[i - 1] : parent)! };
-    if (key === 'ArrowDown') return i < siblings.length - 1 ? { select: siblings[i + 1]! } : null;
+    if (key === 'ArrowDown') return i < siblings.length - 1 ? { select: siblings[i + 1] } : null;
     return null;
   }
 
@@ -29,9 +30,10 @@ export function navigate(tree: Tree, result: LayoutResult, id: string, key: stri
   }
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     const me = result.nodes.get(id);
-    const row = [...result.nodes.values()].filter((p) => p.kind !== 'activity' && p.level === me!.level).sort((a, b) => a.x - b.x);
+    const row = [...result.nodes.values()].filter((p) => p.kind !== 'activity'
+      && p.level === me!.level).sort((a, b) => a.x - b.x);
     const j = row.findIndex((p) => p.id === id) + (key === 'ArrowLeft' ? -1 : 1);
-    return row[j] ? { select: row[j]!.id } : null;
+    return row[j] ? { select: row[j].id } : null;
   }
   return null;
 }

@@ -2,7 +2,8 @@
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
 import { subtreeSummary } from '../model/actions.js';
 import { parseEffortInput } from '../model/effort.js';
-import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, type Effort, type Tree, type Unit } from '../model/tree.js';
+import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, type Effort, type Tree,
+  type Unit } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { fmtTotal } from './format.js';
@@ -24,7 +25,9 @@ const NAME_HINT: Record<'element' | 'activity', string> = {
   activity: 'Action, verb + noun (e.g. “Design API”)',
 };
 
-export function createOverlays(container: HTMLElement, chart: Chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onDiscardNew, onPrintBranch, isBarSuppressed = () => false }: OverlayHandlers) {
+export function createOverlays(container: HTMLElement, chart: Chart,
+  { getTree, onAddElement, onAddActivity, onApply, onDelete, onDiscardNew, onPrintBranch,
+    isBarSuppressed = () => false }: OverlayHandlers) {
   const bar = h('div', { class: 'ctx', role: 'toolbar', 'aria-label': 'Node actions' });
   const pop = h('form', { class: 'popover', 'aria-label': 'Edit node' });
   bar.hidden = true;
@@ -37,7 +40,8 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
 
   const returnFocus = () => chart.focus();
 
-  function place(elm: HTMLElement, rect: { x: number; y: number; w: number; h: number }, { over = false, below = false } = {}): void {
+  function place(elm: HTMLElement, rect: { x: number; y: number; w: number; h: number },
+    { over = false, below = false } = {}): void {
     const { w, h: ch } = chart.size;
     elm.hidden = false;
     const ew = elm.offsetWidth;
@@ -49,8 +53,10 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
     elm.style.top = `${Math.max(4, Math.min(ch - eh - 4, top))}px`;
   }
 
-  function button(label: string, run: () => void, { danger = false, title }: { danger?: boolean; title?: string } = {}): HTMLButtonElement {
-    const b = h('button', { type: 'button', ...(danger ? { class: 'danger' } : {}), ...(title ? { title } : {}) }, label);
+  function button(label: string, run: () => void,
+    { danger = false, title }: { danger?: boolean; title?: string } = {}): HTMLButtonElement {
+    const b = h('button', { type: 'button', ...(danger ? { class: 'danger' } : {}), ...(title ? { title } : {}) },
+      label);
     b.addEventListener('click', run);
     return b;
   }
@@ -58,10 +64,14 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
   function buildActions(id: string): void {
     const t = getTree();
     const els: HTMLElement[] = [];
-    if (canAddElement(t, id)) els.push(button('+ Package', () => onAddElement(id), { title: 'Add child package (Insert)' }));
-    if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
+    if (canAddElement(t, id)) els.push(button('+ Package', () => onAddElement(id),
+      { title: 'Add child package (Insert)' }));
+    if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id),
+      { title: 'Add activity (Shift+Insert)' }));
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
-    if (id !== t.rootId && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id), { title: 'Print this branch to PDF' }));
+    if (id !== t.rootId
+      && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id),
+        { title: 'Print this branch to PDF' }));
     if (id !== t.rootId) els.push(button('Delete', () => openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
     bar.replaceChildren(...els);
   }
@@ -70,8 +80,11 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
     const t = getTree();
     const { nodes, hours } = subtreeSummary(t, id);
     const { displayUnit, hoursPerDay } = t.settings;
-    const text = h('span', { class: 'ctx-text' }, `Delete “${node(t, id).name}”? ${nodes} node${nodes === 1 ? '' : 's'}, ${fmtTotal(hours, displayUnit, hoursPerDay)} go with it.`);
-    const yes = button('Delete', () => { mode = 'actions'; barSig = ''; onDelete(id); returnFocus(); }, { danger: true });
+    const text = h('span', { class: 'ctx-text' },
+      `Delete “${node(t, id).name}”? ${nodes} node${nodes === 1 ? '' : 's'}, `
+      + `${fmtTotal(hours, displayUnit, hoursPerDay)} go with it.`);
+    const yes = button('Delete', () => { mode = 'actions'; barSig = ''; onDelete(id); returnFocus(); },
+      { danger: true });
     const no = button('Cancel', () => { mode = 'actions'; barSig = ''; update(); returnFocus(); });
     bar.replaceChildren(text, yes, no);
     mode = 'confirm';
@@ -82,19 +95,24 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
   }
 
   function effortRow(label: string, effort: Effort | null | undefined, defaultUnit: Unit): EffortRow {
-    const value = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—', 'aria-label': `${label} value` });
+    const value = h('input',
+      { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—',
+        'aria-label': `${label} value` });
     if (effort) value.value = String(effort.value);
-    const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` }, h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
+    const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` },
+      h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
     unit.value = effort?.unit ?? defaultUnit;
     return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
   }
 
-  // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name is there
+  // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name
+  // is there
   function openForm(id: string, { fresh = false }: { fresh?: boolean } = {}): void {
     const t = getTree();
     const n = node(t, id);
-    const k = kind(t, id);
-    const name = h('input', { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element, 'aria-label': 'Name', maxlength: String(NAME_MAX) });
+    const name = h('input',
+      { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element,
+        'aria-label': 'Name', maxlength: String(NAME_MAX) });
     name.value = n.name;
     const rows: HTMLElement[] = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
     let effort: EffortRow | null = null;
@@ -169,8 +187,15 @@ export function createOverlays(container: HTMLElement, chart: Chart, { getTree, 
     if (mode === 'form' && !pop.contains(e.target as Node)) close();
   });
   bar.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && mode === 'confirm') { e.stopPropagation(); mode = 'actions'; barSig = ''; update(); returnFocus(); }
+    if (e.key === 'Escape' && mode === 'confirm') {
+      e.stopPropagation();
+      mode = 'actions';
+      barSig = '';
+      update();
+      returnFocus();
+    }
   });
 
-  return { openForm, openConfirm, get busy() { return mode !== 'actions'; }, get editing() { return mode === 'form'; } };
+  return { openForm, openConfirm, get busy() { return mode !== 'actions'; },
+    get editing() { return mode === 'form'; } };
 }

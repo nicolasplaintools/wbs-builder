@@ -17,7 +17,8 @@ export interface DropTarget {
 // exactly what the move command expects.
 const REACH = 60; // world px beside a package that still count as aiming at it
 
-export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, wx: number, wy: number): DropTarget | null {
+export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, wx: number,
+  wy: number): DropTarget | null {
   let hit: Placed | null = null;
   for (const p of result.nodes.values()) {
     if (wx >= p.x && wx <= p.x + p.w && wy >= p.y && wy <= p.y + p.h) { hit = p; break; }
@@ -48,7 +49,8 @@ export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, 
   let index: number;
   if (mode === 'into') {
     parentId = hit.id;
-    index = (node(tree, parentId).children ?? []).filter((c) => c !== draggedId).length; // an activity target has no children: the move is refused below
+    // an activity target has no children: the move is refused below
+    index = (node(tree, parentId).children ?? []).filter((c) => c !== draggedId).length;
   } else {
     parentId = parentOf(tree, hit.id)!;
     const siblings = element(tree, parentId).children.filter((c) => c !== draggedId);
@@ -64,5 +66,6 @@ export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, 
     : hit.kind === 'activity' ? { type: 'hbar', x: hit.x, y: ry < 0.5 ? hit.y - 5 : hit.y + hit.h + 5, w: hit.w }
     : { type: 'vbar', x: mode === 'before' ? hit.x - 12 : hit.x + hit.w + 12, y: hit.y, h: hit.h };
 
-  return { ok: check.ok, reason: check.ok ? undefined : check.reason, mode, targetId: hit.id, parentId, index, noop, indicator };
+  return { ok: check.ok, reason: check.ok ? undefined : check.reason, mode, targetId: hit.id, parentId, index, noop,
+    indicator };
 }

@@ -7,10 +7,12 @@ import { estimateLines, layout, type LayoutResult, type Placed } from '../src/la
 import { asEl, sample } from './helpers.js';
 import { demoTree } from '../src/io/demo.js';
 
-const overlaps = (a: Placed, b: Placed): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const overlaps = (a: Placed, b: Placed): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
+  && b.y < a.y + a.h;
 const noOverlaps = (res: LayoutResult): void => {
   const ps = [...res.nodes.values()];
-  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) assert.ok(!overlaps(ps[i]!, ps[j]!), `${ps[i]!.id} overlaps ${ps[j]!.id}`);
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) assert.ok(!overlaps(ps[i], ps[j]),
+    `${ps[i].id} overlaps ${ps[j].id}`);
 };
 
 // chain of `levels` elements; each level-1..levels-1 node has 2 children
@@ -89,7 +91,8 @@ test('layout: 500 nodes in under 50 ms, no overlaps', () => {
   const h = new History(tree);
   const parents = [tree.rootId];
   for (let i = 0; i < 80; i++) parents.push(h.execute(addElement(parents[Math.floor(i / 4)], `E${i}`)).id!);
-  for (const p of parents.slice(21)) for (let j = 0; j < 8; j++) h.execute(addActivity(p, `act ${j}`, { value: 1, unit: 'pd' }));
+  for (const p of parents.slice(21)) for (let j = 0; j < 8; j++) h.execute(addActivity(p, `act ${j}`,
+    { value: 1, unit: 'pd' }));
   assert.ok(Object.keys(tree.nodes).length >= 500);
   layout(tree); // warm up
   const t0 = performance.now();

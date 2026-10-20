@@ -21,7 +21,7 @@ let failed = false;
 
 async function session(seed: number): Promise<void> {
   const rnd = mulberry32(seed);
-  const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)]!;
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -38,7 +38,11 @@ async function session(seed: number): Promise<void> {
   const box = async (loc: Locator | null) => (loc ? loc.locator('.n-rect').boundingBox().catch(() => null) : null);
 
   const actions = {
-    async click() { const n = await randomNode(); const b = await box(n); if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); },
+    async click() {
+      const n = await randomNode();
+      const b = await box(n);
+      if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    },
     async clickEmpty() { await page.mouse.click(30 + rnd() * 1300, 700); },
     async dragToNode() {
       const a = await box(await randomNode());
@@ -59,15 +63,35 @@ async function session(seed: number): Promise<void> {
       await page.mouse.move(rnd() * 1400, 60 + rnd() * 700, { steps: 8 });
       await page.mouse.up();
     },
-    async pan() { await page.mouse.move(700, 760); await page.mouse.down(); await page.mouse.move(700 + (rnd() - 0.5) * 400, 760 - rnd() * 100, { steps: 5 }); await page.mouse.up(); },
-    async wheelZoom() { await page.keyboard.down('Control'); await page.mouse.move(300 + rnd() * 800, 300 + rnd() * 300); await page.mouse.wheel(0, (rnd() - 0.5) * 400); await page.keyboard.up('Control'); },
-    async key() { await page.keyboard.press(pick(['Insert', 'Shift+Insert', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Control+x', 'Control+v', 'Control+z', 'Control+Shift+z', 'Control+y', 'Escape', 'Enter', 'Delete'])); },
-    async type() { await page.keyboard.press('F2'); await page.keyboard.type(pick(['Plan', 'R&D <x>', 'long '.repeat(20), '日本', ''])); await page.keyboard.press(pick(['Enter', 'Escape'])); },
-    // a rough estimate: typed into the popover of the selected node (only planning packages have the field), valid or not
+    async pan() {
+      await page.mouse.move(700, 760);
+      await page.mouse.down();
+      await page.mouse.move(700 + (rnd() - 0.5) * 400, 760 - rnd() * 100, { steps: 5 });
+      await page.mouse.up();
+    },
+    async wheelZoom() {
+      await page.keyboard.down('Control');
+      await page.mouse.move(300 + rnd() * 800, 300 + rnd() * 300);
+      await page.mouse.wheel(0, (rnd() - 0.5) * 400);
+      await page.keyboard.up('Control');
+    },
+    async key() {
+      await page.keyboard.press(pick(['Insert', 'Shift+Insert', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+        'Home', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Control+x', 'Control+v',
+          'Control+z', 'Control+Shift+z', 'Control+y', 'Escape', 'Enter', 'Delete']));
+    },
+    async type() {
+      await page.keyboard.press('F2');
+      await page.keyboard.type(pick(['Plan', 'R&D <x>', 'long '.repeat(20), '日本', '']));
+      await page.keyboard.press(pick(['Enter', 'Escape']));
+    },
+    // a rough estimate: typed into the popover of the selected node (only planning packages have the field), valid or
+    // not
     async rough() {
       await page.keyboard.press('F2');
       const f = page.locator('.popover input[aria-label="Rough estimate value"]');
-      if (await f.isVisible().catch(() => false)) await f.fill(pick(['10', '2,5', '0', '', '0.125', '-1', '1e3', 'abc', '100001', '7.25']));
+      if (await f.isVisible().catch(() => false)) await f.fill(pick(['10', '2,5', '0', '', '0.125', '-1', '1e3', 'abc',
+        '100001', '7.25']));
       await page.keyboard.press(pick(['Enter', 'Enter', 'Escape']));
     },
     // aimed at a planning package, so the estimate is set often enough to meet adds, moves, deletes and undo
@@ -79,23 +103,47 @@ async function session(seed: number): Promise<void> {
       if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height - 4);
       await actions.rough();
     },
-    async confirmDelete() { await page.keyboard.press('Delete'); const yes = page.locator('.ctx button.danger').last(); if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) await yes.click(); },
-    async toolbar() { await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand', '#show-activities', '#undo', '#redo']), { timeout: 2000 }).catch(() => {}); },
-    async settings() { await page.click('#settings'); if (rnd() < 0.5) await page.fill('.bar-form input', String(pick([4, 6, 8, 10]))); await page.click(pick(['.bar-form button[type=submit]', '.bar-form button[type=button]'])); },
-    async printPanel() { await page.click('#print'); await page.waitForTimeout(100); await page.selectOption('.print-panel select >> nth=0', { index: Math.floor(rnd() * 2) }).catch(() => {}); await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {}); },
-    async ctxButton() { const b = page.locator('.ctx button:not(.danger)'); const n = await b.count(); if (n) await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {}); },
+    async confirmDelete() {
+      await page.keyboard.press('Delete');
+      const yes = page.locator('.ctx button.danger').last();
+      if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) await yes.click();
+    },
+    async toolbar() {
+      await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand', '#show-activities',
+        '#undo', '#redo']), { timeout: 2000 }).catch(() => {});
+    },
+    async settings() {
+      await page.click('#settings');
+      if (rnd() < 0.5) await page.fill('.bar-form input', String(pick([4, 6, 8, 10])));
+      await page.click(pick(['.bar-form button[type=submit]', '.bar-form button[type=button]']));
+    },
+    async printPanel() {
+      await page.click('#print');
+      await page.waitForTimeout(100);
+      await page.selectOption('.print-panel select >> nth=0', { index: Math.floor(rnd() * 2) }).catch(() => {});
+      await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {});
+    },
+    async ctxButton() {
+      const b = page.locator('.ctx button:not(.danger)');
+      const n = await b.count();
+      if (n) await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {});
+    },
   };
-  const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3, confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, ctxButton: 4, rough: 2, roughOnPlanning: 4 };
-  const bag = Object.entries(weights).flatMap(([k, w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
+  const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3,
+    confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, ctxButton: 4, rough: 2, roughOnPlanning: 4 };
+  const bag = Object.entries(weights).flatMap(([k,
+    w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
 
   const check = async (label: string): Promise<void> => {
     if (errors.length) throw new Error(`${label}: page error: ${errors[0]}`);
     // dismiss anything modal-ish so the next step starts clean
     const overlap = await page.evaluate(() => {
-      const r = [...document.querySelectorAll('.node .n-rect')].map((e) => ({ b: e.getBoundingClientRect(), id: (e.closest('.node') as SVGElement).dataset['id'] }));
+      const r = [...document.querySelectorAll('.node .n-rect')].map((e) => ({ b: e.getBoundingClientRect(),
+        id: (e.closest('.node') as SVGElement).dataset['id'] }));
       for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
-        const p = r[i]!.b; const q = r[j]!.b;
-        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) return `${r[i]!.id} overlaps ${r[j]!.id}`;
+        const p = r[i].b; const q = r[j].b;
+        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1
+          && q.top < p.bottom - 1) return `${r[i].id} overlaps ${r[j].id}`;
       }
       return '';
     });
@@ -107,22 +155,32 @@ async function session(seed: number): Promise<void> {
       return items.length > 0 && roots === 1 && document.querySelectorAll('.node').length === items.length;
     });
     if (!ok) throw new Error(`${label}: the accessible tree is broken`);
-    // rough estimates: only a planning package reads "(rough estimate)"; the project then says its total includes rough figures;
+    // rough estimates: only a planning package reads "(rough estimate)"; the project then says its total includes rough
+    // figures;
     // a package with a rough estimate has no "incomplete" mark and its total starts with "rough "
     const rough = await page.evaluate(() => {
       const items = [...document.querySelectorAll('.node')];
       const own = items.filter((n) => n.getAttribute('aria-label')!.includes('(rough estimate)'));
+      const labelOf = (n: Element) => n.getAttribute('aria-label')!;
+      const totalOf = (n: Element) => n.querySelector('.total')?.textContent ?? '';
       for (const n of own) {
-        if (!/, planning package,/.test(n.getAttribute('aria-label')!)) return `a non-planning node says rough: ${n.getAttribute('aria-label')}`;
-        if (n.querySelector('.incomplete')) return `a rough package is marked incomplete: ${n.getAttribute('aria-label')}`;
-        if (!/^rough /.test(n.querySelector('.total')?.textContent ?? '')) return `a rough package does not show "rough": ${n.getAttribute('aria-label')}`;
+        if (!/, planning package,/.test(labelOf(n))) return `a non-planning node says rough: ${labelOf(n)}`;
+        if (n.querySelector('.incomplete')) return `a rough package is marked incomplete: ${labelOf(n)}`;
+        if (!/^rough /.test(totalOf(n))) return `a rough package does not show "rough": ${labelOf(n)}`;
       }
       // the print dialog can show one branch alone: then there is no project box to look at
       const rootLabel = items.find((n) => /^1 /.test(n.getAttribute('aria-label')!))?.getAttribute('aria-label');
-      if (rootLabel && own.length && !rootLabel.includes('(includes rough estimates)')) return `the project total hides a rough estimate: ${rootLabel}`;
+      const includes = '(includes rough estimates)';
+      if (rootLabel && own.length && !rootLabel.includes(includes)) {
+        return `the project total hides a rough estimate: ${rootLabel}`;
+      }
       for (const n of items) {
-        if (n.getAttribute('aria-label')!.includes('(includes rough estimates)') && /, (planning package|activity),/.test(n.getAttribute('aria-label')!)) return `wrong kind says includes rough: ${n.getAttribute('aria-label')}`;
-        if (/^~/.test(n.querySelector('.total')?.textContent ?? '') !== n.getAttribute('aria-label')!.includes('(includes rough estimates)')) return `the ~ mark and the label disagree: ${n.getAttribute('aria-label')}`;
+        if (labelOf(n).includes(includes) && /, (planning package|activity),/.test(labelOf(n))) {
+          return `wrong kind says includes rough: ${labelOf(n)}`;
+        }
+        if (/^~/.test(totalOf(n)) !== labelOf(n).includes(includes)) {
+          return `the ~ mark and the label disagree: ${labelOf(n)}`;
+        }
       }
       return '';
     });
@@ -135,7 +193,9 @@ async function session(seed: number): Promise<void> {
     try {
       await actions[name]();
     } catch (e) {
-      if (!/Timeout|detached|Target closed|not visible|intercepts/.test(String(e))) throw new Error(`${label}: ${e}`);
+      if (!/Timeout|detached|Target closed|not visible|intercepts/.test(String(e))) {
+        throw new Error(`${label}: ${String(e)}`, { cause: e });
+      }
     }
     await page.waitForTimeout(15);
     await check(label);

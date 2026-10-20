@@ -16,7 +16,8 @@ export function zoomAt(vp: Viewport, factor: number, px: number, py: number): Vi
   return { scale, tx: px - (px - vp.tx) * k, ty: py - (py - vp.ty) * k };
 }
 
-// scale `bounds` ({width,height}) to `size` ({w,h}), centred horizontally and aligned to the top; never zoom in beyond 100%
+// scale `bounds` ({width,height}) to `size` ({w,h}), centred horizontally and aligned to the top; never zoom in beyond
+// 100%
 export function fit(bounds: { width: number; height: number }, size: Size, margin = 40): Viewport {
   const sx = (size.w - 2 * margin) / Math.max(bounds.width, 1);
   const sy = (size.h - 2 * margin) / Math.max(bounds.height, 1);
@@ -25,7 +26,8 @@ export function fit(bounds: { width: number; height: number }, size: Size, margi
 }
 
 // pan the minimum amount so world rect {x,y,w,h} is fully on screen (with margin); unchanged if already visible
-export function reveal(vp: Viewport, rect: { x: number; y: number; w: number; h: number }, size: Size, margin = 40): Viewport {
+export function reveal(vp: Viewport, rect: { x: number; y: number; w: number; h: number }, size: Size,
+  margin = 40): Viewport {
   const l = rect.x * vp.scale + vp.tx;
   const t = rect.y * vp.scale + vp.ty;
   const r = l + rect.w * vp.scale;
@@ -37,4 +39,12 @@ export function reveal(vp: Viewport, rect: { x: number; y: number; w: number; h:
   if (t < margin) dy = margin - t;
   else if (b > size.h - margin) dy = size.h - margin - b;
   return dx || dy ? panBy(vp, dx, dy) : vp;
+}
+
+// centre and spread of the touch points of a pan / pinch gesture
+export function gestureOf(pts: [number, number][]): { mx: number; my: number; d: number } {
+  const mx = pts.reduce((s, q) => s + q[0], 0) / pts.length;
+  const my = pts.reduce((s, q) => s + q[1], 0) / pts.length;
+  const d = pts.length > 1 ? Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) : 0;
+  return { mx, my, d };
 }

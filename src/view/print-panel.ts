@@ -2,7 +2,8 @@
 // chart, readability warnings, and the PDF download.
 import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../print/meta.js';
 import { CONTENT, buildPrintModel, type ContentKind } from '../print/svg.js';
-import { LARGE_SHEETS, MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Scale } from '../print/tiling.js';
+import { LARGE_SHEETS, MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan,
+  suggestSheetsWide, type Orientation, type Paper, type Scale } from '../print/tiling.js';
 import { node, type Tree } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
@@ -12,7 +13,12 @@ interface PrintOptions {
   scope: 'whole' | 'branch'; content: ContentKind; paper: Paper; orientation: Orientation;
   scaleMode: 'fit' | 'fixed'; sheetsWide: number; percent: number; overlap: number;
 }
-export interface PrintContext { tree: Tree; selected: string | null; measureText: (s: string) => number; projectName: string }
+export interface PrintContext {
+  tree: Tree;
+  selected: string | null;
+  measureText: (s: string) => number;
+  projectName: string;
+}
 
 const select = (name: string, options: [string | number, string][], value: string | number): HTMLSelectElement => {
   const s = h('select', { name }, ...options.map(([v, label]) => h('option', { value: v }, label)));
@@ -20,8 +26,10 @@ const select = (name: string, options: [string | number, string][], value: strin
   return s;
 };
 
-export function createPrintPanel(container: HTMLElement, { chart, getContext }: { chart: Chart; getContext: () => PrintContext }) {
-  const o: PrintOptions = { scope: 'whole', content: 'full', paper: 'A4', orientation: 'landscape', scaleMode: 'fit', sheetsWide: 1, percent: 100, overlap: 5 };
+export function createPrintPanel(container: HTMLElement,
+  { chart, getContext }: { chart: Chart; getContext: () => PrintContext }) {
+  const o: PrintOptions = { scope: 'whole', content: 'full', paper: 'A4', orientation: 'landscape', scaleMode: 'fit',
+    sheetsWide: 1, percent: 100, overlap: 5 };
   let open = false;
   let busy = false;
   let savedView: Viewport | null = null; // zoom and pan from before a branch was shown alone
@@ -36,8 +44,12 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
   const orientation = select('orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']], o.orientation);
   const modeFit = h('input', { type: 'radio', name: 'scaleMode', value: 'fit' });
   const modeFixed = h('input', { type: 'radio', name: 'scaleMode', value: 'fixed' });
-  const sheetsWide = h('input', { type: 'number', name: 'sheetsWide', min: '1', max: String(MAX_SHEETS_WIDE), step: '1', 'aria-label': 'Sheets wide' });
-  const percent = h('input', { type: 'number', name: 'percent', min: String(MIN_PERCENT), max: String(MAX_PERCENT), step: '5', 'aria-label': 'Scale percent' });
+  const sheetsWide = h('input',
+    { type: 'number', name: 'sheetsWide', min: '1', max: String(MAX_SHEETS_WIDE), step: '1',
+      'aria-label': 'Sheets wide' });
+  const percent = h('input',
+    { type: 'number', name: 'percent', min: String(MIN_PERCENT), max: String(MAX_PERCENT), step: '5',
+      'aria-label': 'Scale percent' });
   const overlap = select('overlap', [[0, '0 mm'], [5, '5 mm'], [10, '10 mm']], o.overlap);
   const summary = h('p', { class: 'print-summary', 'aria-live': 'polite' });
   const warnings = h('div', { class: 'print-warnings' });
@@ -47,9 +59,12 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
   const cancel = h('button', { type: 'button', hidden: '' }, 'Cancel');
   let abort: AbortController | null = null;
 
-  const row = (label: string, ...controls: HTMLElement[]) => h('label', { class: 'row' }, h('span', {}, label), h('div', { class: 'opts' }, ...controls));
-  // a radio and its caption are the label; the number input sits beside it, so a disabled input never swallows the click
-  const choice = (radio: HTMLElement, caption: string | Node, ...rest: (string | Node)[]) => h('div', { class: 'choice' }, h('label', { class: 'inline' }, radio, caption), ...rest);
+  const row = (label: string, ...controls: HTMLElement[]) => h('label', { class: 'row' }, h('span', {}, label),
+    h('div', { class: 'opts' }, ...controls));
+  // a radio and its caption are the label; the number input sits beside it, so a disabled input never swallows the
+  // click
+  const choice = (radio: HTMLElement, caption: string | Node, ...rest: (string | Node)[]) => h('div',
+    { class: 'choice' }, h('label', { class: 'inline' }, radio, caption), ...rest);
   const panel = h('form', { class: 'print-panel', role: 'region', 'aria-label': 'Print to PDF' },
     h('h2', {}, 'Print to PDF'),
     h('div', { class: 'row', role: 'group', 'aria-label': 'Print' }, h('span', {}, 'Print'),
@@ -88,11 +103,15 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
     heading.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
-  heading.addEventListener('pointermove', (e) => { if (grab) placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy); });
+  heading.addEventListener('pointermove', (e) => {
+    if (grab) placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy);
+  });
   const drop = () => { grab = null; };
   heading.addEventListener('pointerup', drop);
   heading.addEventListener('pointercancel', drop);
-  window.addEventListener('resize', () => { if (open && panel.style.left && !phone()) placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top)); });
+  window.addEventListener('resize', () => {
+    if (open && panel.style.left && !phone()) placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top));
+  });
 
   const selectedElement = () => {
     const { tree, selected } = getContext();
@@ -131,7 +150,8 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
     percent.disabled = o.scaleMode !== 'fixed';
   }
 
-  const scaleOpt = (): Scale => (o.scaleMode === 'fit' ? { mode: 'fit', sheetsWide: o.sheetsWide } : { mode: 'fixed', percent: o.percent });
+  const scaleOpt = (): Scale => (o.scaleMode === 'fit' ? { mode: 'fit', sheetsWide: o.sheetsWide } : { mode: 'fixed',
+    percent: o.percent });
 
   // recompute the plan, the summary, the warnings and the preview over the chart
   function update() {
@@ -151,13 +171,16 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
       if (o.scope === 'branch') chart.fit(); else restoreView();
     }
     const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, measureText: ctx.measureText });
-    const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(), overlapMm: o.overlap });
+    const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(),
+      overlapMm: o.overlap });
     summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
 
     warnings.replaceChildren();
     if (pl.tooSmall) {
-      const warn = h('p', { class: 'warn' }, `Text would print at ${pl.minTextPt.toFixed(1)} pt, under the ${MIN_TEXT_PT} pt minimum. `);
-      const n = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, overlapMm: o.overlap });
+      const warn = h('p', { class: 'warn' },
+        `Text would print at ${pl.minTextPt.toFixed(1)} pt, under the ${MIN_TEXT_PT} pt minimum. `);
+      const n = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
+        overlapMm: o.overlap });
       if (n) {
         const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
         b.addEventListener('click', () => { o.scaleMode = 'fit'; o.sheetsWide = n; update(); });
@@ -167,11 +190,15 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
     }
     create.textContent = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
     if (pl.count > LARGE_SHEETS) {
-      warnings.append(h('p', { class: 'warn' }, `This will create ${pl.count} sheets, which takes a while and makes a large file. Use fewer sheets wide, a lower scale or one branch to get fewer; you can cancel while it runs.`));
+      warnings.append(h('p', { class: 'warn' },
+        `This will create ${pl.count} sheets, which takes a while and makes a large file. `
+        + 'Use fewer sheets wide, a lower scale or one branch to get fewer; you can cancel while it runs.'));
     }
     const bad = unsupportedNames(ctx.tree, root);
     if (bad.length) {
-      warnings.append(h('p', { class: 'warn' }, `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''}) use characters the PDF fonts do not have; they would print as blanks.`));
+      warnings.append(h('p', { class: 'warn' },
+        `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''})`
+        + ' use characters the PDF fonts do not have; they would print as blanks.'));
     }
 
     // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints
@@ -186,7 +213,10 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
   panel.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); api.close(); return; }
     if (e.key !== 'Tab') return;
-    const items = [...panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>('input, select, button')].filter((x) => !x.disabled && x.offsetParent !== null);
+    const controls = panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
+      'input, select, button',
+    );
+    const items = [...controls].filter((x) => !x.disabled && x.offsetParent !== null);
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
@@ -196,9 +226,12 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
   close.addEventListener('click', () => api.close());
   cancel.addEventListener('click', () => abort?.abort());
 
-  panel.addEventListener('submit', async (e) => {
+  panel.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (busy) return;
+    if (!busy) void createPdf();
+  });
+
+  async function createPdf(): Promise<void> {
     readControls();
     const ctx = getContext();
     const root = rootId();
@@ -212,16 +245,26 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
       const { exportPdf } = await import('../print/pdf.js');
       const date = new Date();
       const { blob, sheets, timings } = await exportPdf({
-        tree: ctx.tree, rootId: root, content: o.content, paper: o.paper, orientation: o.orientation, scale: scaleOpt(), overlapMm: o.overlap,
-        measureText: ctx.measureText, title: printHeading(ctx.tree, root), date: isoDate(date),
+        tree: ctx.tree,
+        rootId: root,
+        content: o.content,
+        paper: o.paper,
+        orientation: o.orientation,
+        scale: scaleOpt(),
+        overlapMm: o.overlap,
+        measureText: ctx.measureText,
+        title: printHeading(ctx.tree, root),
+        date: isoDate(date),
         signal: abort.signal,
         onProgress: (i, n) => { status.textContent = `Sheet ${i} of ${n}…`; },
       });
-      const a = Object.assign(h('a'), { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date) });
+      const a = Object.assign(h('a'),
+        { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date) });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       status.textContent = `Created ${a.download} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
-      console.debug('pdf timings (ms)', Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
+      console.debug('pdf timings (ms)',
+        Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
     } catch (err) {
       if ((err as Error).name === 'AbortError') { status.textContent = 'Cancelled. No file was created.'; return; }
       status.className = 'print-status error';
@@ -232,7 +275,7 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
       cancel.hidden = true;
       create.disabled = false;
     }
-  });
+  }
 
   const api = {
     // scope 'branch' prints the selected package and everything visible below it
@@ -245,7 +288,8 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
       o.scope = scope === 'branch' && selectedElement() ? 'branch' : 'whole';
       if (!wasOpen) {
         const model = buildPrintModel(ctx.tree, { rootId: rootId(), content: o.content, measureText: ctx.measureText });
-        const d = defaultScale({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, overlapMm: o.overlap });
+        const d = defaultScale({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
+          overlapMm: o.overlap });
         o.scaleMode = d.mode;
         if (d.mode === 'fit') o.sheetsWide = d.sheetsWide; else o.percent = d.percent;
       }
@@ -260,7 +304,8 @@ export function createPrintPanel(container: HTMLElement, { chart, getContext }: 
       chart.setPreview(null);
       if (chart.setViewRoot(null)) restoreView();
       chart.refresh(); // the action bar returns
-      (opener?.isConnected && opener.offsetParent !== null && opener !== document.body && !opener.closest('.ctx') ? opener : chart).focus();
+      (opener?.isConnected && opener.offsetParent !== null && opener !== document.body
+        && !opener.closest('.ctx') ? opener : chart).focus();
       opener = null;
     },
     // the chart or the selection changed while the panel is open

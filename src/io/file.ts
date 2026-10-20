@@ -1,11 +1,13 @@
 // Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
-import { ModelError, UNITS, cleanName, subtreeIds, validEffort, validHoursPerDay, type Tree, type WbsNode } from '../model/tree.js';
+import { ModelError, cleanName, isUnit, subtreeIds, validEffort, validHoursPerDay, type Tree,
+  type Effort, type Unit, type WbsNode } from '../model/tree.js';
 
-// a file read from disk is untrusted: its shape is checked by hand below, so the parsed JSON is loosely typed
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Json = any;
-
-export interface WbsFile { format: string; version: number; project: { rootId: string; hoursPerDay: number; displayUnit: string }; nodes: WbsNode[] }
+export interface WbsFile {
+  format: string;
+  version: number;
+  project: { rootId: string; hoursPerDay: number; displayUnit: string };
+  nodes: WbsNode[];
+}
 
 export const FORMAT = 'wbs';
 export const VERSION = 1;
@@ -17,7 +19,7 @@ export function serialize(tree: Tree): WbsFile {
     format: FORMAT,
     version: VERSION,
     project: { rootId: tree.rootId, ...tree.settings },
-    nodes: subtreeIds(tree, tree.rootId).map((id) => structuredClone(tree.nodes[id]!)),
+    nodes: subtreeIds(tree, tree.rootId).map((id) => structuredClone(tree.nodes[id])),
   };
 }
 
@@ -29,9 +31,40 @@ const fail = (msg: string): never => {
   throw new FileError(msg);
 };
 
+// a file read from disk is untrusted: everything below is checked before it is trusted
+type Rec = Record<string, unknown>;
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function parseNode(tree: Tree, raw: unknown): void {
+  if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) fail('A node has no id.');
+  const n = raw as Rec;
+  const id = n['id'] as string;
+  if (RESERVED.has(id)) fail(`The node id ${id} is not allowed.`);
+  if (tree.nodes[id]) fail(`Duplicate node id ${id}.`);
+  const typed = n['name'];
+  if (typeof typed !== 'string' || !cleanName(typed)) fail(`Node ${id} has no name.`);
+  const name = cleanName(typed as string); // names are cut at NAME_MAX characters, like typed ones
+  const children = n['children'];
+  const effort = n['effort'] ?? null;
+  const rough = n['roughEffort'] ?? null;
+  if (n['type'] === 'element') {
+    if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
+      fail(`Package ${id} has no children list.`);
+    }
+    if (!validEffort(rough)) fail(`Package ${id} has an invalid rough estimate.`);
+    tree.nodes[id] = { id, type: 'element', name, children: [...(children as string[])], collapsed: !!n['collapsed'],
+      roughEffort: rough as Effort | null };
+  } else if (n['type'] === 'activity') {
+    if (!validEffort(effort)) fail(`Activity ${id} has an invalid effort.`);
+    tree.nodes[id] = { id, type: 'activity', name, effort: effort as Effort | null };
+  } else {
+    fail(`Node ${id} has an unknown type.`);
+  }
+}
+
 // text or object -> tree; throws FileError with a readable message
 export function parseFile(input: unknown): Tree {
-  let data: Json = input;
+  let data: unknown = input;
   if (typeof input === 'string') {
     try {
       data = JSON.parse(input.replace(/^\uFEFF/, ''));
@@ -39,58 +72,54 @@ export function parseFile(input: unknown): Tree {
       fail('This is not a WBS file: it is not valid JSON.');
     }
   }
-  if (!data || data.format !== FORMAT) fail('This is not a WBS file.');
-  if (data.version !== VERSION) {
-    if (Number.isInteger(data.version) && data.version > VERSION) fail(`This file was made with a newer version (${data.version}); this app reads version ${VERSION}.`);
-    fail(`Invalid file version ${JSON.stringify(data.version) ?? 'missing'}; this app reads version ${VERSION}.`);
-  }
-  const { project, nodes } = data;
-  if (!project || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
-  const { hoursPerDay, displayUnit, rootId } = project;
-  if (!validHoursPerDay(hoursPerDay)) fail('Invalid hours per day.');
-  if (!UNITS.includes(displayUnit)) fail('Invalid display unit.');
-
-  const tree: Tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId, seq: nodes.length, parents: new Map() };
-  for (let n of nodes) {
-    if (!n || typeof n.id !== 'string' || !n.id) fail('A node has no id.');
-    if (RESERVED.has(n.id)) fail(`The node id ${n.id} is not allowed.`);
-    if (tree.nodes[n.id]) fail(`Duplicate node id ${n.id}.`);
-    if (typeof n.name !== 'string' || !cleanName(n.name)) fail(`Node ${n.id} has no name.`);
-    n = { ...n, name: cleanName(n.name) }; // names are cut at NAME_MAX characters, like typed ones
-    if (n.type === 'element') {
-      if (!Array.isArray(n.children)) fail(`Package ${n.id} has no children list.`);
-      if (!validEffort(n.roughEffort ?? null)) fail(`Package ${n.id} has an invalid rough estimate.`);
-      tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], collapsed: !!n.collapsed, roughEffort: n.roughEffort ?? null };
-    } else if (n.type === 'activity') {
-      if (!validEffort(n.effort ?? null)) fail(`Activity ${n.id} has an invalid effort.`);
-      tree.nodes[n.id] = { id: n.id, type: 'activity', name: n.name, effort: n.effort ?? null };
-    } else {
-      fail(`Node ${n.id} has an unknown type.`);
+  if (!isRec(data) || data['format'] !== FORMAT) fail('This is not a WBS file.');
+  const file = data as Rec;
+  const version = file['version'];
+  if (version !== VERSION) {
+    if (typeof version === 'number' && Number.isInteger(version) && version > VERSION) {
+      fail(`This file was made with a newer version (${version}); this app reads version ${VERSION}.`);
     }
+    fail(`Invalid file version ${JSON.stringify(version) ?? 'missing'}; this app reads version ${VERSION}.`);
   }
-  if (tree.nodes[rootId]?.type !== 'element') fail('The project root is missing.');
+  const { project, nodes } = file;
+  if (!isRec(project) || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
+  const { hoursPerDay, displayUnit, rootId } = project as Rec;
+  if (!validHoursPerDay(hoursPerDay)) fail('Invalid hours per day.');
+  if (!isUnit(displayUnit)) fail('Invalid display unit.');
+  const list = nodes as unknown[];
+
+  const tree: Tree = {
+    settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
+    nodes: {},
+    rootId: typeof rootId === 'string' ? rootId : '',
+    seq: list.length,
+    parents: new Map(),
+  };
+  for (const raw of list) parseNode(tree, raw);
+  if (tree.nodes[tree.rootId]?.type !== 'element') fail('The project root is missing.');
 
   // parents, cycles, orphans, mixing rule
-  const seen = new Set();
+  const seen = new Set<string>();
   const walk = (id: string): void => {
     if (seen.has(id)) fail(`Node ${id} appears more than once in the tree.`);
     seen.add(id);
-    const n = tree.nodes[id]!;
+    const n = tree.nodes[id];
     if (n.type !== 'element') return;
     let acts = 0;
     for (const c of n.children) {
       const child = tree.nodes[c];
       if (!child) fail(`Node ${id} lists a missing child ${c}.`);
       tree.parents.set(c, id);
-      if (child.type === 'activity') acts++;
+      if (child?.type === 'activity') acts++;
       walk(c);
     }
     if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child packages and activities.`);
-    if (acts && id === rootId) fail('The project root cannot hold activities.');
-    if (n.roughEffort && (n.children.length || id === rootId)) fail(`"${n.name}" has a rough estimate but is not a planning package.`);
+    if (acts && id === tree.rootId) fail('The project root cannot hold activities.');
+    if (n.roughEffort && (n.children.length || id === tree.rootId)) {
+      fail(`"${n.name}" has a rough estimate but is not a planning package.`);
+    }
   };
-  walk(rootId);
-  if (seen.size !== nodes.length) fail('The file contains nodes that are not part of the tree.');
+  walk(tree.rootId);
+  if (seen.size !== list.length) fail('The file contains nodes that are not part of the tree.');
   return tree;
 }
-

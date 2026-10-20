@@ -12,7 +12,13 @@ export interface ElementNode {
   collapsed: boolean;
   roughEffort: Effort | null;
 }
-export interface ActivityNode { id: string; type: 'activity'; name: string; effort: Effort | null; children?: undefined }
+export interface ActivityNode {
+  id: string;
+  type: 'activity';
+  name: string;
+  effort: Effort | null;
+  children?: undefined;
+}
 export type WbsNode = ElementNode | ActivityNode;
 export interface Settings { hoursPerDay: number; displayUnit: Unit }
 export interface Tree {
@@ -29,8 +35,9 @@ export const UNITS: readonly Unit[] = ['ph', 'pd'];
 export const NAME_MAX = 200;
 
 // one line, no tabs or zero-width characters, trimmed, at most NAME_MAX characters ('' when nothing visible is left)
-export const cleanName = (s: unknown): string =>
-  String(s ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[\t\r\n\v\f]+/g, ' ').trim().slice(0, NAME_MAX).trimEnd();
+export const cleanName = (s: string | null | undefined): string =>
+  (s ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[\t\r\n\v\f]+/g, ' ').trim().slice(0,
+    NAME_MAX).trimEnd();
 
 export function createTree(projectName: string, { hoursPerDay = 8, displayUnit = 'pd' }: Partial<Settings> = {}): Tree {
   const tree: Tree = {
@@ -123,7 +130,10 @@ export const canAddActivity = (tree: Tree, parentId: string): boolean =>
   node(tree, parentId).type === 'element' && parentId !== tree.rootId && childMode(tree, parentId) !== 'elements';
 
 // a rough top-down estimate belongs to a planning package: a childless element that is not the project
-export const canSetRough = (tree: Tree, id: string): boolean => { const n = node(tree, id); return n.type === 'element' && id !== tree.rootId && n.children.length === 0; };
+export const canSetRough = (tree: Tree, id: string): boolean => {
+  const n = node(tree, id);
+  return n.type === 'element' && id !== tree.rootId && n.children.length === 0;
+};
 
 // { ok: true } or { ok: false, reason }
 export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
@@ -144,13 +154,17 @@ export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
   return { ok: true };
 }
 
-export const validHoursPerDay = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 24;
+export const validHoursPerDay = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+  && v <= 24;
 
-export function validEffort(effort: Effort | null | undefined): boolean {
-  return (
-    effort === null ||
-    (!!effort && Number.isFinite(effort.value) && effort.value >= 0 && UNITS.includes(effort.unit))
-  );
+export const isUnit = (v: unknown): v is Unit => UNITS.includes(v as Unit);
+
+// null is "no estimate"; an object must carry a finite value of 0 or more and a known unit
+export function validEffort(effort: unknown): effort is Effort | null {
+  if (effort === null) return true;
+  if (typeof effort !== 'object' || effort === undefined) return false;
+  const { value, unit } = effort as Partial<Effort>;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && isUnit(unit);
 }
 
 // ---- primitives used by commands and loaders ----
@@ -177,7 +191,7 @@ export interface Removed { at: { pid: string; index: number }; records: { n: Wbs
 
 export function removeSubtree(tree: Tree, id: string): Removed {
   const ids = subtreeIds(tree, id);
-  const records = ids.map((i) => ({ n: tree.nodes[i]!, pid: parentOf(tree, i) }));
+  const records = ids.map((i) => ({ n: tree.nodes[i], pid: parentOf(tree, i) }));
   const at = detach(tree, id);
   for (const i of ids) {
     delete tree.nodes[i];
@@ -191,7 +205,7 @@ export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
     tree.nodes[n.id] = n;
     if (pid !== null) tree.parents.set(n.id, pid);
   }
-  element(tree, at.pid).children.splice(at.index, 0, records[0]!.n.id);
+  element(tree, at.pid).children.splice(at.index, 0, records[0].n.id);
 }
 
 export function setCollapsed(tree: Tree, id: string, collapsed: boolean): void {

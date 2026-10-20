@@ -10,6 +10,7 @@ pipelines:
         script:
           - npm ci
           - npm run typecheck
+          - npm run lint
           - npm test
           - npx tsx scripts/contrast.ts
           - npm run build

@@ -3,7 +3,8 @@
 import { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
 import { FONT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintText, type Rect } from './svg.js';
-import { MARGIN_MM, plan, rowLetter, sheetSize, type Orientation, type Paper, type Plan, type Scale, type Size, type Tile } from './tiling.js';
+import { MARGIN_MM, plan, rowLetter, sheetSize, type Orientation, type Paper, type Plan, type Scale, type Size,
+  type Tile } from './tiling.js';
 import type { Tree } from '../model/tree.js';
 
 const SANS = 'PlexSans';
@@ -110,7 +111,7 @@ export async function exportPdf({
   measureText, title, date, fontBase = 'fonts/', onProgress, signal,
 }: ExportOptions): Promise<{ blob: Blob; sheets: number; timings: Record<string, number> }> {
   const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
-  const clock = (key: string, t0: number): void => { t[key]! += performance.now() - t0; };
+  const clock = (key: string, t0: number): void => { t[key] += performance.now() - t0; };
   let t0 = performance.now();
   const fonts = await loadFonts(fontBase);
   clock('fonts', t0);
@@ -130,11 +131,12 @@ export async function exportPdf({
 
   for (let i = 0; i < pl.tiles.length; i++) {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const tile = pl.tiles[i]!;
+    const tile = pl.tiles[i];
     if (i > 0) doc.addPage([size.w, size.h], o);
     drawFurniture(doc, tile, pl, size, { title, date });
     t0 = performance.now();
-    const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }), 'image/svg+xml').documentElement;
+    const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
+      'image/svg+xml').documentElement;
     clock('svg', t0);
     t0 = performance.now();
     await svg2pdf(svg, doc, { x: MARGIN_MM, y: MARGIN_MM, width: pl.printable.w, height: pl.printable.h });

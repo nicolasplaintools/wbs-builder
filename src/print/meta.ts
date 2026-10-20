@@ -8,7 +8,8 @@ export const isoDate = (d = new Date()): string =>
 
 // <project>-wbs-<yyyy-mm-dd>.pdf
 export const pdfFileName = (projectName: string, date = new Date()): string => {
-  const base = projectName.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 80).replace(/-+$/, '');
+  const base = projectName.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0,
+    80).replace(/-+$/, '');
   return `${base ? `${base}-wbs` : 'wbs'}-${isoDate(date)}.pdf`;
 };
 
@@ -29,13 +30,14 @@ const covers = (ranges: [number, number][], cp: number): boolean => {
   let hi = ranges.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (cp < ranges[mid]![0]) hi = mid - 1;
-    else if (cp > ranges[mid]![1]) lo = mid + 1;
+    if (cp < ranges[mid][0]) hi = mid - 1;
+    else if (cp > ranges[mid][1]) lo = mid + 1;
     else return true;
   }
   return false;
 };
-const missing = (text: string, ranges: [number, number][]): boolean => [...text].some((ch) => ch.codePointAt(0)! >= 32 && !covers(ranges, ch.codePointAt(0)!));
+const missing = (text: string, ranges: [number, number][]): boolean => [...text].some((ch) => ch.codePointAt(0)! >= 32
+  && !covers(ranges, ch.codePointAt(0)!));
 
 export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
   const out: string[] = [];
@@ -46,6 +48,7 @@ export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
     if (n.type === 'element') n.children.forEach(walk);
   };
   walk(rootId);
-  for (let p: string | null = rootId; p; p = parentOf(tree, p)) if (missing(node(tree, p).name, GLYPHS.title)) flag(node(tree, p)); // the header spells these
+  for (let p: string | null = rootId; p; p = parentOf(tree, p)) if (missing(node(tree, p).name,
+    GLYPHS.title)) flag(node(tree, p)); // the header spells these
   return out;
 }
