@@ -64,7 +64,6 @@ const chart = createChart($('canvas'), {
   onToggleCollapse: (id) => { setCollapsed(tree, id, !node(tree, id).collapsed); changed(); },
   onActivate: (id) => { if (!printPanel.isOpen) overlays.openForm(id); }, // the print dialog is the only thing to act on
   onDrop: (id, target) => attempt(() => {
-    setCollapsed(tree, target.parentId, false); // the moved node must not vanish into a collapsed parent
     history.execute(move(id, target.parentId, target.index));
     chart.select(id);
   }),
