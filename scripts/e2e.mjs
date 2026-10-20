@@ -395,6 +395,26 @@ await t('PRT/TIL-02 PDF sheet count equals the preview', async (go) => {
   ok(/wbs-\d{4}-\d{2}-\d{2}\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 });
 
+await t('TIL-08 a very large sheet count is warned about with the count, and generation can be cancelled', async (go) => {
+  const a = await go();
+  const lines = ['Big'];
+  for (let i = 0; i < 40; i++) { lines.push(`  Part ${i}`); for (let j = 0; j < 4; j++) lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`); }
+  await a.page.setInputFiles('#file', { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
+  await a.page.waitForSelector('.node:has-text("Pack 39.3")', { state: 'attached' });
+  await a.page.click('#print');
+  await a.page.click('input[name=scaleMode][value=fixed]');
+  await a.page.fill('input[name=percent]', '200');
+  const n = Number(/^(\d+) sheet/.exec(await a.page.textContent('.print-summary'))[1]);
+  ok(n > 50, `only ${n} sheets`);
+  ok((await a.page.textContent('.print-warnings')).includes(`${n} sheets`), 'no warning with the count');
+  ok((await a.page.textContent('.print-panel button[type=submit]')).includes(String(n)), 'button does not show the count');
+  await a.page.click('.print-panel button[type=submit]');
+  await a.page.click('.print-panel button:has-text("Cancel")');
+  await a.page.waitForFunction(() => /Cancelled/.test(document.querySelector('.print-status').textContent), null, { timeout: 30000 });
+  ok(!(await a.page.locator('.print-panel button:has-text("Cancel")').isVisible()), 'Cancel still visible');
+  ok(await a.page.locator('.print-panel button[type=submit]').isEnabled(), 'Create PDF stays disabled');
+});
+
 await t('PRT-02 branch PDF has the header path', async (go) => {
   const a = await go();
   await a.click('Build,');

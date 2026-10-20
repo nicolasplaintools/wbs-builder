@@ -2,7 +2,7 @@
 // chart, readability warnings, and the PDF download.
 import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../print/meta.js';
 import { CONTENT, buildPrintModel } from '../print/svg.js';
-import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan, suggestSheetsWide } from '../print/tiling.js';
+import { LARGE_SHEETS, MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan, suggestSheetsWide } from '../print/tiling.js';
 import { node } from '../model/tree.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -42,6 +42,8 @@ export function createPrintPanel(container, { chart, getContext }) {
   const status = h('p', { class: 'print-status', 'aria-live': 'polite' });
   const create = h('button', { type: 'submit' }, 'Create PDF');
   const close = h('button', { type: 'button' }, 'Close');
+  const cancel = h('button', { type: 'button', hidden: '' }, 'Cancel');
+  let abort = null;
 
   const row = (label, ...controls) => h('label', { class: 'row' }, h('span', {}, label), h('div', { class: 'opts' }, ...controls));
   // a radio and its caption are the label; the number input sits beside it, so a disabled input never swallows the click
@@ -60,7 +62,7 @@ export function createPrintPanel(container, { chart, getContext }) {
         choice(modeFixed, 'Fixed', percent, '%'))),
     row('Overlap', overlap),
     summary, warnings,
-    h('div', { class: 'actions' }, create, close),
+    h('div', { class: 'actions' }, create, cancel, close),
     status);
   panel.hidden = true;
   container.append(panel);
@@ -160,6 +162,10 @@ export function createPrintPanel(container, { chart, getContext }) {
       } else warn.append('Use a larger paper, or print one branch.');
       warnings.append(warn);
     }
+    create.textContent = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
+    if (pl.count > LARGE_SHEETS) {
+      warnings.append(h('p', { class: 'warn' }, `This will create ${pl.count} sheets, which takes a while and makes a large file. Use fewer sheets wide, a lower scale or one branch to get fewer; you can cancel while it runs.`));
+    }
     const bad = unsupportedNames(ctx.tree, root);
     if (bad.length) {
       warnings.append(h('p', { class: 'warn' }, `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''}) use characters the PDF fonts do not have; they would print as blanks.`));
@@ -185,6 +191,7 @@ export function createPrintPanel(container, { chart, getContext }) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   close.addEventListener('click', () => api.close());
+  cancel.addEventListener('click', () => abort?.abort());
 
   panel.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -193,6 +200,8 @@ export function createPrintPanel(container, { chart, getContext }) {
     const ctx = getContext();
     const root = rootId();
     busy = true;
+    abort = new AbortController();
+    cancel.hidden = false;
     create.disabled = true;
     status.className = 'print-status';
     status.textContent = 'Preparing…';
@@ -202,6 +211,7 @@ export function createPrintPanel(container, { chart, getContext }) {
       const { blob, sheets, timings } = await exportPdf({
         tree: ctx.tree, rootId: root, content: o.content, paper: o.paper, orientation: o.orientation, scale: scaleOpt(), overlapMm: o.overlap,
         measureText: ctx.measureText, title: printHeading(ctx.tree, root), date: isoDate(date),
+        signal: abort.signal,
         onProgress: (i, n) => { status.textContent = `Sheet ${i} of ${n}…`; },
       });
       const a = Object.assign(h('a'), { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date) });
@@ -210,10 +220,13 @@ export function createPrintPanel(container, { chart, getContext }) {
       status.textContent = `Created ${a.download} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
       console.debug('pdf timings (ms)', Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
     } catch (err) {
+      if (err.name === 'AbortError') { status.textContent = 'Cancelled. No file was created.'; return; }
       status.className = 'print-status error';
       status.textContent = `Could not create the PDF: ${err.message}`;
     } finally {
       busy = false;
+      abort = null;
+      cancel.hidden = true;
       create.disabled = false;
     }
   });

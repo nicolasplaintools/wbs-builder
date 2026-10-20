@@ -5,6 +5,7 @@ export const MARGIN_MM = 12;        // room on every sheet for the header, crop 
 export const MIN_TEXT_PT = 6;       // smaller node text is not readable on paper
 export const SMALLEST_TEXT_PX = 11.5; // the codes and totals are the smallest text on a node
 export const MAX_SHEETS_WIDE = 10;
+export const LARGE_SHEETS = 50;    // more sheets than this get a warning with the count before generating
 export const MIN_PERCENT = 25;
 export const MAX_PERCENT = 200;
 

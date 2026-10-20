@@ -89,7 +89,7 @@ function drawTexts(doc, texts, world, pl) {
 // -> { blob, sheets, timings }
 export async function exportPdf({
   tree, rootId = tree.rootId, content = 'full', paper = 'A4', orientation = 'landscape', scale, overlapMm = 5,
-  measureText, title, date, fontBase = 'fonts/', onProgress,
+  measureText, title, date, fontBase = 'fonts/', onProgress, signal,
 }) {
   const t = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
   const clock = (key, t0) => { t[key] += performance.now() - t0; };
@@ -111,6 +111,7 @@ export async function exportPdf({
   }
 
   for (let i = 0; i < pl.tiles.length; i++) {
+    if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     const tile = pl.tiles[i];
     if (i > 0) doc.addPage([size.w, size.h], o);
     drawFurniture(doc, tile, pl, size, { title, date });

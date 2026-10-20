@@ -10,7 +10,7 @@ import { fmtTotal, fmtEffort, fmtElementTotal } from '../src/view/format.js';
 import { parseFile, serialize, toJson } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
 import { pdfFileName, printHeading } from '../src/print/meta.js';
-import { MIN_TEXT_PT, PAPERS, plan, rowLetter, sheetSize } from '../src/print/tiling.js';
+import { LARGE_SHEETS, MIN_TEXT_PT, PAPERS, plan, rowLetter, sheetSize } from '../src/print/tiling.js';
 import { ModelError } from '../src/model/tree.js';
 
 const pd = (value) => ({ value, unit: 'pd' });
@@ -458,6 +458,13 @@ test('TIL-07 labels past Z', () => {
   assert.equal(rowLetter(25), 'Z');
   assert.equal(rowLetter(26), 'AA');
   assert.equal(rowLetter(27), 'AB');
+});
+
+test('TIL-08 the sheet count that triggers the warning is exposed by the plan', () => {
+  const big = plan({ bounds: { width: 20000, height: 8000 }, scale: { mode: 'fixed', percent: 200 } });
+  assert.ok(big.count > LARGE_SHEETS);
+  assert.equal(big.tiles.length, big.count);
+  assert.ok(plan({ bounds: { width: 1000, height: 400 }, scale: { mode: 'fixed', percent: 100 } }).count <= LARGE_SHEETS);
 });
 
 test('TIL-09 sheet sizes for every paper and orientation', () => {
