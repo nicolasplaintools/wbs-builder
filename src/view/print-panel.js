@@ -25,7 +25,7 @@ export function createPrintPanel(container, { chart, getContext }) {
 
   const scopeWhole = h('input', { type: 'radio', name: 'scope', value: 'whole' });
   const scopeBranch = h('input', { type: 'radio', name: 'scope', value: 'branch' });
-  const branchLabel = h('span', {}, 'This branch');
+  const branchLabel = h('span', { class: 'ellipsis' }, 'This branch');
   const content = select('content', Object.entries(CONTENT).map(([k, v]) => [k, v.label]), o.content);
   const paper = select('paper', Object.keys(PAPERS).map((p) => [p, p]), o.paper);
   const orientation = select('orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']], o.orientation);
@@ -40,23 +40,52 @@ export function createPrintPanel(container, { chart, getContext }) {
   const create = h('button', { type: 'submit' }, 'Create PDF');
   const close = h('button', { type: 'button' }, 'Close');
 
-  const row = (label, ...controls) => h('label', { class: 'row' }, h('span', {}, label), ...controls);
+  const row = (label, ...controls) => h('label', { class: 'row' }, h('span', {}, label), h('div', { class: 'opts' }, ...controls));
+  // a radio and its caption are the label; the number input sits beside it, so a disabled input never swallows the click
+  const choice = (radio, caption, ...rest) => h('div', { class: 'choice' }, h('label', { class: 'inline' }, radio, caption), ...rest);
   const panel = h('form', { class: 'print-panel', role: 'region', 'aria-label': 'Print to PDF' },
     h('h2', {}, 'Print to PDF'),
-    h('div', { class: 'row' }, h('span', {}, 'Print'),
-      h('label', { class: 'inline' }, scopeWhole, ' Whole chart'),
-      h('label', { class: 'inline' }, scopeBranch, ' ', branchLabel)),
+    h('div', { class: 'row', role: 'group', 'aria-label': 'Print' }, h('span', {}, 'Print'),
+      h('div', { class: 'opts stack' },
+        choice(scopeWhole, 'Whole chart'),
+        choice(scopeBranch, branchLabel))),
     row('Content', content),
     row('Paper', paper, orientation),
-    h('div', { class: 'row' }, h('span', {}, 'Scale'),
-      h('label', { class: 'inline' }, modeFit, ' Fit to ', sheetsWide, ' sheets wide'),
-      h('label', { class: 'inline' }, modeFixed, ' Fixed ', percent, ' %')),
+    h('div', { class: 'row', role: 'group', 'aria-label': 'Scale' }, h('span', {}, 'Scale'),
+      h('div', { class: 'opts stack' },
+        choice(modeFit, 'Fit to', sheetsWide, 'sheets wide'),
+        choice(modeFixed, 'Fixed', percent, '%'))),
     row('Overlap', overlap),
     summary, warnings,
     h('div', { class: 'actions' }, create, close),
     status);
   panel.hidden = true;
   container.append(panel);
+
+  // drag by the heading; the panel keeps its place for the session and stays inside the canvas
+  const heading = panel.querySelector('h2');
+  heading.title = 'Drag to move';
+  const phone = () => matchMedia('(max-width: 720px)').matches; // the panel is a full-width sheet there
+  const placeAt = (left, top) => {
+    const c = container.getBoundingClientRect();
+    panel.style.right = 'auto';
+    panel.style.left = `${Math.min(Math.max(0, left), Math.max(0, c.width - panel.offsetWidth))}px`;
+    panel.style.top = `${Math.min(Math.max(0, top), Math.max(0, c.height - heading.offsetHeight - 16))}px`;
+  };
+  let grab = null;
+  heading.addEventListener('pointerdown', (e) => {
+    if (phone() || e.button !== 0) return;
+    const p = panel.getBoundingClientRect();
+    const c = container.getBoundingClientRect();
+    grab = { dx: e.clientX - p.left, dy: e.clientY - p.top, cx: c.left, cy: c.top };
+    heading.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  heading.addEventListener('pointermove', (e) => { if (grab) placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy); });
+  const drop = () => { grab = null; };
+  heading.addEventListener('pointerup', drop);
+  heading.addEventListener('pointercancel', drop);
+  window.addEventListener('resize', () => { if (open && panel.style.left && !phone()) placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top)); });
 
   const selectedElement = () => {
     const { tree, selected } = getContext();
@@ -103,10 +132,12 @@ export function createPrintPanel(container, { chart, getContext }) {
     const sel = selectedElement();
     scopeBranch.disabled = !sel;
     branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
+    branchLabel.title = branchLabel.textContent;
     if (o.scope === 'branch' && !sel) o.scope = 'whole';
     writeControls();
 
     const root = rootId();
+    if (chart.setViewRoot(o.scope === 'branch' ? root : null)) chart.fit();
     const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, measureText: ctx.measureText });
     const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(), overlapMm: o.overlap });
     summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
@@ -127,14 +158,12 @@ export function createPrintPanel(container, { chart, getContext }) {
       warnings.append(h('p', { class: 'warn' }, `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''}) use characters outside Latin scripts; the PDF cannot show them in v1.`));
     }
 
-    // the sheet grid over the chart; a branch is drawn from where its root sits on screen
-    const here = chart.layout?.nodes.get(root);
-    const there = model.result.nodes.get(root);
-    const dx = o.scope === 'branch' && here && there ? here.x - there.x : 0;
-    const dy = o.scope === 'branch' && here && there ? here.y - there.y : 0;
-    chart.setPreview({ tiles: pl.tiles.map((t) => ({ ...t.world, label: t.label })), dx, dy });
+    // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints
+    chart.setPreview({ tiles: pl.tiles.map((t) => ({ ...t.world, label: t.label })), dx: 0, dy: 0 });
   }
 
+  // selecting a package enables "This branch" and moves the branch preview
+  chart.subscribe(() => { if (open) update(); });
   panel.addEventListener('input', () => { readControls(); update(); });
   panel.addEventListener('change', () => { readControls(); update(); });
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.close(); });
@@ -188,12 +217,15 @@ export function createPrintPanel(container, { chart, getContext }) {
       }
       status.textContent = '';
       update();
+      chart.refresh(); // the action bar steps aside
       paper.focus();
     },
     close() {
       open = false;
       panel.hidden = true;
       chart.setPreview(null);
+      if (chart.setViewRoot(null)) chart.fit();
+      chart.refresh(); // the action bar returns
       chart.focus();
     },
     // the chart or the selection changed while the panel is open

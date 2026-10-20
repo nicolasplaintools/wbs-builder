@@ -56,6 +56,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
   let options = { showActivities: true };
   let result = null;
   let selected = null;
+  let viewRoot = null; // show only this node's subtree; null shows the whole chart
   let cutId = null; // node waiting to be pasted (dimmed)
   let dragId = null; // node being dragged (dimmed)
   let touched = false; // the user has panned or zoomed since the last fit
@@ -123,7 +124,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
 
   function refresh() {
     if (!tree) return;
-    result = layout(tree, { showActivities: options.showActivities, measureText });
+    result = layout(tree, { rootId: tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities, measureText });
     const totals = rollup(tree);
     const code = codes(tree);
     const { displayUnit: unit, hoursPerDay } = tree.settings;
@@ -200,6 +201,13 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       refresh();
     },
     refresh,
+    // show one branch alone (null: everything); true when the view changed
+    setViewRoot(id) {
+      if (id === viewRoot) return false;
+      viewRoot = id;
+      refresh();
+      return true;
+    },
     get viewport() { return vp; },
     get bounds() { return result ?? { width: 0, height: 0 }; },
     get layout() { return result; },

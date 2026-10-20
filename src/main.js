@@ -132,6 +132,7 @@ const overlays = createOverlays($('canvas'), chart, {
   onApply: (id, fields) => attempt(() => editNode(history, id, fields)),
   onDelete: (id) => attempt(() => chart.select(deleteNode(history, id))),
   onPrintBranch: () => printPanel.open({ scope: 'branch' }),
+  isBarSuppressed: () => printPanel.isOpen, // the print dialog is the only thing to act on
 });
 
 const printPanel = createPrintPanel($('canvas'), {

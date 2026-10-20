@@ -16,7 +16,7 @@ const NAME_HINT = {
   activity: 'Action, verb + noun (e.g. “Design API”)',
 };
 
-export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onPrintBranch }) {
+export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onPrintBranch, isBarSuppressed = () => false }) {
   const bar = h('div', { class: 'ctx', role: 'toolbar', 'aria-label': 'Node actions' });
   const pop = h('form', { class: 'popover', 'aria-label': 'Edit node' });
   bar.hidden = true;
@@ -128,7 +128,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     if (id !== forId && mode !== 'actions') { mode = 'actions'; pop.hidden = true; barSig = ''; }
     forId = id;
     const rect = id && !chart.dragging && !chart.justDragged && chart.screenRect(id);
-    if (!rect) { bar.hidden = true; pop.hidden = true; return; }
+    if (!rect || (mode === 'actions' && isBarSuppressed())) { bar.hidden = true; pop.hidden = true; return; }
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }
     if (mode === 'actions') {
