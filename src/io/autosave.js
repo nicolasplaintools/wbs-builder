@@ -67,7 +67,7 @@ export function createAutosave(store, { delay = 1000, onSaved = () => {}, onErro
       try {
         const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null');
         backup?.removeItem(PENDING);
-        if (parked && (!rec || parked.savedAt > rec.savedAt)) rec = parked;
+        if (parked && (!rec || parked.savedAt >= rec.savedAt)) rec = parked;
       } catch { /* an unreadable parked copy is dropped */ }
       if (!rec) return null;
       try {
