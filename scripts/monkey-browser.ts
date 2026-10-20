@@ -155,32 +155,32 @@ async function session(seed: number): Promise<void> {
       return items.length > 0 && roots === 1 && document.querySelectorAll('.node').length === items.length;
     });
     if (!ok) throw new Error(`${label}: the accessible tree is broken`);
-    // rough estimates: only a planning package reads "(rough estimate)"; the project then says its total includes rough
-    // figures;
-    // a package with a rough estimate has no "incomplete" mark and its total starts with "rough "
+    // rough estimates: only a planning package reads "(rough estimate)"; the project then says its total includes
+    // rough figures; a package with a rough estimate has no "incomplete" mark and its total starts with "rough "
+    // (no named helper functions in the body below: it is serialized into the page, where tsx's __name does not exist)
     const rough = await page.evaluate(() => {
       const items = [...document.querySelectorAll('.node')];
-      const own = items.filter((n) => n.getAttribute('aria-label')!.includes('(rough estimate)'));
-      const labelOf = (n: Element) => n.getAttribute('aria-label')!;
-      const totalOf = (n: Element) => n.querySelector('.total')?.textContent ?? '';
-      for (const n of own) {
-        if (!/, planning package,/.test(labelOf(n))) return `a non-planning node says rough: ${labelOf(n)}`;
-        if (n.querySelector('.incomplete')) return `a rough package is marked incomplete: ${labelOf(n)}`;
-        if (!/^rough /.test(totalOf(n))) return `a rough package does not show "rough": ${labelOf(n)}`;
+      const includes = '(includes rough estimates)';
+      let own = 0;
+      let rootLabel = '';
+      for (const n of items) {
+        const lab = n.getAttribute('aria-label')!;
+        const tot = n.querySelector('.total')?.textContent ?? '';
+        if (/^1 /.test(lab)) rootLabel = lab;
+        if (lab.includes('(rough estimate)')) {
+          own++;
+          if (!/, planning package,/.test(lab)) return `a non-planning node says rough: ${lab}`;
+          if (n.querySelector('.incomplete')) return `a rough package is marked incomplete: ${lab}`;
+          if (!/^rough /.test(tot)) return `a rough package does not show "rough": ${lab}`;
+        }
+        if (lab.includes(includes) && /, (planning package|activity),/.test(lab)) {
+          return `wrong kind says includes rough: ${lab}`;
+        }
+        if (/^~/.test(tot) !== lab.includes(includes)) return `the ~ mark and the label disagree: ${lab}`;
       }
       // the print dialog can show one branch alone: then there is no project box to look at
-      const rootLabel = items.find((n) => /^1 /.test(n.getAttribute('aria-label')!))?.getAttribute('aria-label');
-      const includes = '(includes rough estimates)';
-      if (rootLabel && own.length && !rootLabel.includes(includes)) {
+      if (rootLabel && own && !rootLabel.includes(includes)) {
         return `the project total hides a rough estimate: ${rootLabel}`;
-      }
-      for (const n of items) {
-        if (labelOf(n).includes(includes) && /, (planning package|activity),/.test(labelOf(n))) {
-          return `wrong kind says includes rough: ${labelOf(n)}`;
-        }
-        if (/^~/.test(totalOf(n)) !== labelOf(n).includes(includes)) {
-          return `the ~ mark and the label disagree: ${labelOf(n)}`;
-        }
       }
       return '';
     });
