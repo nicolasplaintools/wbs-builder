@@ -2,7 +2,7 @@
 
 Static, browser-only web app for building a Work Breakdown Structure (PMI/PMBOK terminology) as a graphical tree, with activities, effort roll-up, zoom/pan and multi-sheet vector PDF printing.
 
-- Vanilla JavaScript modules, SVG rendering, client-side PDF (jsPDF + svg2pdf.js)
+- TypeScript (strict) modules bundled by esbuild, SVG rendering, client-side PDF (jsPDF + svg2pdf.js)
 - No backend; project data never leaves the browser
 - Hosted on Cloudflare Pages
 
@@ -17,22 +17,27 @@ src/view/     svg renderer, toolbar, panels
 src/io/       json, outline import, autosave
 src/print/    sheet tiling, pdf export
 tests/        unit tests for model, layout, io, tiling
+scripts/      build, browser tests (e2e, monkey), font and contrast tools
 ```
+
+Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and tsx all resolve them to the `.ts` file. `public/theme-init.js` stays plain JavaScript because the browser loads it as is.
 
 ## Develop
 
 ```
 npm ci
 npm run dev        # build + serve on http://localhost:8080, rebuilds on change
-npm test           # unit tests (node --test)
-node scripts/contrast.js   # WCAG contrast of the theme tokens, both themes
+npm run typecheck  # tsc --noEmit over src, tests and scripts (esbuild strips types, it does not check them)
+npm test           # unit tests (node:test through tsx)
+npx tsx scripts/contrast.ts   # WCAG contrast of the theme tokens, both themes
+npm run e2e        # browser cases in Chrome against dist/ (build first; CHROME_PATH if not /usr/bin/google-chrome)
 npm run build      # static site in dist/ and wbs-builder.zip
 ```
 
 ### Monkey tests
 
-- `tests/monkey.test.js` runs 40 seeded random sessions of edits, moves, deletes, undo/redo, drops and navigation. After every step it checks the tree shape, roll-up, numbering, save/open round trip and (every few steps) that no boxes overlap. It is part of `npm test`; replay one failure with `MONKEY_SEED=17 node --test tests/monkey.test.js`.
-- `scripts/monkey-browser.mjs` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm i --no-save playwright-core && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete").
+- `tests/monkey.test.ts` runs 40 seeded random sessions of edits, moves, deletes, undo/redo, drops and navigation. After every step it checks the tree shape, roll-up, numbering, save/open round trip and (every few steps) that no boxes overlap. It is part of `npm test`; replay one failure with `MONKEY_SEED=17 npx tsx --test tests/monkey.test.ts`.
+- `scripts/monkey-browser.ts` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete").
 
 
 ## Deploy (Cloudflare Pages)

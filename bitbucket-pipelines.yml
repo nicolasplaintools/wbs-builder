@@ -9,6 +9,7 @@ pipelines:
           - node
         script:
           - npm ci
+          - npm run typecheck
           - npm test
-          - node scripts/contrast.js
+          - npx tsx scripts/contrast.ts
           - npm run build
