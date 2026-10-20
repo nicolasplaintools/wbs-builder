@@ -4,15 +4,18 @@ import { toUnit } from '../model/rollup.js';
 export const UNIT_NAMES = { pd: ['person-day', 'person-days'], ph: ['person-hour', 'person-hours'] };
 export const unitName = (unit, value = 2) => UNIT_NAMES[unit][value === 1 ? 0 : 1];
 
+// every effort value: up to two decimals, no trailing zeros (0.01, 1.5, 2)
+export const fmtNumber = (v) => String(Math.round(v * 100) / 100 + 0);
+
 // activity effort as entered: "3 person-days", "1 person-hour", "1.5 person-days"
 export const fmtEffort = (e) => {
   if (!e) return '–';
-  const v = Number(e.value.toFixed(2));
+  const v = Number(fmtNumber(e.value));
   return `${v} ${unitName(e.unit, v)}`;
 };
 
-// rolled-up total in the display unit, one decimal: "13.0 person-days"
+// rolled-up total in the display unit: "13 person-days", "4.5 person-days"
 export const fmtTotal = (hours, unit, hoursPerDay) => {
   const v = toUnit(hours, unit, hoursPerDay);
-  return `${v.toFixed(1)} ${unitName(unit, v)}`;
+  return `${fmtNumber(v)} ${unitName(unit, v)}`;
 };

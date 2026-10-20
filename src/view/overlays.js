@@ -17,7 +17,7 @@ const NAME_HINT = {
   activity: 'Action, verb + noun (e.g. “Design API”)',
 };
 
-export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onPrintBranch, isBarSuppressed = () => false }) {
+export function createOverlays(container, chart, { getTree, onAddElement, onAddActivity, onApply, onDelete, onDiscardNew, onPrintBranch, isBarSuppressed = () => false }) {
   const bar = h('div', { class: 'ctx', role: 'toolbar', 'aria-label': 'Node actions' });
   const pop = h('form', { class: 'popover', 'aria-label': 'Edit node' });
   bar.hidden = true;
@@ -82,7 +82,8 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
   }
 
-  function openForm(id) {
+  // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name is there
+  function openForm(id, { fresh = false } = {}) {
     const t = getTree();
     const n = node(t, id);
     const k = kind(t, id);
@@ -96,7 +97,8 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     }
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const apply = h('button', { type: 'submit' }, 'Apply');
-    const cancel = button('Cancel', close);
+    const discard = () => { close(); if (fresh) onDiscardNew(id); };
+    const cancel = button('Cancel', discard);
     pop.replaceChildren(...rows, problem, h('div', { class: 'actions' }, apply, cancel));
     pop.onsubmit = (e) => {
       e.preventDefault();
@@ -116,7 +118,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
       onApply(id, fields);
     };
     pop.onkeydown = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key === 'Escape') { e.stopPropagation(); discard(); }
     };
     mode = 'form';
     forId = id;
@@ -158,5 +160,5 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     if (e.key === 'Escape' && mode === 'confirm') { e.stopPropagation(); mode = 'actions'; barSig = ''; update(); returnFocus(); }
   });
 
-  return { openForm, openConfirm, get busy() { return mode !== 'actions'; } };
+  return { openForm, openConfirm, get busy() { return mode !== 'actions'; }, get editing() { return mode === 'form'; } };
 }

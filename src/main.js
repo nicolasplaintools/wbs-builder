@@ -17,10 +17,7 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 
 // ---- theme ----
-try {
-  const saved = localStorage.getItem('theme');
-  if (saved) root.dataset.theme = saved;
-} catch {}
+// the remembered choice is applied before first paint by theme-init.js
 $('theme-toggle').addEventListener('click', () => {
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   root.dataset.theme = dark ? 'light' : 'dark';
@@ -105,19 +102,26 @@ function render() {
   if (printPanel.isOpen) printPanel.refresh();
 }
 
-// two tabs on the same stored project would silently overwrite each other: tell the other one
+// Two tabs on one stored project: the last write wins, nothing is merged. A tab that finds the project open
+// elsewhere shows a banner and does not autosave until "Use this tab" is pressed; that tab then asks the others to step aside.
 const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;
+let activeTab = true;
+const setActiveTab = (on) => { activeTab = on; $('tab-banner').hidden = on; };
 if (tabs) {
-  tabs.onmessage = () => {
-    $('saved').textContent = 'Also edited in another tab — saving here overwrites its changes';
-    bar.message('This project is also being edited in another tab of this browser. Whichever saves last wins; keep one tab, or save to a file.', true);
+  let starting = true;
+  setTimeout(() => { starting = false; }, 600);
+  tabs.onmessage = (e) => {
+    if (e.data === 'hello' && activeTab) tabs.postMessage('here');
+    else if (e.data === 'here' && starting) setActiveTab(false);
+    else if (e.data === 'claim') setActiveTab(false);
   };
+  $('use-tab').addEventListener('click', () => { setActiveTab(true); tabs.postMessage('claim'); autosave?.schedule(tree); });
+  tabs.postMessage('hello');
 }
 
 function changed() {
   render();
-  autosave?.schedule(tree);
-  tabs?.postMessage('edit');
+  if (activeTab) autosave?.schedule(tree);
 }
 
 function setTree(next, { fit = true, clean = true } = {}) {
@@ -146,6 +150,11 @@ const overlays = createOverlays($('canvas'), chart, {
   onAddElement: (id) => addAndEdit(addChildElement, id),
   onAddActivity: (id) => addAndEdit(addChildActivity, id),
   onApply: (id, fields) => attempt(() => editNode(history, id, fields)),
+  onDiscardNew: (id) => { // a node added and then cancelled leaves nothing behind, not even an undo step
+    const parent = parentOf(tree, id);
+    if (history.undoStack.at(-1)?.id !== id || !history.discardLast()) return;
+    if (parent) chart.select(parent);
+  },
   onDelete: (id) => attempt(() => chart.select(deleteNode(history, id))),
   onPrintBranch: () => printPanel.open({ scope: 'branch' }),
   isBarSuppressed: () => printPanel.isOpen, // the print dialog is the only thing to act on
@@ -162,8 +171,18 @@ function addAndEdit(add, parentId) {
   if (!id) return;
   if (add === addChildActivity && !showActivities) { showActivities = true; $('show-activities').checked = true; render(); } // never an invisible new node
   chart.select(id);
-  overlays.openForm(id); // the placeholder name is selected, so typing replaces it
+  overlays.openForm(id, { fresh: true }); // the default name is selected, so typing replaces it
 }
+
+// Ctrl/Cmd + and - zoom the chart while it has focus; browser zoom stays in the browser menu
+chart.svg.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.key === '+' || e.key === '=') chart.zoomBy(1.25);
+  else if (e.key === '-' || e.key === '_') chart.zoomBy(0.8);
+  else if (e.key === '0') chart.zoomTo(1);
+  else return;
+  e.preventDefault();
+});
 
 chart.svg.addEventListener('keydown', (e) => {
   const id = chart.selected;
@@ -322,8 +341,13 @@ document.addEventListener('keydown', (e) => {
   if (key === 's') { e.preventDefault(); save(); }
   else if (key === 'p') { e.preventDefault(); printPanel.open({ scope: 'whole' }); } // the app's own print dialog, never the browser's
 });
+// the debounce must not lose an edit made just before the tab closes or reloads
+const flushNow = () => { if (activeTab) { autosave?.parkSync(); autosave?.flush(); } };
+window.addEventListener('pagehide', flushNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
+// leaving needs no confirmation (autosave keeps the data), except while a name or effort edit is still open
 window.addEventListener('beforeunload', (e) => {
-  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  if (overlays.editing) { e.preventDefault(); e.returnValue = ''; }
 });
 
 const canvas = $('canvas');

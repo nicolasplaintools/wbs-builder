@@ -63,7 +63,7 @@ test('hours per day setting converts display, effort is stored as entered', () =
   assert.equal(tree.nodes[a1].effort.value, 3);
   assert.equal(hours(tree, a), 3 * 6 + 12);
   assert.equal(toUnit(hours(tree, a), 'pd', 6), 5);
-  assert.equal(toUnit(30, 'pd', 8), 3.8);
+  assert.equal(toUnit(30, 'pd', 8), 3.75);
   assert.throws(() => h.execute(setSettings({ hoursPerDay: 0 })), ModelError);
 });
 

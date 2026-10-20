@@ -172,6 +172,15 @@ export class History {
     return true;
   }
 
+  // takes the last step back and forgets it: no redo entry (a cancelled "add")
+  discardLast() {
+    const cmd = this.undoStack.pop();
+    if (!cmd) return false;
+    cmd.undo(this.tree);
+    this.#notify();
+    return true;
+  }
+
   redo() {
     const cmd = this.redoStack.pop();
     if (!cmd) return false;

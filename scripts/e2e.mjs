@@ -414,6 +414,18 @@ await t('MKY-03 Ctrl+P opens the app print dialog, Backspace outside a field kee
   eq(a.page.url(), url, 'navigated away');
 });
 
+await t('AUT-02 an edit made just before a reload is not lost', async (go) => {
+  const a = await go();
+  await a.click('Back end');
+  await a.page.keyboard.press('F2');
+  await a.page.keyboard.press('Control+a');
+  await a.page.keyboard.type('Just before reload');
+  await a.page.keyboard.press('Enter');
+  await a.page.reload();
+  await a.page.waitForSelector('.node');
+  ok((await a.names()).includes('Just before reload'), 'edit lost');
+});
+
 await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
   const a = await go({ init: () => { Object.defineProperty(window, 'indexedDB', { value: undefined, configurable: true }); } });
   await a.click('Back end');
@@ -424,34 +436,82 @@ await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
   ok(/not saved in this browser/i.test(await a.page.textContent('#saved')), `status: "${await a.page.textContent('#saved')}"`);
 });
 
-await t('AUT-09/10 leave warning only after a change since the last save', async (go) => {
+await t('AUT-09/10 leaving needs no confirmation, except while an edit is open in the popover', async (go) => {
   const a = await go({ init: () => { delete window.showSaveFilePicker; } });
-  let dialogs = 0;
-  a.page.on('dialog', (d) => { dialogs++; d.accept(); });
-  await a.page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
-  eq(await a.page.textContent('#dirty'), '', 'dirty before any change');
+  const prompted = () => a.page.evaluate(() => {
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  eq(await prompted(), false, 'prompt on a clean project');
   await a.click('Back end');
   await a.page.keyboard.press('F2');
+  eq(await prompted(), true, 'no prompt with an edit open');
   await a.page.keyboard.type('x');
   await a.page.keyboard.press('Enter');
-  ok(/Unsaved/.test(await a.page.textContent('#dirty')), 'not dirty after change');
+  eq(await prompted(), false, 'prompt after the edit was applied (autosave keeps it)');
+  ok(/Unsaved/.test(await a.page.textContent('#dirty')), 'file-unsaved indicator missing');
   const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.click('#save')]);
   ok(dl, 'no download');
   eq(await a.page.textContent('#dirty'), '', 'still dirty after save');
 });
 
-await t('AUT-08 two tabs editing the same project warn each other', async (go) => {
+await t('AUT-08 a second tab shows "Open in another tab"; Use this tab hands over', async (go) => {
   const a = await go();
+  await a.page.waitForTimeout(800);
   const b = await a.context.newPage();
   await b.goto(url);
   await b.waitForSelector('.node');
+  await b.waitForTimeout(900);
+  ok(await b.locator('#tab-banner').isVisible(), 'no banner in the new tab');
+  eq((await b.textContent('#tab-banner')).replace(/\s+/g, ' ').trim(), 'Open in another tab Use this tab');
+  ok(!(await a.page.locator('#tab-banner').isVisible()), 'banner in the first tab');
+  await b.click('#use-tab');
+  await a.page.waitForTimeout(300);
+  ok(!(await b.locator('#tab-banner').isVisible()), 'banner stays after Use this tab');
+  ok(await a.page.locator('#tab-banner').isVisible(), 'first tab not told to step aside');
+});
+
+await t('ADD-02 Escape on a just-added node removes it without an undo entry; Enter keeps the default name', async (go) => {
+  const a = await go();
+  const before = await a.count();
   await a.click('Back end');
-  await a.page.keyboard.press('F2');
-  await a.page.keyboard.type('From tab A');
+  await a.page.getByRole('button', { name: '+ Activity' }).click();
+  eq(await a.page.inputValue('.popover input[name=name]'), 'New activity');
+  await a.page.keyboard.press('Escape');
+  eq(await a.count(), before, 'node left behind');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+z');
+  ok(!(await a.page.isDisabled('#redo')) === false, 'a redo entry exists');
+  await a.click('Back end');
+  await a.page.getByRole('button', { name: '+ Activity' }).click();
+  await a.page.keyboard.press('Control+a');
+  await a.page.keyboard.press('Backspace');
   await a.page.keyboard.press('Enter');
-  await b.waitForTimeout(500);
-  const msg = await b.evaluate(() => document.getElementById('message')?.textContent ?? '');
-  ok(/another tab|other tab/i.test(msg), `no warning in the second tab: "${msg}"`);
+  eq(await a.count(), before + 1, 'Enter did not keep the node');
+  ok((await a.names()).includes('New activity'), 'default name lost');
+});
+
+await t('NAV-05 Ctrl + / - / 0 zoom the chart while it has focus', async (go) => {
+  const a = await go();
+  await a.page.click('#zoom-reset');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+=');
+  ok((await a.page.textContent('#zoom-reset')) !== '100%', 'Ctrl+= did nothing');
+  await a.page.keyboard.press('Control+0');
+  eq(await a.page.textContent('#zoom-reset'), '100%');
+  await a.page.keyboard.press('Control+-');
+  ok((await a.page.textContent('#zoom-reset')) !== '100%', 'Ctrl+- did nothing');
+});
+
+await t('THM-01 a remembered theme is set before the app script runs', async (go) => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => localStorage.setItem('theme', 'dark'));
+  await context.route('**/app.js', (r) => r.abort()); // nothing but the head script can have set it
+  const page = await context.newPage();
+  await page.goto(url);
+  eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  await context.close();
 });
 
 // ---------------------------------------------------------------- text

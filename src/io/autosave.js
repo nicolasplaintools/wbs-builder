@@ -2,6 +2,7 @@
 import { parseFile, serialize } from './file.js';
 
 const KEY = 'current';
+const PENDING = 'wbs-builder-pending';
 
 export function idbStore(dbName = 'wbs-builder', storeName = 'projects') {
   const open = () =>
@@ -30,7 +31,7 @@ export function memoryStore() {
   return { get: async (k) => m.get(k), put: async (k, v) => void m.set(k, v) };
 }
 
-export function createAutosave(store, { delay = 1000, onSaved = () => {}, onError = () => {} } = {}) {
+export function createAutosave(store, { delay = 1000, onSaved = () => {}, onError = () => {}, backup = globalThis.localStorage } = {}) {
   let timer = null;
   let pending = null;
 
@@ -50,6 +51,11 @@ export function createAutosave(store, { delay = 1000, onSaved = () => {}, onErro
   }
 
   return {
+    // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on the next start
+    parkSync() {
+      if (!pending) return;
+      try { backup?.setItem(PENDING, JSON.stringify({ savedAt: new Date().toISOString(), project: serialize(pending) })); } catch { /* storage full or blocked */ }
+    },
     schedule(tree) {
       pending = tree;
       clearTimeout(timer);
@@ -57,7 +63,12 @@ export function createAutosave(store, { delay = 1000, onSaved = () => {}, onErro
     },
     flush,
     async restore() {
-      const rec = await store.get(KEY);
+      let rec = await store.get(KEY).catch(() => null);
+      try {
+        const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null');
+        backup?.removeItem(PENDING);
+        if (parked && (!rec || parked.savedAt > rec.savedAt)) rec = parked;
+      } catch { /* an unreadable parked copy is dropped */ }
       if (!rec) return null;
       try {
         return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };

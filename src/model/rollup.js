@@ -32,8 +32,8 @@ export function rollup(tree) {
   return out;
 }
 
-// hours -> number in the unit, rounded to one decimal
+// hours -> number in the unit, rounded half up to two decimals from the exact value (+ 0 turns -0 into 0)
 export function toUnit(hours, unit, hoursPerDay) {
   const v = unit === 'pd' ? hours / hoursPerDay : hours;
-  return Math.round(v * 10) / 10;
+  return Math.round((v + Number.EPSILON * Math.sign(v)) * 100) / 100 + 0;
 }

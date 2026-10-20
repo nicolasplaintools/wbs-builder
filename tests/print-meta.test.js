@@ -27,7 +27,9 @@ test('names outside the embedded Latin fonts are found before printing', () => {
   tree.nodes[a].name = 'Café “déjà vu” — 5 €';
   assert.deepEqual(unsupportedNames(tree), []);
   tree.nodes[b1].name = '漢字の設計';
-  tree.nodes[a].name = 'Привет';
-  assert.deepEqual(unsupportedNames(tree).sort(), ['Привет', '漢字の設計'].sort());
+  tree.nodes[a].name = 'Привет Ελλάδα'; // Cyrillic and Greek are in the fonts' glyph tables
+  assert.deepEqual(unsupportedNames(tree), ['漢字の設計']);
+  tree.nodes[a].name = 'مرحبا 😀';
+  assert.deepEqual(unsupportedNames(tree).sort(), ['مرحبا 😀', '漢字の設計'].sort());
   assert.deepEqual(unsupportedNames(tree, b1), ['漢字の設計']);
 });

@@ -142,7 +142,7 @@ test('EFF-13 eight activities of 1 ph', () => {
   const { tree, h, first } = fresh();
   for (let i = 0; i < 8; i++) h.execute(addActivity(first, `A${i}`, ph(1)));
   assert.equal(total(tree, first), 1);
-  assert.equal(toUnit(1, 'pd', 8), 0.1);
+  assert.equal(toUnit(1, 'pd', 8), 0.13); // 0.125 rounds half up
 });
 
 test('EFF-14/15 display unit and hours per day are one undoable step each', () => {
@@ -165,15 +165,18 @@ test('EFF-16 invalid hours per day are refused', () => {
   h.execute(setSettings({ hoursPerDay: 0.5 }));
 });
 
-test('EFF-18 rounding half up on the exact value', () => {
-  assert.equal(toUnit(0.05 * 8, 'pd', 8), 0.1);
-  assert.equal(toUnit(0.15 * 8, 'pd', 8), 0.2);
-  assert.equal(toUnit(1.25 * 8, 'pd', 8), 1.3);
-  assert.equal(toUnit(2.35 * 8, 'pd', 8), 2.4);
+test('EFF-18 rounding half up on the exact value, two decimals', () => {
+  assert.equal(toUnit(0.005 * 8, 'pd', 8), 0.01);
+  assert.equal(toUnit(0.015 * 8, 'pd', 8), 0.02);
+  assert.equal(toUnit(1.005 * 8, 'pd', 8), 1.01);
+  assert.equal(toUnit(2.345 * 8, 'pd', 8), 2.35);
+  assert.equal(toUnit(0.05 * 8, 'pd', 8), 0.05);
 });
 
 test('INV-07 no -0 and no noise in shown numbers', () => {
-  assert.equal(fmtTotal(0, 'pd', 8), '0.0 person-days');
+  assert.equal(fmtTotal(0, 'pd', 8), '0 person-days');
+  assert.equal(fmtTotal(1.5 * 8, 'pd', 8), '1.5 person-days');
+  assert.equal(fmtTotal(0.01 * 8, 'pd', 8), '0.01 person-days');
   assert.ok(!/-0/.test(fmtTotal(-0, 'pd', 8)));
   assert.ok(!/-0/.test(fmtEffort({ value: -0, unit: 'pd' })));
 });
@@ -501,6 +504,7 @@ test('EFF-04..09 effort field parsing', () => {
   assert.deepEqual(v('2,5'), { value: 2.5 });
   assert.deepEqual(v('0.01'), { value: 0.01 });
   assert.match(v('-1').error, /0 or more/);
+  assert.match(v('1.234').error, /two decimals/);
   assert.ok(Object.is(v('-0').value ?? 0, 0) || v('-0').error);
   for (const bad of ['1e3', '0x10', '3pd', 'three', '1e15', '3\n4', 'NaN', 'Infinity']) assert.ok(v(bad).error, bad);
   assert.ok(v('999999999').error);
@@ -512,4 +516,22 @@ test('TXT-04/08/09 names: one line, invisible characters dropped, cut at 200', (
   assert.equal(cleanName('two\nlines\tand tab'), 'two lines and tab');
   assert.equal(cleanName('​‌ ⁠'), '');
   assert.equal(cleanName('x'.repeat(1000)).length, 200);
+});
+
+import { createAutosave, memoryStore } from '../src/io/autosave.js';
+
+test('AUT-02 a state parked at pagehide wins over an older stored one, and is used once', async () => {
+  const mem = new Map();
+  const backup = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  const store = memoryStore();
+  const first = createAutosave(store, { delay: 10, backup });
+  const t = sampleTree();
+  first.schedule(t);
+  await first.flush();
+  node(t, t.rootId).name = 'Renamed just before leaving';
+  first.schedule(t);
+  first.parkSync(); // the IndexedDB write did not finish
+  const back = await createAutosave(store, { backup }).restore();
+  assert.equal(node(back.tree, back.tree.rootId).name, 'Renamed just before leaving');
+  assert.equal(mem.size, 0);
 });

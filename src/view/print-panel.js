@@ -162,7 +162,7 @@ export function createPrintPanel(container, { chart, getContext }) {
     }
     const bad = unsupportedNames(ctx.tree, root);
     if (bad.length) {
-      warnings.append(h('p', { class: 'warn' }, `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''}) use characters outside Latin scripts; the PDF cannot show them in v1.`));
+      warnings.append(h('p', { class: 'warn' }, `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''}) use characters the PDF fonts do not have; they would print as blanks.`));
     }
 
     // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints

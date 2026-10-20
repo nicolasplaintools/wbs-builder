@@ -1,6 +1,7 @@
 // Small print helpers that the page needs before the (lazy) PDF module is loaded.
 import { codes } from '../model/numbering.js';
 import { node, parentOf } from '../model/tree.js';
+import { GLYPHS } from './glyphs.js';
 
 export const isoDate = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -21,15 +22,30 @@ export function printHeading(tree, rootId) {
   return `${label(rootId)}, in ${path.join(' › ')}`;
 }
 
-// v1 embeds Latin fonts only: names outside Latin scripts would print with missing glyphs
-const SUPPORTED = /[^\u0000-ɏ -⁯₠-⃏]/u;
+// A name is flagged when a character is missing from the font that will draw it, read from that font's own glyph table
+// (never guessed from the Unicode script): node text uses Plex Sans Condensed, the sheet header Plex Sans SemiBold.
+const covers = (ranges, cp) => {
+  let lo = 0;
+  let hi = ranges.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cp < ranges[mid][0]) hi = mid - 1;
+    else if (cp > ranges[mid][1]) lo = mid + 1;
+    else return true;
+  }
+  return false;
+};
+const missing = (text, ranges) => [...text].some((ch) => ch.codePointAt(0) >= 32 && !covers(ranges, ch.codePointAt(0)));
+
 export function unsupportedNames(tree, rootId = tree.rootId) {
   const out = [];
+  const flag = (n) => { if (!out.includes(n.name)) out.push(n.name); };
   const walk = (id) => {
     const n = node(tree, id);
-    if (SUPPORTED.test(n.name)) out.push(n.name);
+    if (missing(n.name, GLYPHS.node)) flag(n);
     if (n.type === 'element') n.children.forEach(walk);
   };
   walk(rootId);
+  for (let p = rootId; p; p = parentOf(tree, p)) if (missing(node(tree, p).name, GLYPHS.title)) flag(node(tree, p)); // the header spells these
   return out;
 }

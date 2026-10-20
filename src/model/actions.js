@@ -5,7 +5,7 @@ import {
 import { rollup } from './rollup.js';
 import { ModelError, cleanName, kind, node, parentOf, setCollapsed, subtreeIds } from './tree.js';
 
-export const NEW_ELEMENT_NAME = 'New package';
+export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';
 
 // adding below a collapsed node opens it so the new node is visible
