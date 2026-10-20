@@ -1,5 +1,5 @@
 // Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
-import { ModelError, UNITS, subtreeIds, validEffort } from '../model/tree.js';
+import { ModelError, UNITS, cleanName, subtreeIds, validEffort, validHoursPerDay } from '../model/tree.js';
 
 export const FORMAT = 'wbs';
 export const VERSION = 1;
@@ -17,6 +17,8 @@ export function serialize(tree) {
 
 export const toJson = (tree) => JSON.stringify(serialize(tree), null, 2);
 
+const RESERVED = new Set(['__proto__', 'constructor', 'prototype']);
+
 const fail = (msg) => {
   throw new FileError(msg);
 };
@@ -26,26 +28,29 @@ export function parseFile(input) {
   let data = input;
   if (typeof input === 'string') {
     try {
-      data = JSON.parse(input);
+      data = JSON.parse(input.replace(/^\uFEFF/, ''));
     } catch {
-      fail('This file is not valid JSON.');
+      fail('This is not a WBS file: it is not valid JSON.');
     }
   }
   if (!data || data.format !== FORMAT) fail('This is not a WBS file.');
   if (data.version !== VERSION) {
-    fail(`Unsupported file version ${data.version}; this app reads version ${VERSION}.`);
+    if (Number.isInteger(data.version) && data.version > VERSION) fail(`This file was made with a newer version (${data.version}); this app reads version ${VERSION}.`);
+    fail(`Invalid file version ${JSON.stringify(data.version) ?? 'missing'}; this app reads version ${VERSION}.`);
   }
   const { project, nodes } = data;
   if (!project || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
   const { hoursPerDay, displayUnit, rootId } = project;
-  if (!(hoursPerDay > 0) || !Number.isFinite(hoursPerDay)) fail('Invalid hours per day.');
+  if (!validHoursPerDay(hoursPerDay)) fail('Invalid hours per day.');
   if (!UNITS.includes(displayUnit)) fail('Invalid display unit.');
 
   const tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId, seq: nodes.length, parents: new Map() };
-  for (const n of nodes) {
+  for (let n of nodes) {
     if (!n || typeof n.id !== 'string' || !n.id) fail('A node has no id.');
+    if (RESERVED.has(n.id)) fail(`The node id ${n.id} is not allowed.`);
     if (tree.nodes[n.id]) fail(`Duplicate node id ${n.id}.`);
-    if (typeof n.name !== 'string' || !n.name.trim()) fail(`Node ${n.id} has no name.`);
+    if (typeof n.name !== 'string' || !cleanName(n.name)) fail(`Node ${n.id} has no name.`);
+    n = { ...n, name: cleanName(n.name) }; // names are cut at NAME_MAX characters, like typed ones
     if (n.type === 'element') {
       if (!Array.isArray(n.children)) fail(`Package ${n.id} has no children list.`);
       tree.nodes[n.id] = { id: n.id, type: 'element', name: n.name, children: [...n.children], collapsed: !!n.collapsed };

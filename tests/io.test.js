@@ -24,9 +24,9 @@ test('save then open returns an identical tree', () => {
 
 test('files: unknown versions and broken content are refused with a clear message', () => {
   const good = serialize(sample().tree);
-  assert.throws(() => parseFile('{nope'), /not valid JSON/);
+  assert.throws(() => parseFile('{nope'), /not a WBS file.*not valid JSON/);
   assert.throws(() => parseFile({ ...good, format: 'x' }), /not a WBS file/);
-  assert.throws(() => parseFile({ ...good, version: 2 }), /Unsupported file version 2/);
+  assert.throws(() => parseFile({ ...good, version: 2 }), /newer version \(2\)/);
   const mixed = structuredClone(good);
   const wp = mixed.nodes.find((n) => n.type === 'element' && n.children.some((c) => c.startsWith('n_') && mixed.nodes.find((x) => x.id === c).type === 'activity'));
   wp.children.push(mixed.nodes.find((n) => n.name === 'B1').id);

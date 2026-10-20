@@ -106,6 +106,8 @@ body {
 .popover .row input[name="name"] { flex: 1; min-width: 0; }
 .popover .row input[name="value"] { width: 72px; flex: none; }
 .popover .row select { flex: 1; min-width: 0; }
+.popover .form-error { margin: 0; color: var(--danger); font-size: 13px; }
+.popover .form-error[hidden] { display: none; }
 .popover .actions { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* drag and drop */
@@ -177,6 +179,9 @@ body {
   .print-panel { left: 8px !important; right: 8px !important; top: 8px !important; width: auto; }
   .ctx { flex-wrap: wrap; max-width: calc(100% - 16px); white-space: normal; }
   .popover { width: min(300px, calc(100% - 16px)); }
+}
+@media (max-width: 720px) {
+  .toolbar button, .toolbar .menu-toggle { min-height: 44px; min-width: 44px; }
 }
 @media (pointer: coarse) {
   .toolbar button, .ctx button, .popover button, .bar-form button, .print-panel button { min-height: 40px; min-width: 40px; }

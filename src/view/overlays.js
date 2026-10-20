@@ -1,7 +1,8 @@
 // Floating UI next to the selected node: the context toolbar (with inline delete confirmation)
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
 import { subtreeSummary } from '../model/actions.js';
-import { canAddActivity, canAddElement, kind, node } from '../model/tree.js';
+import { parseEffortInput } from '../model/effort.js';
+import { NAME_MAX, canAddActivity, canAddElement, kind, node } from '../model/tree.js';
 import { fmtTotal } from './format.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -74,7 +75,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
   }
 
   function effortRow(label, effort, defaultUnit) {
-    const value = h('input', { type: 'number', name: 'value', min: '0', step: '0.5', placeholder: '—', 'aria-label': `${label} value` });
+    const value = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—', 'aria-label': `${label} value` });
     if (effort) value.value = String(effort.value);
     const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` }, h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
     unit.value = effort?.unit ?? defaultUnit;
@@ -85,7 +86,7 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
     const t = getTree();
     const n = node(t, id);
     const k = kind(t, id);
-    const name = h('input', { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element, 'aria-label': 'Name' });
+    const name = h('input', { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element, 'aria-label': 'Name', maxlength: String(NAME_MAX) });
     name.value = n.name;
     const rows = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
     let effort = null;
@@ -93,14 +94,24 @@ export function createOverlays(container, chart, { getTree, onAddElement, onAddA
       effort = effortRow('Effort', n.effort, t.settings.displayUnit);
       rows.push(effort.row);
     }
-    const read = (r) => (r.value.value === '' ? null : { value: Number(r.value.value), unit: r.unit.value });
+    const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const apply = h('button', { type: 'submit' }, 'Apply');
     const cancel = button('Cancel', close);
-    pop.replaceChildren(...rows, h('div', { class: 'actions' }, apply, cancel));
+    pop.replaceChildren(...rows, problem, h('div', { class: 'actions' }, apply, cancel));
     pop.onsubmit = (e) => {
       e.preventDefault();
       const fields = { name: name.value };
-      if (effort) fields.effort = read(effort);
+      if (effort) {
+        const parsed = parseEffortInput(effort.value.value);
+        if (parsed.error) { // refused inline: the form stays open and the stored value is untouched
+          problem.textContent = parsed.error;
+          problem.hidden = false;
+          effort.value.setAttribute('aria-invalid', 'true');
+          effort.value.focus();
+          return;
+        }
+        fields.effort = parsed.value === null ? null : { value: parsed.value, unit: effort.unit.value };
+      }
       close();
       onApply(id, fields);
     };

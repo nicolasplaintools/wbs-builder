@@ -1,6 +1,6 @@
 // Indented text outline: one node per line, indentation = depth (tab or 2 spaces per level),
 // a leading "- " marks an activity; only activities take effort, "| 3 person-days" or "| 12 person-hours".
-import { attach, childMode, makeActivity, makeElement, node } from '../model/tree.js';
+import { attach, childMode, cleanName, makeActivity, makeElement, node } from '../model/tree.js';
 
 const EFFORT = /^(\d+(?:\.\d+)?)\s*(person-hours?|person-days?|ph|pd)$/i;
 const UNIT_OF = { ph: 'ph', pd: 'pd', 'person-hour': 'ph', 'person-hours': 'ph', 'person-day': 'pd', 'person-days': 'pd' };
@@ -13,7 +13,7 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
   const tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: null, seq: 0, parents: new Map() };
   const stack = []; // stack[depth] = { id, line }
 
-  text.split(/\r?\n/).forEach((raw, i) => {
+  text.split(/\r\n|\r|\n/).forEach((raw, i) => {
     const line = i + 1;
     if (!raw.trim()) return;
     const indent = /^[ \t]*/.exec(raw)[0];
@@ -24,8 +24,8 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
     else depth = indent.length / 2;
 
     let body = raw.slice(indent.length).trimEnd();
-    const isActivity = body.startsWith('- ');
-    if (isActivity) body = body.slice(2);
+    const isActivity = body === '-' || body.startsWith('- ');
+    if (isActivity) body = body.slice(1);
 
     let effort = null;
     const bar = body.lastIndexOf('|');
@@ -35,7 +35,7 @@ export function parseOutline(text, { hoursPerDay = 8, displayUnit = 'pd' } = {})
       effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
       body = body.slice(0, bar);
     }
-    const name = body.trim();
+    const name = cleanName(body);
     if (!name) return err(line, 'The name is empty.');
 
     if (tree.rootId === null) {

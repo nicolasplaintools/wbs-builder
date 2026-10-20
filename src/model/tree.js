@@ -3,6 +3,11 @@
 export class ModelError extends Error {}
 
 export const UNITS = ['ph', 'pd'];
+export const NAME_MAX = 200;
+
+// one line, no tabs or zero-width characters, trimmed, at most NAME_MAX characters ('' when nothing visible is left)
+export const cleanName = (s) =>
+  String(s ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[\t\r\n\v\f]+/g, ' ').trim().slice(0, NAME_MAX).trimEnd();
 
 export function createTree(projectName, { hoursPerDay = 8, displayUnit = 'pd' } = {}) {
   const tree = {
@@ -105,6 +110,8 @@ export function canMove(tree, id, newParentId) {
   }
   return { ok: true };
 }
+
+export const validHoursPerDay = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 24;
 
 export function validEffort(effort) {
   return (

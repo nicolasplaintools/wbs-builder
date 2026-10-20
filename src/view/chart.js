@@ -209,6 +209,7 @@ export function createChart(container, { measureText, onSelect, onToggleCollapse
       return true;
     },
     get viewport() { return vp; },
+    setViewport(next) { touched = true; applyViewport(next); },
     get bounds() { return result ?? { width: 0, height: 0 }; },
     get layout() { return result; },
     fit() { if (result) { touched = false; applyViewport(fit(result, size())); } },

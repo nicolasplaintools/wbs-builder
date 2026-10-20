@@ -1,7 +1,7 @@
 // Every edit is a command with do/undo, so undo, redo and autosave share one path.
 import {
   ModelError, UNITS, attach, canAddActivity, canAddElement, canMove, detach, kind, makeActivity,
-  makeElement, node, removeSubtree, restoreSubtree, validEffort,
+  makeElement, node, removeSubtree, restoreSubtree, validEffort, validHoursPerDay,
 } from './tree.js';
 
 const cleanName = (name) => {
@@ -110,7 +110,7 @@ export function setSettings(patch) {
     label: 'Change settings',
     do(t) {
       const next = { ...t.settings, ...patch };
-      if (!(next.hoursPerDay > 0) || !Number.isFinite(next.hoursPerDay)) throw new ModelError('Hours per day must be positive.');
+      if (!validHoursPerDay(next.hoursPerDay)) throw new ModelError('Hours per day must be a number above 0 and up to 24.');
       if (!UNITS.includes(next.displayUnit)) throw new ModelError('Unknown unit.');
       before = t.settings;
       t.settings = next;

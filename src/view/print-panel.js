@@ -22,6 +22,9 @@ export function createPrintPanel(container, { chart, getContext }) {
   const o = { scope: 'whole', content: 'full', paper: 'A4', orientation: 'landscape', scaleMode: 'fit', sheetsWide: 1, percent: 100, overlap: 5 };
   let open = false;
   let busy = false;
+  let savedView = null; // zoom and pan from before a branch was shown alone
+  const restoreView = () => { if (savedView) chart.setViewport(savedView); savedView = null; };
+  let opener = null; // what had focus before the dialog opened
 
   const scopeWhole = h('input', { type: 'radio', name: 'scope', value: 'whole' });
   const scopeBranch = h('input', { type: 'radio', name: 'scope', value: 'branch' });
@@ -137,7 +140,11 @@ export function createPrintPanel(container, { chart, getContext }) {
     writeControls();
 
     const root = rootId();
-    if (chart.setViewRoot(o.scope === 'branch' ? root : null)) chart.fit();
+    // a branch is shown fitted; the view you had before comes back with the whole chart
+    if (o.scope === 'branch' && !savedView) savedView = chart.viewport;
+    if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
+      if (o.scope === 'branch') chart.fit(); else restoreView();
+    }
     const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, measureText: ctx.measureText });
     const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(), overlapMm: o.overlap });
     summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
@@ -166,7 +173,17 @@ export function createPrintPanel(container, { chart, getContext }) {
   chart.subscribe(() => { if (open) update(); });
   panel.addEventListener('input', () => { readControls(); update(); });
   panel.addEventListener('change', () => { readControls(); update(); });
-  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') api.close(); });
+  // Tab cycles inside the dialog; Escape closes it and focus goes back to where it was opened from
+  panel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); api.close(); return; }
+    if (e.key !== 'Tab') return;
+    const items = [...panel.querySelectorAll('input, select, button')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   close.addEventListener('click', () => api.close());
 
   panel.addEventListener('submit', async (e) => {
@@ -206,6 +223,7 @@ export function createPrintPanel(container, { chart, getContext }) {
     open({ scope = 'whole' } = {}) {
       const ctx = getContext();
       const wasOpen = open;
+      if (!wasOpen) opener = document.activeElement;
       open = true;
       panel.hidden = false;
       o.scope = scope === 'branch' && selectedElement() ? 'branch' : 'whole';
@@ -224,9 +242,10 @@ export function createPrintPanel(container, { chart, getContext }) {
       open = false;
       panel.hidden = true;
       chart.setPreview(null);
-      if (chart.setViewRoot(null)) chart.fit();
+      if (chart.setViewRoot(null)) restoreView();
       chart.refresh(); // the action bar returns
-      chart.focus();
+      (opener?.isConnected && opener.offsetParent !== null && opener !== document.body && !opener.closest('.ctx') ? opener : chart).focus();
+      opener = null;
     },
     // the chart or the selection changed while the panel is open
     refresh() { update(); },

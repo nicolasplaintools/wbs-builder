@@ -6,7 +6,7 @@ import { demoTree } from './io/demo.js';
 import { NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder } from './model/actions.js';
 import { History, move, setSettings } from './model/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
-import { ModelError, canAddActivity, canAddElement, createTree, node, setCollapsed } from './model/tree.js';
+import { ModelError, canAddActivity, canAddElement, createTree, node, parentOf, setCollapsed } from './model/tree.js';
 import { createBar } from './view/bar.js';
 import { createChart, createMeasurer } from './view/chart.js';
 import { navigate } from './view/nav.js';
@@ -49,7 +49,7 @@ const autosave = (() => {
   try {
     return createAutosave(idbStore(), {
       onSaved: (d) => { $('saved').textContent = `Saved in this browser ${d.toTimeString().slice(0, 5)}`; },
-      onError: () => { $('saved').textContent = 'Autosave unavailable'; },
+      onError: () => { $('saved').textContent = 'Not saved in this browser — save to a file'; },
     });
   } catch {
     return null;
@@ -65,7 +65,7 @@ const chart = createChart($('canvas'), {
   measureText,
   onViewport: (vp) => { $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp); },
   onToggleCollapse: (id) => { setCollapsed(tree, id, !node(tree, id).collapsed); changed(); },
-  onActivate: (id) => overlays.openForm(id),
+  onActivate: (id) => { if (!printPanel.isOpen) overlays.openForm(id); }, // the print dialog is the only thing to act on
   onDrop: (id, target) => attempt(() => {
     setCollapsed(tree, target.parentId, false); // the moved node must not vanish into a collapsed parent
     history.execute(move(id, target.parentId, target.index));
@@ -93,15 +93,31 @@ function render() {
   const untouched = kids.length === 0 || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME && node(tree, kids[0]).children.length === 0);
   empty.hidden = !untouched;
   chart.setTree(tree, { showActivities });
+  // a selection hidden by a collapse (or by Show activities off) moves to its nearest visible ancestor
+  if (chart.selected && !chart.layout?.nodes.has(chart.selected)) {
+    let p = parentOf(tree, chart.selected);
+    while (p && !chart.layout.nodes.has(p)) p = parentOf(tree, p);
+    chart.select(p ?? null, { scrollIntoView: false });
+  }
   $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
   $('undo').disabled = !history.canUndo;
   $('redo').disabled = !history.canRedo;
   if (printPanel.isOpen) printPanel.refresh();
 }
 
+// two tabs on the same stored project would silently overwrite each other: tell the other one
+const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;
+if (tabs) {
+  tabs.onmessage = () => {
+    $('saved').textContent = 'Also edited in another tab — saving here overwrites its changes';
+    bar.message('This project is also being edited in another tab of this browser. Whichever saves last wins; keep one tab, or save to a file.', true);
+  };
+}
+
 function changed() {
   render();
   autosave?.schedule(tree);
+  tabs?.postMessage('edit');
 }
 
 function setTree(next, { fit = true, clean = true } = {}) {
@@ -144,6 +160,7 @@ $('print').addEventListener('click', () => printPanel.open({ scope: 'whole' }));
 function addAndEdit(add, parentId) {
   const id = attempt(() => add(history, parentId));
   if (!id) return;
+  if (add === addChildActivity && !showActivities) { showActivities = true; $('show-activities').checked = true; render(); } // never an invisible new node
   chart.select(id);
   overlays.openForm(id); // the placeholder name is selected, so typing replaces it
 }
@@ -153,6 +170,7 @@ chart.svg.addEventListener('keydown', (e) => {
   if (!id || overlays.busy) return;
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key;
+  if (printPanel.isOpen && (mod || e.altKey || !/^(Arrow(Up|Down|Left|Right)|Home)$/.test(key))) return; // only moving the selection, to pick a branch
 
   if (mod && !e.altKey && key.toLowerCase() === 'x' && id !== tree.rootId) { // cut: dimmed until pasted
     chart.setCut(id);
@@ -188,8 +206,8 @@ chart.svg.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-function undo() { if (history.undo()) bar.clear(); }
-function redo() { if (history.redo()) bar.clear(); }
+function undo() { if (!printPanel.isOpen && history.undo()) bar.clear(); }
+function redo() { if (!printPanel.isOpen && history.redo()) bar.clear(); }
 $('undo').addEventListener('click', undo);
 $('redo').addEventListener('click', redo);
 document.addEventListener('keydown', (e) => {
@@ -216,6 +234,7 @@ $('settings').addEventListener('click', () => {
 
 // ---- files ----
 function loadText(text, name = '') {
+  if (text.includes('\u0000')) { bar.message('This is not a WBS file or a text outline.', true); return false; }
   const isJson = /\.json$/i.test(name) || text.trimStart().startsWith('{');
   try {
     if (isJson) setTree(parseFile(text));
@@ -298,7 +317,10 @@ async function save() {
 }
 $('save').addEventListener('click', save);
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === 's') { e.preventDefault(); save(); }
+  else if (key === 'p') { e.preventDefault(); printPanel.open({ scope: 'whole' }); } // the app's own print dialog, never the browser's
 });
 window.addEventListener('beforeunload', (e) => {
   if (dirty) { e.preventDefault(); e.returnValue = ''; }
@@ -311,7 +333,9 @@ canvas.addEventListener('drop', (e) => {
   e.preventDefault();
   canvas.classList.remove('dragover');
   const f = e.dataTransfer.files[0];
-  if (f) guard(async () => { if (loadText(await f.text(), f.name)) fileHandle = null; });
+  if (!f) return;
+  if (!/\.(json|txt|md|wbs)$/i.test(f.name) && !/^text\//.test(f.type)) return bar.message(`“${f.name}” is not a WBS file or a text outline.`, true);
+  guard(async () => { if (loadText(await f.text(), f.name)) fileHandle = null; });
 });
 
 // ---- toolbar ----

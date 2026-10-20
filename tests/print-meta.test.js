@@ -9,7 +9,7 @@ test('file name is <project>-wbs-<yyyy-mm-dd>.pdf and safe for any file system',
   assert.equal(pdfFileName('Project Alpha', d), 'Project-Alpha-wbs-2026-10-18.pdf');
   assert.equal(pdfFileName('  R&D / "Q3": plan  ', d), 'R-D-Q3-plan-wbs-2026-10-18.pdf');
   assert.equal(pdfFileName('Häuser Müller', d), 'Häuser-Müller-wbs-2026-10-18.pdf');
-  assert.equal(pdfFileName('///', d), 'project-wbs-2026-10-18.pdf');
+  assert.equal(pdfFileName('///', d), 'wbs-2026-10-18.pdf');
 });
 
 test('heading: project name, or the branch number, name and path', () => {

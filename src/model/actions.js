@@ -3,7 +3,7 @@ import {
   addActivity, addElement, composite, move, remove, rename, setEffort,
 } from './commands.js';
 import { rollup } from './rollup.js';
-import { ModelError, kind, node, parentOf, setCollapsed, subtreeIds } from './tree.js';
+import { ModelError, cleanName, kind, node, parentOf, setCollapsed, subtreeIds } from './tree.js';
 
 export const NEW_ELEMENT_NAME = 'New package';
 export const NEW_ACTIVITY_NAME = 'New activity';
@@ -29,7 +29,7 @@ export function editNode(history, id, { name, effort } = {}) {
   const t = history.tree;
   const n = node(t, id);
   const cmds = [];
-  const trimmed = typeof name === 'string' ? name.trim() : '';
+  const trimmed = typeof name === 'string' ? cleanName(name) : '';
   if (trimmed && trimmed !== n.name) cmds.push(rename(id, trimmed));
   if (effort !== undefined && n.type === 'activity' && !same(effort, n.effort)) cmds.push(setEffort(id, effort));
   if (!cmds.length) return false;
@@ -42,11 +42,14 @@ export function subtreeSummary(tree, id) {
   return { nodes: subtreeIds(tree, id).length, hours: rollup(tree).get(id).hours };
 }
 
-// returns the id to select afterwards (the parent)
+// returns the id to select afterwards: the next sibling, else the previous one, else the parent
 export function deleteNode(history, id) {
   const parent = parentOf(history.tree, id);
+  const siblings = node(history.tree, parent).children;
+  const i = siblings.indexOf(id);
+  const after = siblings[i + 1] ?? siblings[i - 1] ?? parent;
   history.execute(remove(id));
-  return parent;
+  return after;
 }
 
 // move among siblings by delta (-1 earlier, +1 later); false at the ends
