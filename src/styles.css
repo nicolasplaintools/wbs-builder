@@ -17,7 +17,7 @@
     --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
     --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
     --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
-    --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #22462A; --pkg-edge-sel: #5FDB7D;
+    --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #1F4026; --pkg-edge-sel: #5FDB7D;
     --activity-sel: #433810; --activity-edge-sel: #F0C030;
   }
 }
@@ -26,7 +26,7 @@
   --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5;
   --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
   --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
-  --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #22462A; --pkg-edge-sel: #5FDB7D;
+  --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #1F4026; --pkg-edge-sel: #5FDB7D;
   --activity-sel: #433810; --activity-edge-sel: #F0C030;
 }
 
