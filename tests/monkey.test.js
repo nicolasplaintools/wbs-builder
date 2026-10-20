@@ -2,7 +2,7 @@
 // Seeded, so a failure names its seed and replays exactly: `MONKEY_SEED=17 node --test tests/monkey.test.js`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, move, setSettings } from '../src/model/commands.js';
+import { History, move, setRough, setSettings } from '../src/model/commands.js';
 import {
   addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder,
 } from '../src/model/actions.js';
@@ -35,6 +35,7 @@ function checkTree(tree, where) {
   if (parentOf(tree, tree.rootId) !== null) fail('root has a parent');
   const seen = new Set();
   let activityHours = 0;
+  let roughHours = 0;
   const walk = (id) => {
     if (seen.has(id)) fail(`node ${id} reached twice`);
     seen.add(id);
@@ -43,6 +44,13 @@ function checkTree(tree, where) {
       if (n.children) fail('an activity has children');
       activityHours += hoursOf(n.effort, tree.settings.hoursPerDay);
       return;
+    }
+    // a rough estimate lives on a planning package only: childless, not the project
+    const rough = n.roughEffort ?? null;
+    if (rough) {
+      if (n.children.length || id === tree.rootId) fail(`"${n.name}" holds a rough estimate but is not a planning package`);
+      if (!(rough.value >= 0) || !['pd', 'ph'].includes(rough.unit)) fail(`"${n.name}" has an invalid rough estimate`);
+      roughHours += hoursOf(rough, tree.settings.hoursPerDay);
     }
     const types = new Set(n.children.map((c) => node(tree, c).type));
     if (types.size > 1) fail(`"${n.name}" mixes packages and activities`);
@@ -56,8 +64,16 @@ function checkTree(tree, where) {
   if (seen.size !== Object.keys(tree.nodes).length) fail(`${Object.keys(tree.nodes).length - seen.size} node(s) are stored but unreachable`);
   if (seen.size !== subtreeIds(tree, tree.rootId).length) fail('subtreeIds disagrees with a walk');
 
-  const total = rollup(tree).get(tree.rootId).hours;
-  if (Math.abs(total - activityHours) > 1e-9) fail(`roll-up ${total} != sum of activities ${activityHours}`);
+  const roll = rollup(tree);
+  const total = roll.get(tree.rootId).hours;
+  if (Math.abs(total - (activityHours + roughHours)) > 1e-9) fail(`roll-up ${total} != activities ${activityHours} + rough ${roughHours}`);
+  // the rough flag is set exactly on the nodes that have a rough estimate in their subtree, and a rough package is not "incomplete"
+  for (const id of seen) {
+    const n = node(tree, id);
+    const below = subtreeIds(tree, id).some((i) => tree.nodes[i].roughEffort);
+    if (roll.get(id).rough !== below) fail(`rough flag of "${n.name}" is ${roll.get(id).rough}, expected ${below}`);
+    if (n.roughEffort && roll.get(id).incomplete) fail(`"${n.name}" has a rough estimate yet is marked incomplete`);
+  }
   const c = codes(tree);
   if (c.size !== seen.size || new Set(c.values()).size !== seen.size) fail('codes are missing or not unique');
 
@@ -99,7 +115,7 @@ function run(seed, steps) {
     const id = pick(ids());
     const other = pick(ids());
     const action = pick([
-      'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'delete', 'reorder', 'move', 'move',
+      'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'rough', 'rough', 'roughClear', 'delete', 'reorder', 'move', 'move',
       'cut', 'paste', 'collapse', 'expand', 'collapseNode', 'settings', 'undo', 'redo', 'drop', 'nav',
     ]);
     const before = JSON.stringify(serialize(tree));
@@ -111,6 +127,11 @@ function run(seed, steps) {
         case 'addEl': addChildElement(history, id); break;
         case 'addAct': addChildActivity(history, id); break;
         case 'edit': editNode(history, id, { name: name(), effort: effort() }); break;
+        case 'rough': // through the editor (silently ignores a node that takes none) and straight at the command (must refuse)
+          if (rnd() < 0.5) editNode(history, id, { rough: effort() });
+          else history.execute(setRough(id, effort()));
+          break;
+        case 'roughClear': history.execute(setRough(id, null)); break;
         case 'delete': deleteNode(history, id); break;
         case 'reorder': reorder(history, id, pick([-1, 1])); break;
         case 'move': pasteAsChild(history, id, other); break;
