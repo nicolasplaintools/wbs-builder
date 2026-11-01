@@ -1,6 +1,23 @@
 // Browser cases (misc) from the "Test spec: WBS builder" doc. Run with `npm run e2e [-- ID-prefix]`.
 import { t, eq, ok } from './harness.js';
 
+await t('PATH-01 everything, fonts for the PDF included, is requested from under /wbs-builder/', async (go) => {
+  const a = await go();
+  const urls: string[] = [];
+  a.page.on('request', (r) => {
+    if (!r.url().startsWith('data:') && !r.url().startsWith('blob:')) urls.push(r.url());
+  });
+  await a.page.reload();
+  await a.page.waitForSelector('.node');
+  await a.page.click('#print');
+  await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
+    a.page.click('.print-panel button[type=submit]')]);
+  const origin = new URL(a.page.url()).origin;
+  ok(urls.some((u) => u.includes('/fonts/')), 'the PDF did not fetch its fonts');
+  const stray = urls.filter((u) => !u.startsWith(`${origin}/wbs-builder/`));
+  ok(!stray.length, `requests outside /wbs-builder/: ${stray.join(', ')}`);
+});
+
 await t('THM-02 theme choice survives a reload', async (go) => {
   const a = await go();
   const was = await a.page.evaluate(() => document.documentElement.dataset.theme ?? null);

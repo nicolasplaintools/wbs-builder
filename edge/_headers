@@ -3,7 +3,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'
-/fonts/*
+/wbs-builder/fonts/*
   Cache-Control: public, max-age=31536000, immutable
-/chunks/*
+/wbs-builder/chunks/*
   Cache-Control: public, max-age=31536000, immutable

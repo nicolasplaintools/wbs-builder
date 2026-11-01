@@ -42,16 +42,31 @@ npm run build      # static site in dist/ and wbs-builder.zip
 - `scripts/monkey-browser.ts` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete").
 
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Pages) and URL
 
-Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages → connect Bitbucket, or upload `dist/` directly) with:
+The app is served at **`https://nicolasplaintools.com/wbs-builder/`**. The main site (repo `nicolasplaintools`, the "hub")
+owns the domain and forwards every request under `/wbs-builder/` to this project's Pages deployment with the path
+unchanged, so the build puts the whole app under that path:
+
+```
+dist/wbs-builder/   index.html, styles.css, app.js, chunks/, fonts/, theme-init.js
+dist/_headers       security headers and caching (must sit at the root of the Pages output)
+dist/_redirects     "/" -> "/wbs-builder/" for direct visits to the *.pages.dev address
+```
+
+Asset URLs in `index.html`, the code and the font loader are relative, so nothing else depends on the prefix; `npm run e2e`
+checks that every request stays under `/wbs-builder/`. This project needs no custom domain of its own: add the domain to the hub's Pages project.
+
+Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages → connect Bitbucket, or upload `wbs-builder.zip` directly) with:
 
 | Setting | Value |
 | --- | --- |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
-
-`npm run build` also writes `wbs-builder.zip` (the same site, without source maps) for Cloudflare's direct-upload option; files sit at the archive root.
 | Node version | 22 (env `NODE_VERSION=22`) |
 
-`public/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin) and long-lived caching for fonts and hashed chunks. `bitbucket-pipelines.yml` runs the tests and build on every push. After connecting a custom domain, nothing else in the app needs to change.
+`npm run build` also writes `wbs-builder.zip` (the same output, without source maps) for the direct-upload option; files sit at the archive root. Then set this project's `*.pages.dev` address as `WBS_UPSTREAM` when building the hub.
+
+`edge/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin), `nosniff`, and long-lived caching for fonts and hashed chunks. The hub passes these headers through. `bitbucket-pipelines.yml` runs the tests and build on every push.
+
+Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and the theme in `localStorage` `theme`. Projects autosaved on an earlier `*.pages.dev` address stay there (browsers keep storage per origin); use Save to a file to move them.

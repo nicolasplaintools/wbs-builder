@@ -1,4 +1,5 @@
 // Shared by the browser scripts (e2e, monkey): serve dist/ on a free port and launch Chrome.
+// The app lives under /wbs-builder/ (see scripts/build.ts), so that is the URL returned.
 import { createServer, type Server } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
@@ -19,7 +20,7 @@ export function serveDist(): { server: Server; url: string } {
   }).listen(0);
   const address = server.address();
   const port = typeof address === 'object' && address ? address.port : 0;
-  return { server, url: `http://localhost:${port}/` };
+  return { server, url: `http://localhost:${port}/wbs-builder/` };
 }
 
 // Needs a Chrome/Chromium: set CHROME_PATH if it is not /usr/bin/google-chrome.
