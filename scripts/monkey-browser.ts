@@ -114,8 +114,10 @@ async function session(seed: number): Promise<void> {
     },
     async settings() {
       await page.click('#settings');
-      if (rnd() < 0.5) await page.fill('.bar-form input', String(pick([4, 6, 8, 10])));
-      await page.click(pick(['.bar-form button[type=submit]', '.bar-form button[type=button]']));
+      if (!await page.locator('#side').isVisible()) return;
+      if (rnd() < 0.5) await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
+      else await page.selectOption('#set-unit', pick(['pd', 'ph']));
+      await page.click(pick(['.side-close', '#settings']));
     },
     async printPanel() {
       await page.click('#print');

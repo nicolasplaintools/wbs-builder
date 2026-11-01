@@ -76,3 +76,29 @@ await t('MOB-01 phone width: menu, tap targets', async (go) => {
   const b = (await a.page.locator('#menu-toggle').boundingBox())!;
   ok(b.height >= 36, `menu button ${b.height}px`);
 });
+
+await t('SET-01 settings open in a right side panel; changes apply at once, undo, Escape closes', async (go) => {
+  const a = await go();
+  const root = () => a.node('Website Redesign').locator('.total').textContent();
+  ok(!(await a.page.locator('#side').isVisible()), 'panel open at start');
+  await a.page.click('#settings');
+  const side = (await a.page.locator('#side').boundingBox())!;
+  const canvas = (await a.page.locator('#canvas').boundingBox())!;
+  ok(side.x >= canvas.x + canvas.width - 1, 'panel is not to the right of the chart');
+  eq(await a.page.getAttribute('#settings', 'aria-expanded'), 'true');
+  const before = await root();
+  await a.page.selectOption('#set-unit', 'ph');
+  ok((await root()) !== before, 'totals did not change unit');
+  await a.page.fill('#set-hours', '4');
+  await a.page.keyboard.press('Enter');
+  await a.page.fill('#set-hours', '100'); // refused: put back
+  await a.page.keyboard.press('Enter');
+  eq(await a.page.inputValue('#set-hours'), '4', 'a refused value was kept');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+z');
+  eq(await a.page.inputValue('#set-hours'), '8', 'undo did not refresh the panel');
+  await a.page.focus('#set-unit');
+  await a.page.keyboard.press('Escape');
+  ok(!(await a.page.locator('#side').isVisible()), 'Escape did not close');
+  eq(await a.page.getAttribute('#settings', 'aria-expanded'), 'false');
+});

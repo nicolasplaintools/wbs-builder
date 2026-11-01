@@ -6,8 +6,8 @@ import { NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNo
 import { History, move, setSettings } from './model/commands.js';
 import type { Viewport } from './view/viewport.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
-import { ModelError, canAddActivity, canAddElement, element, node, parentOf, setCollapsed, type Tree,
-  type Unit } from './model/tree.js';
+import { ModelError, canAddActivity, canAddElement, element, node, parentOf, setCollapsed,
+  type Tree } from './model/tree.js';
 import { createFileActions } from './file-actions.js';
 import { initShell } from './shell.js';
 import { watchOtherTabs } from './tabs.js';
@@ -18,6 +18,7 @@ import { createMeasurer } from './view/chart-node.js';
 import { navigate } from './view/nav.js';
 import { createOverlays } from './view/overlays.js';
 import { createPrintPanel } from './view/print-panel.js';
+import { createSettingsPanel } from './view/settings-panel.js';
 
 const $ = byId;
 initShell();
@@ -92,6 +93,7 @@ function render() {
   $<HTMLButtonElement>('undo').disabled = !history.canUndo;
   $<HTMLButtonElement>('redo').disabled = !history.canRedo;
   if (printPanel.isOpen) printPanel.refresh();
+  if (settingsPanel.isOpen) settingsPanel.refresh();
 }
 
 const otherTabs = watchOtherTabs({ onUse: () => autosave?.schedule(tree) });
@@ -225,22 +227,9 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-$('settings').addEventListener('click', () => {
-  bar.ask({
-    text: 'Project settings:',
-    fields: [
-      { name: 'hours', label: 'Hours per person-day', type: 'number', value: tree.settings.hoursPerDay, min: '0.5',
-        step: '0.5' },
-      { name: 'unit', label: 'Show totals in', options: [['pd', 'person-days'], ['ph', 'person-hours']],
-        value: tree.settings.displayUnit },
-    ],
-    actions: [
-      { label: 'Apply',
-        run: ({ hours, unit }) => attempt(() => history.execute(setSettings({ hoursPerDay: Number(hours),
-          displayUnit: unit as Unit }))) },
-      { label: 'Cancel' },
-    ],
-  });
+const settingsPanel = createSettingsPanel($('side'), $('settings'), {
+  get: () => tree.settings,
+  apply: (patch) => attempt(() => history.execute(setSettings(patch))),
 });
 
 const files = createFileActions({ bar, getTree: () => tree, setTree, isDirty: () => dirty, setDirty });

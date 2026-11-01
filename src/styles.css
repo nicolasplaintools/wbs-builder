@@ -43,8 +43,9 @@ body {
 }
 .toolbar button { margin-left: auto; font: inherit; color: var(--ink); background: none; border: 1px solid var(--edge-soft); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
 .toolbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.workspace { flex: 1; display: flex; min-height: 0; }
 .canvas {
-  flex: 1; background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 14px 14px;
+  flex: 1; min-width: 0; background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 14px 14px;
 }
 
 /* toolbar */
@@ -218,3 +219,17 @@ body {
   .more .label { display: inline; margin-left: 6px; }
 }
 .toolbar button { white-space: nowrap; }
+
+/* settings side panel */
+.side { width: 280px; flex: none; padding: 12px 16px; background: var(--node); border-left: 1px solid var(--edge-soft); overflow-y: auto; }
+.side[hidden] { display: none; }
+.side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.side-form { display: grid; gap: 6px; }
+.side-form label { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.side input, .side select { font: inherit; color: var(--ink); background: var(--node); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 8px; }
+.side button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--edge-soft); border-radius: 6px; padding: 0 8px; line-height: 1.4; cursor: pointer; }
+.side button:hover { background: var(--accent-tint); }
+.side input:focus-visible, .side select:focus-visible, .side button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 720px) {
+  .side { position: fixed; right: 0; top: 0; bottom: 0; z-index: 10; width: min(300px, 100%); box-shadow: -4px 0 12px rgb(0 0 0 / 0.2); }
+}
