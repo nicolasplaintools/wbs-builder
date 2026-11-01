@@ -1,7 +1,6 @@
 // Opening, creating, saving and dropping project files; replacing the project asks first when it has unsaved changes.
 import { FileError, parseFile, toJson } from './io/file.js';
 import { parseOutline } from './io/outline.js';
-import { SAMPLE_OUTLINE } from './io/sample.js';
 import { createTree, node, type Tree } from './model/tree.js';
 import type { createBar } from './view/bar.js';
 import { byId } from './view/dom.js';
@@ -82,7 +81,6 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
     input.value = '';
     if (f) void f.text().then((text) => { if (loadText(text, f.name)) fileHandle = null; });
   });
-  $('sample').addEventListener('click', () => guard(() => { fileHandle = null; loadText(SAMPLE_OUTLINE); }));
 
   async function save(): Promise<void> {
     const tree = getTree();

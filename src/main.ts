@@ -72,8 +72,7 @@ empty.className = 'empty';
 empty.hidden = true;
 empty.innerHTML = '<strong>Start your breakdown</strong>'
   + '<span>Select a box, then choose <em>+ Package</em> or <em>+ Activity</em> (or press Insert). '
-  + 'Double-click a name to rename it.</span>'
-  + '<span>Or load the <em>Sample</em> from the menu to see a finished example.</span>';
+  + 'Double-click a name to rename it.</span>';
 $('canvas').append(empty);
 
 function render() {
