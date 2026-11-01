@@ -110,6 +110,12 @@ await t('MOV-07 drop on a collapsed node: becomes its child, stays collapsed, ba
   eq(await a.node('Design,').getAttribute('aria-expanded'), 'false', 'expanded by the drop');
   eq(Number((await badge())!.replace('+', '')), was + 1, 'badge count');
   ok(!(await a.labels()).some((l) => /Training/.test(l)), 'Training should be hidden inside Design');
+  eq(await a.page.locator('.node.sel').count(), 1, 'the selection is lost');
+  eq(await a.page.locator('.node.sel').getAttribute('aria-label').then((l) => /Design,/.test(l ?? '')), true,
+    'the hidden node should leave the selection on its new parent');
+  await a.page.keyboard.press('ArrowLeft');
+  await a.page.keyboard.press('ArrowRight');
+  eq(a.errors, [], 'page error from the arrow keys');
 });
 
 await t('MOV-08 dragging to the edge scrolls the canvas; a target that was off-screen takes the drop', async (go) => {

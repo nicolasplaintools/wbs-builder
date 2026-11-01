@@ -55,7 +55,8 @@ const chart = createChart($('canvas'), {
   onActivate: (id) => { if (!printPanel.isOpen) overlays.openForm(id); },
   onDrop: (id, target) => attempt(() => {
     history.execute(move(id, target.parentId, target.index));
-    chart.select(id);
+    // dropped into a collapsed node it is hidden: the selection stays on that node
+    chart.select(chart.layout?.nodes.has(id) ? id : target.parentId);
   }),
   onRefused: (reason) => bar.message(reason, true),
 });

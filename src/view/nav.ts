@@ -30,8 +30,9 @@ export function navigate(tree: Tree, result: LayoutResult, id: string,
   }
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     const me = result.nodes.get(id);
+    if (!me) return null;
     const row = [...result.nodes.values()].filter((p) => p.kind !== 'activity'
-      && p.level === me!.level).sort((a, b) => a.x - b.x);
+      && p.level === me.level).sort((a, b) => a.x - b.x);
     const j = row.findIndex((p) => p.id === id) + (key === 'ArrowLeft' ? -1 : 1);
     return row[j] ? { select: row[j].id } : null;
   }
