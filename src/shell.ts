@@ -11,7 +11,7 @@ export function initShell(): void {
     const next = dark ? 'light' : 'dark';
     root.dataset['theme'] = next;
     try {
-      localStorage.setItem('theme', next);
+      localStorage.setItem('npt-theme', next === 'dark' ? 'kon' : 'seiji'); // shared with the other tools
     } catch {
       /* storage blocked: the toggle still works */
     }

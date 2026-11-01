@@ -104,12 +104,51 @@ await t('NAV-05 Ctrl + / - / 0 zoom the chart while it has focus', async (go) =>
   ok((await a.page.textContent('#zoom-reset')) !== '100%', 'Ctrl+- did nothing');
 });
 
-await t('THM-01 a remembered theme is set before the app script runs', async () => {
+// A remembered theme is read from the key shared with the other tools ('kon' = dark, 'seiji' = light) or
+// from the old 'theme' key, and must be applied by the head script alone (the app script is blocked).
+for (const [stored, expected] of [['npt-theme=kon', 'dark'], ['npt-theme=seiji', 'light'], ['theme=dark', 'dark']]) {
+  await t(`THM-01 a remembered theme (${stored}) is set before the app script runs`, async () => {
+    const [key, value] = stored.split('=') as [string, string];
+    const context = await browser.newContext();
+    await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, value]);
+    await context.route('**/app.js', (r) => r.abort()); // nothing but the head script can have set it
+    const page = await context.newPage();
+    await page.goto(url);
+    eq(await page.evaluate(() => document.documentElement.dataset.theme), expected);
+    await context.close();
+  });
+}
+
+await t('THM-05 the shared key wins over the old one', async () => {
   const context = await browser.newContext();
-  await context.addInitScript(() => localStorage.setItem('theme', 'dark'));
-  await context.route('**/app.js', (r) => r.abort()); // nothing but the head script can have set it
+  await context.addInitScript(() => {
+    localStorage.setItem('theme', 'light');
+    localStorage.setItem('npt-theme', 'kon');
+  });
+  await context.route('**/app.js', (r) => r.abort());
   const page = await context.newPage();
   await page.goto(url);
   eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await context.close();
+});
+
+await t('THM-07 a nonsense stored value sets no theme (the system decides)', async () => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => localStorage.setItem('npt-theme', 'purple'));
+  await context.route('**/app.js', (r) => r.abort());
+  const page = await context.newPage();
+  await page.goto(url);
+  eq(await page.evaluate(() => document.documentElement.dataset.theme ?? null), null);
+  await context.close();
+});
+
+await t('THM-06 toggling writes the shared key for the other tools', async (go) => {
+  const a = await go({ init: () => localStorage.removeItem('npt-theme') });
+  await a.page.click('#theme-toggle');
+  const theme = await a.page.evaluate(() => document.documentElement.dataset.theme);
+  eq(await a.page.evaluate(() => localStorage.getItem('npt-theme')), theme === 'dark' ? 'kon' : 'seiji');
+  await a.page.click('#theme-toggle');
+  const back = await a.page.evaluate(() => document.documentElement.dataset.theme);
+  ok(back !== theme, 'second click did not switch back');
+  eq(await a.page.evaluate(() => localStorage.getItem('npt-theme')), back === 'dark' ? 'kon' : 'seiji');
 });

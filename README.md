@@ -69,4 +69,4 @@ Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages
 
 `edge/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin), `nosniff`, and long-lived caching for fonts and hashed chunks. The hub passes these headers through. `bitbucket-pipelines.yml` runs the tests and build on every push.
 
-Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and the theme in `localStorage` `theme`. Projects autosaved on an earlier `*.pages.dev` address stay there (browsers keep storage per origin); use Save to a file to move them.
+Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and the theme in `localStorage` `npt-theme` (`seiji` = light, `kon` = dark), which every tool on nicolasplaintools.com shares; the old `theme` key (`light`/`dark`) is still read. Projects autosaved on an earlier `*.pages.dev` address stay there (browsers keep storage per origin); use Save to a file to move them.
