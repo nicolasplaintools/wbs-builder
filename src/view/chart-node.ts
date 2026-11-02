@@ -111,7 +111,9 @@ export function drawNode(
     const pieces = barPieces(pr, w);
     for (const q of pieces) {
       const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
-      g.append(el('rect', { class: 'p-track', x: pad + q.x, y, width: q.w, height: h, rx: h / 2 }),
+      const beyond = !q.thin && pieces.length > 1; // the part beyond the plan has a yellow track
+      g.append(el('rect', { class: beyond ? 'p-track over' : 'p-track', x: pad + q.x, y, width: q.w, height: h,
+        rx: h / 2 }),
         el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
     }
     const over = overrunToken(pr, unit, info.hoursPerDay);

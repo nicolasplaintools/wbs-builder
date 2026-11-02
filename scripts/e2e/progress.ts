@@ -152,6 +152,7 @@ await t('PRG-20 work beyond the plan is drawn on the bar, in the popover and in 
   const tracks = a.node('Design API').locator('.p-track');
   const heights = await tracks.evaluateAll((r) => r.map((e) => e.getAttribute('height')));
   eq(heights.join(), '2,4');
+  eq(await a.node('Design API').locator('.p-track.over').count(), 1, 'yellow track beyond the plan');
   ok(/2 person-days over plan$/.test((await label(a, 'Design API'))!), `label: ${await label(a, 'Design API')}`);
   const dark = await a.page.evaluate(() => getComputedStyle(document.querySelector('.over-text')!).fill);
   eq(dark, 'rgb(35, 31, 16)', 'text on the pill');

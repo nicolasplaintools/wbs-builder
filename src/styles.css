@@ -5,7 +5,7 @@
 
 :root {
   --canvas: #F1F2F0; --grid: #D9DBD7; --node: #FAFAF9; --ink: #24272B; --muted: #5B6066;
-  --edge: #8A8F94; --edge-soft: #C9CCC8; --accent: #186B60; --accent-tint: #DCEEEA; --danger: #B3261E; --over: #F5CB45; --on-over: #231F10;
+  --edge: #8A8F94; --edge-soft: #C9CCC8; --accent: #186B60; --accent-tint: #DCEEEA; --danger: #B3261E; --over: #F5CB45; --on-over: #231F10; --pea: #6BA32A; --over-track: #E2CD76;
   --activity: #FBF2CC; --activity-edge: #CDB35A; --activity-bar: #B58A00;
   --root-fill: #FFFFFF; --root-edge: #4B5057; --root-edge-sel: #2A4F8A;
   --pkg: #DDF0DC; --pkg-edge: #4E8F58; --pkg-sel: #B5E6B4; --pkg-edge-sel: #168A2E;
@@ -14,7 +14,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
-    --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5; --over: #E0B83A; --on-over: #231F10;
+    --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5; --over: #E0B83A; --on-over: #231F10; --pea: #9CCB4A; --over-track: #8A7B3C;
     --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
     --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
     --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #1F4026; --pkg-edge-sel: #5FDB7D;
@@ -23,7 +23,7 @@
 }
 :root[data-theme="dark"] {
   --canvas: #1B1D21; --grid: #2C2F34; --node: #24272C; --ink: #E4E6E8; --muted: #A2A7AD;
-  --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5; --over: #E0B83A; --on-over: #231F10;
+  --edge: #5A5F66; --edge-soft: #3A3E44; --accent: #5CC2B2; --accent-tint: #173A36; --danger: #F2B8B5; --over: #E0B83A; --on-over: #231F10; --pea: #9CCB4A; --over-track: #8A7B3C;
   --activity: #3B3519; --activity-edge: #6B5E2A; --activity-bar: #E3B93C;
   --root-fill: #2A2D33; --root-edge: #A3A8AE; --root-edge-sel: #86AEE8;
   --pkg: #1F3A25; --pkg-edge: #4F8F5B; --pkg-sel: #1F4026; --pkg-edge-sel: #5FDB7D;
@@ -244,7 +244,8 @@ body {
 .seg button:last-child { border-radius: 0 6px 6px 0; }
 .seg button[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); color: var(--ink); font-weight: 600; position: relative; }
 .p-track { fill: var(--edge-soft); }
-.p-fill { fill: var(--accent); }
+.p-track.over { fill: var(--over-track); }
+.p-fill { fill: var(--pea); }
 .node.done .name { fill: var(--muted); }
 .status-mark circle { fill: var(--node); stroke: var(--accent); stroke-width: 1.5; }
 .status-mark .fill { fill: var(--accent); }

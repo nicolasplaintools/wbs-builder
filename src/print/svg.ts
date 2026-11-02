@@ -135,8 +135,9 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
     const pieces = barPieces(it.progress, w);
     for (const q of pieces) {
       const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
-      shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" fill="#fff" `
-        + `stroke="${INK}" stroke-width="0.75"/>`);
+      const track = !q.thin && pieces.length > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
+      shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
+        + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
       if (q.fill > 0) {
         shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
           + `fill="${INK}"/>`);
