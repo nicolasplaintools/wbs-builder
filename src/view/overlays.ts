@@ -37,6 +37,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   let mode: 'actions' | 'confirm' | 'form' = 'actions';
   let forId: string | null = null;
   let barSig = '';
+  let dismissed = false; // a click outside the chart hid the bar; the node stays selected
 
   const returnFocus = () => chart.focus();
 
@@ -77,6 +78,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   }
 
   function openConfirm(id: string): void {
+    dismissed = false;
     const t = getTree();
     const { nodes, hours } = subtreeSummary(t, id);
     const { displayUnit, hoursPerDay } = t.settings;
@@ -108,6 +110,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name
   // is there
   function openForm(id: string, { fresh = false }: { fresh?: boolean } = {}): void {
+    dismissed = false;
     const t = getTree();
     const n = node(t, id);
     const name = h('input',
@@ -169,9 +172,14 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   function update(): void {
     const id = chart.selected;
     if (id !== forId && mode !== 'actions') { mode = 'actions'; pop.hidden = true; barSig = ''; }
+    if (id !== forId) dismissed = false;
     forId = id;
     const rect = id && !chart.dragging && !chart.justDragged && chart.screenRect(id);
-    if (!rect || (mode === 'actions' && isBarSuppressed())) { bar.hidden = true; pop.hidden = true; return; }
+    if (!rect || dismissed || (mode === 'actions' && isBarSuppressed())) {
+      bar.hidden = true;
+      pop.hidden = true;
+      return;
+    }
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }
     if (mode === 'actions') {
@@ -184,7 +192,15 @@ export function createOverlays(container: HTMLElement, chart: Chart,
 
   chart.subscribe(update);
   document.addEventListener('pointerdown', (e) => {
-    if (mode === 'form' && !pop.contains(e.target as Node)) close();
+    const target = e.target as Node;
+    if (mode === 'form' && !pop.contains(target)) close();
+    if (container.contains(target)) {
+      if (dismissed) { dismissed = false; update(); } // back on the chart: the bar returns
+    } else if (!bar.contains(target) && !pop.contains(target)) { // the toolbar, the settings panel, the page
+      if (mode === 'confirm') { mode = 'actions'; barSig = ''; }
+      dismissed = true;
+      update();
+    }
   });
   bar.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && mode === 'confirm') {

@@ -102,3 +102,28 @@ await t('SET-01 settings open in a right side panel; changes apply at once, undo
   ok(!(await a.page.locator('#side').isVisible()), 'Escape did not close');
   eq(await a.page.getAttribute('#settings', 'aria-expanded'), 'false');
 });
+
+await t('CTX-01 a click outside the chart closes the node action bar; the node stays selected', async (go) => {
+  const a = await go();
+  const bar = a.page.locator('.ctx');
+  await a.click('Back end');
+  ok(await bar.isVisible(), 'no action bar on a selected node');
+  await a.page.click('#zoom-in');
+  ok(!(await bar.isVisible()), 'toolbar click left the bar open');
+  eq(await a.page.locator('.node.sel').count(), 1, 'the selection was lost');
+  await a.page.click('#settings');
+  await a.click('Back end');
+  ok(await bar.isVisible(), 'a click on the chart does not bring the bar back');
+  await a.page.click('#set-hours');
+  ok(!(await bar.isVisible()), 'a click in the settings panel left the bar open');
+  await a.click('Back end');
+  await a.page.keyboard.press('Delete'); // the delete confirmation closes the same way, and deletes nothing
+  ok(await a.page.locator('.ctx-text').isVisible(), 'no delete confirmation');
+  const before = await a.count();
+  await a.page.click('#fit');
+  ok(!(await bar.isVisible()), 'toolbar click left the confirmation open');
+  eq(await a.count(), before, 'something was deleted');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('F2');
+  ok(await a.popover().isVisible(), 'F2 does not open the edit popover after the bar was dismissed');
+});
