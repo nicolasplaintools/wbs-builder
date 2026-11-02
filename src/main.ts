@@ -6,7 +6,7 @@ import { NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNo
 import { History, move, setSettings } from './model/commands.js';
 import type { Viewport } from './view/viewport.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
-import { ModelError, canAddActivity, canAddElement, element, node, parentOf, setCollapsed,
+import { ModelError, canAddActivity, canAddElement, element, node, parentOf, setCollapsed, setView,
   type Tree } from './model/tree.js';
 import { createFileActions } from './file-actions.js';
 import { initShell } from './shell.js';
@@ -19,6 +19,8 @@ import { navigate } from './view/nav.js';
 import { createOverlays } from './view/overlays.js';
 import { createPrintPanel } from './view/print-panel.js';
 import { createSettingsPanel } from './view/settings-panel.js';
+import { progressOf } from './model/progress.js';
+import { summaryText } from './view/progress-format.js';
 
 const $ = byId;
 initShell();
@@ -95,6 +97,11 @@ function render() {
   $<HTMLButtonElement>('redo').disabled = !history.canRedo;
   if (printPanel.isOpen) printPanel.refresh();
   if (settingsPanel.isOpen) settingsPanel.refresh();
+  const progress = tree.view === 'progress';
+  $('view-plan').setAttribute('aria-pressed', String(!progress));
+  $('view-progress').setAttribute('aria-pressed', String(progress));
+  $('progress-summary').textContent = progress
+    ? summaryText(progressOf(tree).get(tree.rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay) : '';
 }
 
 const otherTabs = watchOtherTabs({ onUse: () => autosave?.schedule(tree) });
@@ -232,6 +239,16 @@ const settingsPanel = createSettingsPanel($('side'), $('settings'), {
   get: () => tree.settings,
   apply: (patch) => attempt(() => history.execute(setSettings(patch))),
 });
+
+// the view is saved with the project but is not an undo step
+for (const view of ['plan', 'progress'] as const) {
+  $(`view-${view}`).addEventListener('click', () => {
+    if (tree.view === view) return;
+    setView(tree, view);
+    setDirty(true);
+    changed();
+  });
+}
 
 const files = createFileActions({ bar, getTree: () => tree, setTree, isDirty: () => dirty, setDirty });
 document.addEventListener('keydown', (e) => {

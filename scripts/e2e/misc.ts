@@ -51,7 +51,7 @@ await t('OPN-24/MKY-08 dropping a non-WBS file leaves the project untouched', as
 await t('MKY-01 clicking every toolbar button for a while keeps things consistent', async (go) => {
   const a = await go();
   const ids = ['undo', 'redo', 'zoom-in', 'zoom-out', 'zoom-reset', 'fit', 'collapse', 'expand', 'theme-toggle',
-    'print', 'settings'];
+    'print', 'settings', 'view-progress', 'view-plan'];
   for (let i = 0; i < 120; i++) {
     const id = ids[(i * 7) % ids.length];
     await a.page.click(`#${id}`, { timeout: 2000 }).catch(() => {});

@@ -110,7 +110,7 @@ async function session(seed: number): Promise<void> {
     },
     async toolbar() {
       await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand',
-        '#undo', '#redo']), { timeout: 2000 }).catch(() => {});
+        '#view-progress', '#view-plan', '#undo', '#redo']), { timeout: 2000 }).catch(() => {});
     },
     // the settings side panel: opened, edited with valid and refused values, then closed by the button, the cross or
     // Escape, or left open while the monkey carries on (undo, redo, new and open must refresh it)
@@ -189,18 +189,21 @@ async function session(seed: number): Promise<void> {
       let rootLabel = '';
       for (const n of items) {
         const lab = n.getAttribute('aria-label')!;
-        const tot = n.querySelector('.total')?.textContent ?? '';
+        const progressView = document.getElementById('view-progress')!.getAttribute('aria-pressed') === 'true';
+        // in the Progress view the effort line is the first child of .total (the second is its tooltip)
+        const tot = n.querySelector('.total')?.childNodes[0]?.textContent ?? '';
         if (/^1 /.test(lab)) rootLabel = lab;
         if (lab.includes('(rough estimate)')) {
           own++;
           if (!/, planning package,/.test(lab)) return `a non-planning node says rough: ${lab}`;
           if (n.querySelector('.incomplete')) return `a rough package is marked incomplete: ${lab}`;
-          if (!/^rough /.test(tot)) return `a rough package does not show "rough": ${lab}`;
+          if (!progressView && !/^rough /.test(tot)) return `a rough package does not show "rough": ${lab}`;
         }
         if (lab.includes(includes) && /, (planning package|activity),/.test(lab)) {
           return `wrong kind says includes rough: ${lab}`;
         }
-        if (/^~/.test(tot) !== lab.includes(includes)) return `the ~ mark and the label disagree: ${lab}`;
+        const roughLabel = lab.includes(includes) || (progressView && lab.includes('(rough estimate)'));
+        if (/^~/.test(tot) !== roughLabel) return `the ~ mark and the label disagree: ${lab}`;
       }
       // the print dialog can show one branch alone: then there is no project box to look at
       if (rootLabel && own && !rootLabel.includes(includes)) {

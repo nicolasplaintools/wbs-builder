@@ -1,9 +1,10 @@
 // SVG chart: one transform on a root group for zoom/pan, nodes re-rendered by keyed diffing.
 import { codes } from '../model/numbering.js';
+import { progressOf } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult } from '../layout/layout.js';
-import { ariaFor, div, drawNode, el, indicatorShape, type NodeInfo } from './chart-node.js';
+import { ariaFor, div, drawNode, el, indicatorShape, nodeInfo } from './chart-node.js';
 import { dropTarget, type DropTarget } from './drop.js';
 import type { ChartOptions, DragState, Preview } from './chart-types.js';
 import { fit, gestureOf, panBy, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
@@ -62,19 +63,14 @@ export function createChart(container: HTMLElement,
         measureText });
     const totals = rollup(tree);
     const code = codes(tree);
-    const { displayUnit: unit, hoursPerDay } = tree.settings;
+    const progress = tree.view === 'progress' ? progressOf(tree) : null;
 
     const live = new Set();
     for (const p of result.nodes.values()) {
       live.add(p.id);
       const n = node(tree, p.id);
       const t = totals.get(p.id)!;
-      const hasElems = n.type === 'element' && n.children.some((c) => node(tree!, c).type === 'element');
-      const hasActs = n.type === 'element' && n.children.length > 0 && !hasElems;
-      const info: NodeInfo = {
-        code: code.get(p.id)!, hours: t.hours, incomplete: t.incomplete, rough: t.rough, unit, hoursPerDay,
-        chevron: hasElems || (hasActs && options.showActivities),
-      };
+      const info = nodeInfo(tree, p, n, code.get(p.id)!, t, progress?.get(p.id), options.showActivities);
       const aria = ariaFor(tree, result, p, n, info);
       const dim = p.id === cutId || p.id === dragId;
       const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed,

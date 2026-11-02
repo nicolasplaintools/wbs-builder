@@ -9,6 +9,7 @@ import './e2e/keys.js';
 import './e2e/text.js';
 import './e2e/misc.js';
 import './e2e/drag.js';
+import './e2e/progress.js';
 
 await browser.close();
 server.close();

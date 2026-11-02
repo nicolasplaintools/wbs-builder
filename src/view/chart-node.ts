@@ -1,4 +1,6 @@
 // How one node looks: its SVG shapes and its ARIA tree attributes. chart.ts owns the state and the events.
+import type { Progress, Status } from '../model/progress.js';
+import type { Roll } from '../model/rollup.js';
 import { element, parentOf, type Kind, type Unit, type Tree, type WbsNode } from '../model/tree.js';
 import {
   ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, type LayoutResult, type Placed,
@@ -6,6 +8,7 @@ import {
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
+import { progressDescription, progressLines } from './progress-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
@@ -27,6 +30,31 @@ export interface NodeInfo {
   unit: Unit;
   hoursPerDay: number;
   chevron: boolean;
+  progress?: Progress | undefined; // set in the Progress view
+}
+
+export function nodeInfo(tree: Tree, p: Placed, n: WbsNode, code: string, roll: Roll, progress: Progress | undefined,
+  showActivities: boolean): NodeInfo {
+  const hasElems = n.type === 'element' && n.children.some((c) => tree.nodes[c]?.type === 'element');
+  const hasActs = n.type === 'element' && n.children.length > 0 && !hasElems;
+  const { displayUnit: unit, hoursPerDay } = tree.settings;
+  return { code, hours: roll.hours, incomplete: roll.incomplete, rough: roll.rough, unit, hoursPerDay,
+    chevron: hasElems || (hasActs && showActivities), progress };
+}
+
+// an activity shows its progress in the unit its effort was entered in, everything else in the display unit
+const unitFor = (n: WbsNode, info: NodeInfo): Unit =>
+  (n.type === 'activity' ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? info.unit;
+
+// status mark: a badge on the top-left corner of the box
+function statusMark(status: Status, description: string): SVGGElement | null {
+  if (status === 'notStarted') return null;
+  const g = el('g', { class: `status-mark ${status}`, transform: 'translate(0 0)' });
+  g.append(el('title', {}, description), el('circle', { r: 7 }));
+  if (status === 'inProgress') g.append(el('path', { class: 'fill', d: 'M0 -4.5 A4.5 4.5 0 0 1 0 4.5 Z' }));
+  else if (status === 'done') g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' }));
+  else g.append(el('text', { y: 3.5, 'text-anchor': 'middle' }, '?'));
+  return g;
 }
 
 export function el<K extends keyof SVGElementTagNameMap>(
@@ -66,12 +94,30 @@ export function drawNode(
   if (isAct) g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
   g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
 
-  // a planning package has no activities yet: it shows only its rough estimate, if it has one
-  const totalText = isAct
-    ? fmtEffort(n.type === 'activity' ? n.effort : null)
-    : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
-  g.append(el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText));
-  if (info.incomplete && !isAct) {
+  const pr = info.progress;
+  const unit = unitFor(n, info);
+  // the Progress view takes the longest effort line that fits beside the code
+  const room = p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR;
+  // a planning package has no activities yet: in the Plan view it shows only its rough estimate, if it has one
+  const effortLines = pr ? progressLines(pr, unit, info.hoursPerDay) : [];
+  const totalText = pr
+    ? (effortLines.find((l) => l.length * SMALL_CHAR <= room) ?? effortLines[effortLines.length - 1])
+    : isAct
+      ? fmtEffort(n.type === 'activity' ? n.effort : null)
+      : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
+  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
+  if (pr) total.append(el('title', {}, progressDescription(pr, unit, info.hoursPerDay)));
+  g.append(total);
+  g.classList.toggle('done', !!pr && isAct && pr.status === 'done');
+  if (pr && !pr.empty) { // a thin bar along the bottom edge: track, then the share complete
+    const w = p.w - pad - ELEMENT_PAD;
+    g.append(el('rect', { class: 'p-track', x: pad, y: p.h - 6, width: w, height: 3, rx: 1.5 }),
+      el('rect', { class: 'p-fill', x: pad, y: p.h - 6, width: (w * pr.percent) / 100, height: 3, rx: 1.5 }));
+  }
+  const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
+    progressDescription(pr, unit, info.hoursPerDay));
+  if (badge) g.append(badge);
+  if (info.incomplete && !isAct && !pr) {
     const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
     const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
     const why = 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities';
@@ -112,9 +158,10 @@ export function ariaFor(
   const parent = parentOf(tree, p.id);
   const siblings = parent ? element(tree, parent).children : [p.id];
   const level = p.kind === 'activity' ? result.nodes.get(parent!)!.level! + 1 : p.level!;
-  const total = p.kind === 'activity'
-    ? fmtEffort(n.type === 'activity' ? n.effort : null)
-    : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay) || fmtTotal(info.hours, info.unit, info.hoursPerDay);
+  const total = info.progress ? progressDescription(info.progress, unitFor(n, info), info.hoursPerDay)
+    : p.kind === 'activity'
+      ? fmtEffort(n.type === 'activity' ? n.effort : null)
+      : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay) || fmtTotal(info.hours, info.unit, info.hoursPerDay);
   const roughKind = p.kind === 'planningPackage' ? ' (rough estimate)' : ' (includes rough estimates)';
   const roughNote = info.rough ? roughKind : '';
   const shownTotal = total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : '';

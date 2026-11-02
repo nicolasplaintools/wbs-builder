@@ -25,6 +25,7 @@ export function initShell(): void {
   byId('menu-toggle').addEventListener('click', () => setMenu(!more.classList.contains('open')));
   more.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
-    if (b && ['new', 'open', 'save', 'print', 'settings', 'fit'].includes(b.id)) setMenu(false);
+    const closing = ['new', 'open', 'save', 'print', 'settings', 'fit', 'view-plan', 'view-progress'];
+    if (b && closing.includes(b.id)) setMenu(false);
   });
 }
