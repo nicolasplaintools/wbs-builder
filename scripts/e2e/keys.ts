@@ -23,6 +23,40 @@ await t('AUT-02 an edit made just before a reload is not lost', async (go) => {
   ok((await a.names()).includes('Just before reload'), 'edit lost');
 });
 
+await t('AUT-02b a slow database at start still brings the saved project back (busy machine)', async (go) => {
+  // from the second page load on, the first open of IndexedDB answers only after 3.5 s, past the start-up wait
+  const a = await go({ init: () => {
+    (window as unknown as Record<string, unknown>)['__name'] = (f: unknown) => f; // tsx adds __name to arrow functions
+    if (!localStorage.getItem('slow-idb')) return;
+    const open = indexedDB.open.bind(indexedDB);
+    let first = true;
+    indexedDB.open = (name: string, version?: number) => {
+      const req = open(name, version);
+      if (!first) return req;
+      first = false;
+      let handler: ((e: Event) => void) | null = null;
+      const set = (f: (e: Event) => void): void => {
+        handler = f;
+        req.addEventListener('success', (e) => setTimeout(() => f.call(req, e), 3500));
+      };
+      Object.defineProperty(req, 'onsuccess', { configurable: true, get: () => handler, set });
+      return req;
+    };
+  } });
+  await a.click('Back end');
+  await a.page.keyboard.press('F2');
+  await a.page.keyboard.press('Control+a');
+  await a.page.keyboard.type('Saved before the slow start');
+  await a.page.keyboard.press('Enter');
+  await a.page.waitForTimeout(1500); // autosave writes it
+  await a.page.evaluate(() => localStorage.setItem('slow-idb', '1'));
+  await a.page.reload();
+  await a.page.waitForSelector('.node');
+  await a.page.waitForFunction(() => document.body.textContent?.includes('Saved before the slow start'), null,
+    { timeout: 10000 });
+  ok((await a.names()).includes('Saved before the slow start'), 'the saved project did not come back');
+});
+
 await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
   const a = await go({ init: () => { Object.defineProperty(window, 'indexedDB',
     { value: undefined, configurable: true }); } });

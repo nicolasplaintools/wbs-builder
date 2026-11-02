@@ -313,12 +313,18 @@ void (async () => {
   const demo = Number(new URLSearchParams(location.search).get('demo'));
   if (demo > 0) setTree(demoTree(demo));
   else {
-    const restored = await within(autosave?.restore().catch(() => null), 1500);
-    if (restored) {
-      setTree(restored.tree);
-      $('saved').textContent = `Restored from this browser ${restored.savedAt.toTimeString().slice(0, 5)}`;
-    } else {
+    const restoring = autosave?.restore().catch(() => null);
+    const restored = await within(restoring, 3000);
+    const show = (r: NonNullable<typeof restored>): void => {
+      setTree(r.tree);
+      $('saved').textContent = `Restored from this browser ${r.savedAt.toTimeString().slice(0, 5)}`;
+    };
+    if (restored) show(restored);
+    else {
       files.loadText(SAMPLE_OUTLINE);
+      // a slow store (a busy or throttled machine) must not cost the saved project: when it answers late and nothing
+      // was edited meanwhile, it replaces the sample
+      void restoring?.then((late) => { if (late && !history.canUndo && !dirty) show(late); });
     }
   }
   // names wrap with the real font once it is loaded
