@@ -103,6 +103,21 @@ async function session(seed: number): Promise<void> {
       if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height - 4);
       await actions.rough();
     },
+    // progress: in the Progress view, pick a node and record actual / remaining (valid or not), mark done or reopen
+    async progress() {
+      await page.click('#view-progress', { timeout: 2000 }).catch(() => {});
+      const n = await randomNode();
+      const b = await box(n);
+      if (b) await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      if (rnd() < 0.4) { await page.keyboard.press('d'); return; }
+      await page.keyboard.press('F2');
+      const val = () => pick(['0', '1', '2,5', '4', '0.125', '-1', 'abc', '', '1e3', '100001', '7.25']);
+      for (const name of ['Actual', 'Remaining']) {
+        const f = page.locator(`.popover input.progress-input[aria-label*="${name}"]`);
+        if (await f.isVisible().catch(() => false)) await f.fill(val());
+      }
+      await page.keyboard.press(pick(['Enter', 'Enter', 'Escape']));
+    },
     async confirmDelete() {
       await page.keyboard.press('Delete');
       const yes = page.locator('.ctx button.danger').last();
@@ -156,7 +171,7 @@ async function session(seed: number): Promise<void> {
   };
   const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3,
     confirmDelete: 2, toolbar: 5, settings: 3, printPanel: 1, createPdf: 1, ctxButton: 4, rough: 2,
-    roughOnPlanning: 4 };
+    roughOnPlanning: 4, progress: 10 };
   const bag = Object.entries(weights).flatMap(([k,
     w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
 

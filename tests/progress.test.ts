@@ -1,7 +1,7 @@
 // Progress plan, step 2: the maths (section 3 of the plan), PRG-01 to PRG-04 and INV-13 to INV-16.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, addActivity, addElement, setRough } from '../src/model/commands.js';
+import { History, addActivity, addElement, setRough, setSettings } from '../src/model/commands.js';
 import { markDone, setProgress } from '../src/model/progress-commands.js';
 import { activityProgress, progressOf } from '../src/model/progress.js';
 import { createTree, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../src/model/tree.js';
@@ -180,4 +180,19 @@ test('INV-13..16 on 200 random trees: forecast, sums, percent range, and when an
       }
     }
   }
+});
+
+test('PRG-17 switching the display unit pd -> ph -> pd changes no stored value and no percent', () => {
+  const h = new History(createTree('P', { hoursPerDay: 7.5 }));
+  const wp = h.execute(addElement(h.tree.rootId, 'WP')).id!;
+  const a = h.execute(addActivity(wp, 'A')).id!;
+  h.execute({ ...setProgress(a, { actual: pd(0.33), remaining: pd(1.1) }) });
+  (node(h.tree, a) as ActivityNode).effort = pd(2);
+  const snap = () => JSON.stringify([h.tree.nodes, [...progressOf(h.tree)].map(([k, v]) => [k, v.percent, v.status])]);
+  const before = snap();
+  const raw = JSON.stringify(h.tree.nodes);
+  h.execute(setSettings({ displayUnit: 'ph' }));
+  assert.equal(JSON.stringify(h.tree.nodes), raw);
+  h.execute(setSettings({ displayUnit: 'pd' }));
+  assert.equal(snap(), before);
 });
