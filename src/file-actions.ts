@@ -1,5 +1,5 @@
 // Opening, creating, saving and dropping project files; replacing the project asks first when it has unsaved changes.
-import { FileError, parseFile, toJson } from './io/file.js';
+import { FileError, parseFileChecked, toJson } from './io/file.js';
 import { parseOutline } from './io/outline.js';
 import { createTree, node, type Tree } from './model/tree.js';
 import type { createBar } from './view/bar.js';
@@ -21,9 +21,13 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
   function loadText(text: string, name = ''): boolean {
     if (text.includes('\u0000')) { bar.message('This is not a WBS file or a text outline.', true); return false; }
     const isJson = /\.json$/i.test(name) || text.trimStart().startsWith('{');
+    let warnings: string[] = [];
     try {
-      if (isJson) setTree(parseFile(text));
-      else {
+      if (isJson) {
+        const read = parseFileChecked(text);
+        setTree(read.tree);
+        warnings = read.warnings;
+      } else {
         const { tree: parsed, errors } = parseOutline(text);
         if (!parsed) {
           const shown = errors.slice(0, 8).map((e) => `Line ${e.line}: ${e.message}`);
@@ -34,6 +38,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         setTree(parsed);
       }
       bar.clear();
+      if (warnings.length) bar.message(warnings.join('\n'));
       return true;
     } catch (e) {
       if (!(e instanceof FileError)) throw e;

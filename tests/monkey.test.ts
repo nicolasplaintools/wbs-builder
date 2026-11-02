@@ -3,13 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { History, move, setRough, setSettings } from '../src/model/commands.js';
+import { clearProgress, markDone, reopen, setProgress } from '../src/model/progress-commands.js';
+import { progressOf } from '../src/model/progress.js';
 import {
   addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder,
 } from '../src/model/actions.js';
 import { codes } from '../src/model/numbering.js';
 import { hoursOf, rollup } from '../src/model/rollup.js';
 import {
-  ModelError, createTree, node, parentOf, setCollapsed, subtreeIds, type Effort, type Tree, type Unit,
+  ModelError, createTree, node, parentOf, setCollapsed, setView, subtreeIds, type Effort, type Tree, type Unit,
 } from '../src/model/tree.js';
 import { parseFile, serialize, toJson, type WbsFile } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
@@ -23,9 +25,10 @@ const NAMES = ['Plan', 'Build', 'Test', 'Ship', 'Docs',
   'A very long package name that has to wrap over several lines in a box', 'Ünïcödé ✓', 'x'];
 const HOSTILE = ['R&D <b> "q"', '  padded  ', 'tab\there', '日本語', '- dash', 'a | b', ''];
 
-// collapsing is not an undo step
+// collapsing and switching the view are not undo steps
 const stripView = (s: WbsFile) => ({
   ...s,
+  project: { ...s.project, view: undefined },
   nodes: s.nodes.map((n) => {
     const rest: Record<string, unknown> = { ...n };
     delete rest['collapsed'];
@@ -88,6 +91,11 @@ function checkTree(tree: Tree, where: string): void {
     if (n.type === 'element' && n.roughEffort
       && roll.get(id)!.incomplete) fail(`"${n.name}" has a rough estimate yet is marked incomplete`);
   }
+  // progress: forecast = actual + remaining, percent in range and 100 only when done (INV-13, INV-15)
+  for (const [id, q] of progressOf(tree)) {
+    if (Math.abs(q.forecast - (q.actual + q.remaining)) > 1e-9) fail(`forecast of ${id} is not actual + remaining`);
+    if (q.percent < 0 || q.percent > 100 || (q.percent === 100 && q.status !== 'done')) fail(`percent of ${id}`);
+  }
   const c = codes(tree);
   if (c.size !== seen.size || new Set(c.values()).size !== seen.size) fail('codes are missing or not unique');
 
@@ -135,6 +143,7 @@ function run(seed: number, steps: number): Tree {
     const action = pick([
       'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'rough', 'rough', 'roughClear', 'delete',
         'reorder', 'move', 'move',
+      'progress', 'progress', 'done', 'reopen', 'clearProgress', 'view',
       'cut', 'paste', 'collapse', 'expand', 'collapseNode', 'settings', 'undo', 'redo', 'drop', 'nav',
     ]);
     const before = JSON.stringify(serialize(tree));
@@ -151,6 +160,12 @@ function run(seed: number, steps: number): Tree {
           if (rnd() < 0.5) editNode(history, id, { rough: effort() });
           else history.execute(setRough(id, effort()));
           break;
+        case 'progress': history.execute(setProgress(id, rnd() < 0.5 ? { actual: effort() }
+          : { actual: effort(), remaining: effort() })); break;
+        case 'done': history.execute(markDone(id)); break;
+        case 'reopen': history.execute(reopen(id)); break;
+        case 'clearProgress': history.execute(clearProgress(id)); break;
+        case 'view': setView(tree, pick(['plan', 'progress'])); break;
         case 'roughClear': history.execute(setRough(id, null)); break;
         case 'delete': deleteNode(history, id); break;
         case 'reorder': reorder(history, id, pick([-1, 1])); break;
@@ -187,6 +202,14 @@ function run(seed: number, steps: number): Tree {
         throw new Error(`${label}: unexpected ${(e as Error).stack ?? String(e)}`, { cause: e });
       }
       refused = true;
+    }
+    // a progress step undoes exactly (null against a stated value included) and redoes to the same result
+    if (!refused && ['progress', 'done', 'reopen', 'clearProgress'].includes(action)) {
+      const after = JSON.stringify(serialize(tree));
+      history.undo();
+      assert.equal(JSON.stringify(serialize(tree)), before, `${label}: undo did not restore the tree`);
+      history.redo();
+      assert.equal(JSON.stringify(serialize(tree)), after, `${label}: redo did not repeat the step`);
     }
     // a refused action changes nothing
     if (refused) assert.equal(JSON.stringify(serialize(tree)), before, `${label}: a refused action changed the tree`);

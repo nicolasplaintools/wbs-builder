@@ -1,11 +1,14 @@
 // Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
+// Progress is optional: an activity may carry "actual" and "remaining", the project a "view"; plan-only files stay as
+// they were.
+import { codes } from '../model/numbering.js';
 import { ModelError, cleanName, isUnit, subtreeIds, validEffort, validHoursPerDay, type Tree,
-  type Effort, type Unit, type WbsNode } from '../model/tree.js';
+  type Effort, type Unit, type View, type WbsNode } from '../model/tree.js';
 
 export interface WbsFile {
   format: string;
   version: number;
-  project: { rootId: string; hoursPerDay: number; displayUnit: string };
+  project: { rootId: string; hoursPerDay: number; displayUnit: string; view?: View };
   nodes: WbsNode[];
 }
 
@@ -18,8 +21,15 @@ export function serialize(tree: Tree): WbsFile {
   return {
     format: FORMAT,
     version: VERSION,
-    project: { rootId: tree.rootId, ...tree.settings },
-    nodes: subtreeIds(tree, tree.rootId).map((id) => structuredClone(tree.nodes[id])),
+    project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === 'progress' ? { view: tree.view } : {}) },
+    nodes: subtreeIds(tree, tree.rootId).map((id) => {
+      const n = structuredClone(tree.nodes[id]);
+      if (n.type === 'activity') { // progress is written only when recorded
+        if (!n.actual) delete n.actual;
+        if (!n.remaining) delete n.remaining;
+      }
+      return n;
+    }),
   };
 }
 
@@ -35,7 +45,21 @@ const fail = (msg: string): never => {
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-function parseNode(tree: Tree, raw: unknown): void {
+// progress values of an activity: a missing one is null, an invalid one is dropped and its node id noted
+function progressOf(n: Rec, id: string, dropped: string[]): { actual?: Effort; remaining?: Effort } {
+  const out: { actual?: Effort; remaining?: Effort } = {};
+  let bad = false;
+  for (const key of ['actual', 'remaining'] as const) {
+    const v = n[key] ?? null;
+    if (v === null) continue;
+    if (validEffort(v)) out[key] = v;
+    else bad = true;
+  }
+  if (bad) dropped.push(id);
+  return out;
+}
+
+function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) fail('A node has no id.');
   const n = raw as Rec;
   const id = n['id'] as string;
@@ -56,14 +80,17 @@ function parseNode(tree: Tree, raw: unknown): void {
       roughEffort: rough as Effort | null };
   } else if (n['type'] === 'activity') {
     if (!validEffort(effort)) fail(`Activity ${id} has an invalid effort.`);
-    tree.nodes[id] = { id, type: 'activity', name, effort: effort as Effort | null };
+    tree.nodes[id] = { id, type: 'activity', name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
   } else {
     fail(`Node ${id} has an unknown type.`);
   }
 }
 
 // text or object -> tree; throws FileError with a readable message
-export function parseFile(input: unknown): Tree {
+export const parseFile = (input: unknown): Tree => parseFileChecked(input).tree;
+
+// the same, plus warnings for what was dropped on the way in (invalid progress values)
+export function parseFileChecked(input: unknown): { tree: Tree; warnings: string[] } {
   let data: unknown = input;
   if (typeof input === 'string') {
     try {
@@ -92,11 +119,12 @@ export function parseFile(input: unknown): Tree {
     settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
-    view: 'plan',
+    view: (project as Rec)['view'] === 'progress' ? 'progress' : 'plan',
     seq: list.length,
     parents: new Map(),
   };
-  for (const raw of list) parseNode(tree, raw);
+  const dropped: string[] = [];
+  for (const raw of list) parseNode(tree, raw, dropped);
   if (tree.nodes[tree.rootId]?.type !== 'element') fail('The project root is missing.');
 
   // parents, cycles, orphans, mixing rule
@@ -122,5 +150,10 @@ export function parseFile(input: unknown): Tree {
   };
   walk(tree.rootId);
   if (seen.size !== list.length) fail('The file contains nodes that are not part of the tree.');
-  return tree;
+  const warnings: string[] = [];
+  if (dropped.length) {
+    const code = codes(tree);
+    warnings.push(`Ignored invalid progress values on ${dropped.map((id) => code.get(id) ?? id).join(', ')}.`);
+  }
+  return { tree, warnings };
 }
