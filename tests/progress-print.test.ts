@@ -95,3 +95,18 @@ test('PRG-11 the sheet header line and the file name for Progress', () => {
   assert.equal(pdfFileName('Project Alpha', d), 'Project-Alpha-wbs-2026-11-02.pdf');
   assert.equal(pdfFileName('Project Alpha', d, 'progress'), 'Project-Alpha-wbs-2026-11-02-progress.pdf');
 });
+
+test('PRG-20 an overrun prints as a gray pill with black text, still without colour', () => {
+  const s = sample();
+  s.h.execute(setProgress(s.a1, { actual: pd(1), remaining: pd(5) })); // Design planned 3 pd, forecast 6 pd
+  const m = buildPrintModel(s.tree, { view: 'progress' });
+  const design = m.nodes.find((n) => n.p.id === s.a1)!;
+  assert.deepEqual([design.parts3?.over, design.total.includes('+3')], ['+3', true]);
+  const svg = tileSvg(m, whole(m), { texts: true });
+  assert.match(svg, /fill="#C8C8C8"/);
+  assert.ok(tileTexts(m, whole(m)).some((t) => t.str === '+3' && t.fill === '#000'));
+  for (const [, hex] of svg.matchAll(/#([0-9a-f]{6})/gi)) { // every colour is gray: equal red, green and blue
+    assert.equal(hex.slice(0, 2), hex.slice(2, 4), hex);
+    assert.equal(hex.slice(2, 4), hex.slice(4), hex);
+  }
+});

@@ -116,7 +116,7 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag');
   await a.page.fill('.popover input[name=remaining]', '4');
   ok(!(await a.page.locator('.popover .auto').isVisible()), 'auto tag stays with a typed value');
-  eq(await forecast(), 'Forecast 5 pd · 20%');
+  eq(await forecast(), 'Forecast 5 pd · 20% · +2 over plan');
   await a.page.fill('.popover input[name=remaining]', ''); // back to derived
   ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag back');
   eq(await forecast(), 'Forecast 3 pd · 33%');
@@ -135,6 +135,24 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   await edit(a, 'Design API');
   eq(await a.page.inputValue('.popover input[name=remaining]'), '', 'remaining should be null again');
   await a.page.keyboard.press('Escape');
+});
+
+await t('PRG-20 work beyond the plan is marked on the effort line, in the popover and in the label', async (go) => {
+  const a = await progressView(go);
+  const pill = a.node('Design API').locator('.over-pill');
+  eq(await pill.count(), 0, 'pill while on plan');
+  await edit(a, 'Design API'); // planned 3 pd
+  await a.page.fill('.popover input[name=actual]', '1');
+  await a.page.fill('.popover input[name=remaining]', '4');
+  eq(await a.page.textContent('.popover .forecast .over'), '+2 over plan');
+  await a.page.keyboard.press('Enter');
+  eq(await pill.count(), 1, 'pill over plan');
+  eq(await a.node('Design API').locator('.total .over').textContent(), '+2');
+  ok(/2 person-days over plan$/.test((await label(a, 'Design API'))!), `label: ${await label(a, 'Design API')}`);
+  const dark = await a.page.evaluate(() => getComputedStyle(document.querySelector('.total .over')!).fill);
+  eq(dark, 'rgb(35, 31, 16)', 'text on the pill');
+  await a.page.click('#view-plan');
+  eq(await a.page.locator('.over-pill').count(), 0, 'pill in the Plan view');
 });
 
 await t('PRG-05 invalid progress input is refused with a message and nothing changes', async (go) => {

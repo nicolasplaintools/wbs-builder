@@ -8,7 +8,7 @@ import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type 
   type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
-import { effortLine, progressUnit } from '../view/progress-format.js';
+import { effortParts, progressUnit, type EffortParts } from '../view/progress-format.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -33,6 +33,7 @@ export interface PrintText {
 export interface PrintNode {
   p: Placed; n: WbsNode; isAct: boolean; code: string; lines: string[]; total: string; incomplete: boolean;
   progress?: Progress | undefined;
+  parts3?: (EffortParts & { wOver: number; wAfter: number }) | undefined; // the effort line in pieces when over plan
   parts?: { shapes: string; texts: PrintText[] };
 }
 export interface PrintModel {
@@ -69,6 +70,8 @@ export function buildPrintModel(
   const code = codes(tree);
   const { displayUnit, hoursPerDay } = tree.settings;
   const measure = measureText ?? ((s) => s.length * 6);
+  // width of a piece of the 11.5 px effort line: measured (the names are 13 px) when the font is known
+  const ink = (str: string): number => (measureText ? (measureText(str) * 11.5) / 13 : str.length * SMALL_CHAR);
   const prog = view === 'progress' && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
 
   const nodes = [...result.nodes.values()].map((p) => {
@@ -77,17 +80,20 @@ export function buildPrintModel(
     const t = totals.get(p.id)!;
     const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
     const pr = prog?.get(p.id);
+    const unit = progressUnit(n, displayUnit);
     const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
     const room = p.w - pad - ELEMENT_PAD - (code.get(p.id)!.length + 1) * SMALL_CHAR;
+    const parts = pr ? effortParts(pr, unit, hoursPerDay, room) : undefined;
     return {
       p, n, isAct,
       code: code.get(p.id)!,
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: pr ? effortLine(pr, progressUnit(n, displayUnit), hoursPerDay, room)
+      total: parts ? parts.before + parts.over + parts.after
         : !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null)
           : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
       incomplete: mode.totals && !isAct && t.incomplete && !pr,
       progress: pr,
+      parts3: parts?.over ? { ...parts, wOver: ink(parts.over), wAfter: ink(parts.after) } : undefined,
     };
   });
   return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
@@ -119,7 +125,16 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
     + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`);
   if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
   text(pad, 19, 11.5, MUTED, it.code);
-  if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  if (it.parts3) { // the part over plan sits on a gray pill (prints are black and white)
+    const { before, over, after, wOver, wAfter } = it.parts3;
+    const overEnd = p.w - ELEMENT_PAD - wAfter;
+    shapes.push(`<rect x="${num(overEnd - wOver - 2)}" y="7" width="${num(wOver + 4)}" height="15" rx="3" `
+      + 'fill="#C8C8C8"/>');
+    const fill = it.isAct ? INK : MUTED;
+    if (after) text(p.w - ELEMENT_PAD, 19, 11.5, fill, after, 'end');
+    text(overEnd, 19, 11.5, INK, over, 'end');
+    text(overEnd - wOver, 19, 11.5, fill, before, 'end');
+  } else if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
   if (it.incomplete) {
     const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
     shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);

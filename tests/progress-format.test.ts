@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Progress } from '../src/model/progress.js';
-import { progressDescription, progressLines, summaryText } from '../src/view/progress-format.js';
+import { effortCandidates, overrunToken, progressDescription, progressLines, summaryText }
+  from '../src/view/progress-format.js';
 
-const base: Progress = { planned: 40, actual: 24, remaining: 32, forecast: 56, percent: 42, status: 'inProgress',
+const base: Progress = { planned: 56, actual: 24, remaining: 32, forecast: 56, percent: 42, status: 'inProgress',
   needsEstimate: false, rough: false, empty: false }; // hours, 8 hours a day
 
 test('PRG-view the effort line, longest first, shortens without losing the figures', () => {
@@ -31,4 +32,16 @@ test('PRG-view the toolbar summary names percent and forecast, or says there is 
   assert.equal(summaryText(base, 'pd', 8), 'Project 42% · Forecast 7 pd');
   assert.equal(summaryText({ ...base, forecast: 1024 }, 'ph', 8), 'Project 42% · Forecast 1024 ph');
   assert.equal(summaryText({ ...base, empty: true }, 'pd', 8), 'No activities yet');
+});
+
+test('PRG-20 the part of the forecast beyond the plan is marked on the effort line and read out', () => {
+  const over: Progress = { ...base, planned: 40 }; // plan 5 pd, forecast 7 pd
+  assert.deepEqual(progressLines(over, 'pd', 8), ['3 / 7 pd +2 · 42%', '3 / 7 +2 · 42%', '3 / 7 +2']);
+  assert.deepEqual(effortCandidates(over, 'pd', 8)[0], { before: '3 / 7 pd ', over: '+2', after: ' · 42%' });
+  assert.match(progressDescription(over, 'pd', 8), /, 2 person-days over plan$/);
+  assert.equal(overrunToken({ ...over, forecast: 48 }, 'pd', 8), '+1');
+  assert.equal(overrunToken({ ...over, planned: 56 }, 'pd', 8), ''); // exactly on plan
+  assert.equal(overrunToken({ ...over, planned: 0 }, 'pd', 8), ''); // nothing planned: no plan to exceed
+  assert.equal(overrunToken({ ...over, planned: 55.999 }, 'pd', 8), ''); // too small to show
+  assert.equal(overrunToken({ ...over, forecast: 20 }, 'pd', 8), ''); // under plan
 });

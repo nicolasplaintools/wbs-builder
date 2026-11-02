@@ -8,7 +8,7 @@ import {
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { effortLine, progressDescription, progressUnit } from './progress-format.js';
+import { effortParts, progressDescription, progressUnit } from './progress-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
@@ -97,12 +97,21 @@ export function drawNode(
   // the Progress view takes the longest effort line that fits beside the code
   const room = p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR;
   // a planning package has no activities yet: in the Plan view it shows only its rough estimate, if it has one
-  const totalText = pr
-    ? effortLine(pr, unit, info.hoursPerDay, room)
+  const parts = pr ? effortParts(pr, unit, info.hoursPerDay, room) : null;
+  const totalText = parts
+    ? parts.before + parts.over + parts.after
     : isAct
       ? fmtEffort(n.type === 'activity' ? n.effort : null)
       : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
-  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
+  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' });
+  if (parts?.over) { // the part beyond the plan sits on a yellow pill
+    // measured in the 13 px name font and scaled to the 11.5 px effort line
+    const ink = (str: string) => (measureText ? (measureText(str) * 11.5) / 13 : str.length * SMALL_CHAR);
+    const x = p.w - ELEMENT_PAD - ink(parts.after);
+    g.append(el('rect', { class: 'over-pill', x: x - ink(parts.over) - 2, y: 7, width: ink(parts.over) + 4,
+      height: 15, rx: 3 }));
+    total.append(parts.before, el('tspan', { class: 'over' }, parts.over), parts.after);
+  } else total.append(totalText);
   if (pr) total.append(el('title', {}, progressDescription(pr, unit, info.hoursPerDay)));
   g.append(total);
   g.classList.toggle('done', !!pr && isAct && pr.status === 'done');

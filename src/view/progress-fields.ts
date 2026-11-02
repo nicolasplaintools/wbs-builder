@@ -6,6 +6,7 @@ import { hoursOf, toUnit } from '../model/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
 import { h } from './dom.js';
 import { fmtNumber, unitName } from './format.js';
+import { overrunToken } from './progress-format.js';
 
 export type ProgressRead =
   | { error: string; field: HTMLInputElement }
@@ -52,6 +53,8 @@ export function createProgressFields(n: ActivityNode, t: Tree, planned: Planned)
     const asUnit = (hours: number) => fmtNumber(toUnit(hours, unit(), hoursPerDay));
     remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
     forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit()} · ${result.percent}%`;
+    const over = overrunToken(result, unit(), hoursPerDay);
+    if (over) forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
   }
   for (const input of [planned.value, actual, remaining]) input.addEventListener('input', refresh);
   planned.unit.addEventListener('change', refresh);
