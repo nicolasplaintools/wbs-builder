@@ -92,6 +92,7 @@ export function parseFile(input: unknown): Tree {
     settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
+    view: 'plan',
     seq: list.length,
     parents: new Map(),
   };

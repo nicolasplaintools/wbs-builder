@@ -17,14 +17,19 @@ export interface ActivityNode {
   type: 'activity';
   name: string;
   effort: Effort | null;
+  // progress, each in its own unit; missing or null = nothing recorded (remaining: derived from the plan)
+  actual?: Effort | null;
+  remaining?: Effort | null;
   children?: undefined;
 }
 export type WbsNode = ElementNode | ActivityNode;
 export interface Settings { hoursPerDay: number; displayUnit: Unit }
+export type View = 'plan' | 'progress';
 export interface Tree {
   settings: Settings;
   nodes: Record<string, WbsNode>;
   rootId: string;
+  view: View; // what the chart shows; saved with the project but not an undo step
   seq: number;
   parents: Map<string, string>;
 }
@@ -44,6 +49,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
     settings: { hoursPerDay, displayUnit },
     nodes: {},
     rootId: '',
+    view: 'plan',
     seq: 0,
     parents: new Map(), // id -> parent id; derived, rebuilt on load, never saved
   };
@@ -211,4 +217,8 @@ export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
 export function setCollapsed(tree: Tree, id: string, collapsed: boolean): void {
   const n = node(tree, id);
   if (n.type === 'element') n.collapsed = !!collapsed;
+}
+
+export function setView(tree: Tree, view: View): void {
+  tree.view = view;
 }

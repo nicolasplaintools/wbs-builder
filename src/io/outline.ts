@@ -18,7 +18,8 @@ export function parseOutline(text: string,
     displayUnit = 'pd' }: Partial<Settings> = {}): { tree: Tree; errors: [] } | { tree: null; errors: OutlineError[] } {
   const errors: OutlineError[] = [];
   const err = (line: number, message: string): void => { errors.push({ line, message }); };
-  const tree: Tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', seq: 0, parents: new Map() };
+  const tree: Tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: 'plan', seq: 0,
+    parents: new Map() };
   const stack: { id: string; line: number }[] = []; // stack[depth] = { id, line }
   const roughLine = new Map<string, number>(); // package id -> line that gave it a rough estimate
 
