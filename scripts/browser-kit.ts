@@ -3,7 +3,7 @@
 import { createServer, type Server } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import { chromium, firefox, type Browser } from 'playwright-core';
+import { chromium, firefox, webkit, type Browser } from 'playwright-core';
 
 const TYPES: Record<string,
   string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf',
@@ -24,6 +24,7 @@ export function serveDist(): { server: Server; url: string } {
 }
 
 // Needs a Chrome/Chromium: set CHROME_PATH if it is not /usr/bin/google-chrome.
-// BROWSER=firefox runs against Playwright's Firefox instead (npx playwright install firefox).
-export const launchBrowser = (): Promise<Browser> => process.env['BROWSER'] === 'firefox' ? firefox.launch() :
+// BROWSER=firefox or webkit runs Playwright's Firefox or WebKit (npx playwright install firefox webkit).
+export const launchBrowser = (): Promise<Browser> => process.env['BROWSER'] === 'firefox' ? firefox.launch()
+  : process.env['BROWSER'] === 'webkit' ? webkit.launch() :
   chromium.launch({ executablePath: process.env['CHROME_PATH'] ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });

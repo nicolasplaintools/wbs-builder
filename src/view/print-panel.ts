@@ -196,7 +196,9 @@ export function createPrintPanel(container: HTMLElement,
       } else warn.append('Use a larger paper, or print one branch.');
       warnings.append(warn);
     }
-    create.textContent = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
+    // only when it changed: replacing the label's text node between a press and its release cancels the click in WebKit
+    const label = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
+    if (create.textContent !== label) create.textContent = label;
     if (pl.count > LARGE_SHEETS) {
       warnings.append(h('p', { class: 'warn' },
         `This will create ${pl.count} sheets, which takes a while and makes a large file. `
