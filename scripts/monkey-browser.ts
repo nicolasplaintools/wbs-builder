@@ -109,7 +109,7 @@ async function session(seed: number): Promise<void> {
       if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) await yes.click();
     },
     async toolbar() {
-      await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand', '#show-activities',
+      await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand',
         '#undo', '#redo']), { timeout: 2000 }).catch(() => {});
     },
     // the settings side panel: opened, edited with valid and refused values, then closed by the button, the cross or
@@ -118,6 +118,7 @@ async function session(seed: number): Promise<void> {
       const side = page.locator('#side');
       if (!await side.isVisible()) await page.click('#settings');
       if (!await side.isVisible()) return;
+      if (rnd() < 0.2) await page.click('#show-activities');
       const r = rnd();
       if (r < 0.35) await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
       else if (r < 0.6) await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', '']));

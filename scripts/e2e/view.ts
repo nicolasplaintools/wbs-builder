@@ -72,6 +72,7 @@ await t('LVL-09 collapsing a node that holds the selection selects the collapsed
 await t('ACT-01/02 Show activities toggles; adding while hidden is never invisible', async (go) => {
   const a = await go();
   const all = await a.count();
+  await a.page.click('#settings');
   await a.page.uncheck('#show-activities');
   ok((await a.count()) < all, 'nothing hidden');
   const labels = await a.labels();

@@ -1,4 +1,5 @@
-// The project settings side panel: opens on the right of the chart, applies each change as it is made.
+// The settings side panel: opens on the right of the chart, applies each change as it is made. The checkbox for
+// showing activities lives here too; main.ts wires it (a view option, not saved with the project).
 import type { Settings, Unit } from '../model/tree.js';
 import { h } from './dom.js';
 
@@ -9,13 +10,15 @@ export function createSettingsPanel(el: HTMLElement, toggle: HTMLElement, deps: 
   const hours = h('input', { id: 'set-hours', name: 'hours', type: 'number', min: '0.5', max: '24', step: '0.5' });
   const unit = h('select', { id: 'set-unit', name: 'unit' },
     h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
+  const activities = h('input', { id: 'show-activities', type: 'checkbox', checked: '' });
   const close = h('button', { type: 'button', class: 'side-close', 'aria-label': 'Close settings' }, '×');
 
   el.replaceChildren(
     h('div', { class: 'side-head' }, h('strong', {}, 'Project settings'), close),
     h('form', { class: 'side-form' },
       h('label', { for: 'set-hours' }, 'Hours per person-day'), hours,
-      h('label', { for: 'set-unit' }, 'Show totals in'), unit),
+      h('label', { for: 'set-unit' }, 'Show totals in'), unit,
+      h('label', { class: 'side-check' }, activities, ' Show activities')),
   );
   el.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
