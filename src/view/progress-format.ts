@@ -56,9 +56,16 @@ export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number
   return (p.needsEstimate && p.status !== 'needsEstimate' ? `${text}, some work needs a remaining estimate` : text) + o;
 }
 
+// " · +5 over plan" when the forecast is beyond the plan, else nothing
+const overNote = (p: Progress, unit: Unit, hoursPerDay: number): string => {
+  const over = overrunToken(p, unit, hoursPerDay);
+  return over ? ` · ${over} over plan` : '';
+};
+
 export function summaryText(root: Progress, unit: Unit, hoursPerDay: number): string {
   if (root.empty) return 'No activities yet';
-  return `Project ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`;
+  return `Project ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`
+    + overNote(root, unit, hoursPerDay);
 }
 
 const CHAR_WIDTH = 6.4; // approx. glyph width of 11.5 px tabular figures
@@ -82,5 +89,6 @@ export function effortLine(p: Progress, unit: Unit, hoursPerDay: number, room: n
 // the sheet header of a Progress print: "Progress · 43% · Forecast 128 pd"
 export function progressHeading(root: Progress, unit: Unit, hoursPerDay: number, what = 'Progress'): string {
   return root.empty ? `${what} · No activities yet`
-    : `${what} · ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`;
+    : `${what} · ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`
+      + overNote(root, unit, hoursPerDay);
 }

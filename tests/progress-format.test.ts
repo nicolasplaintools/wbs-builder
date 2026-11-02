@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Progress } from '../src/model/progress.js';
-import { effortCandidates, overrunToken, progressDescription, progressLines, summaryText }
+import { effortCandidates, overrunToken, progressDescription, progressHeading, progressLines, summaryText }
   from '../src/view/progress-format.js';
 
 const base: Progress = { planned: 56, actual: 24, remaining: 32, forecast: 56, percent: 42, status: 'inProgress',
@@ -30,7 +30,7 @@ test('PRG-18 the description reads name-free: actual of forecast, percent, statu
 
 test('PRG-view the toolbar summary names percent and forecast, or says there is nothing yet', () => {
   assert.equal(summaryText(base, 'pd', 8), 'Project 42% · Forecast 7 pd');
-  assert.equal(summaryText({ ...base, forecast: 1024 }, 'ph', 8), 'Project 42% · Forecast 1024 ph');
+  assert.equal(summaryText({ ...base, planned: 1024, forecast: 1024 }, 'ph', 8), 'Project 42% · Forecast 1024 ph');
   assert.equal(summaryText({ ...base, empty: true }, 'pd', 8), 'No activities yet');
 });
 
@@ -44,4 +44,12 @@ test('PRG-20 the part of the forecast beyond the plan is marked on the effort li
   assert.equal(overrunToken({ ...over, planned: 0 }, 'pd', 8), ''); // nothing planned: no plan to exceed
   assert.equal(overrunToken({ ...over, planned: 55.999 }, 'pd', 8), ''); // too small to show
   assert.equal(overrunToken({ ...over, forecast: 20 }, 'pd', 8), ''); // under plan
+});
+
+test('PRG-20 the toolbar summary and the print heading say how far the project is over plan', () => {
+  const over: Progress = { ...base, planned: 40 };
+  assert.equal(summaryText(over, 'pd', 8), 'Project 42% · Forecast 7 pd · +2 over plan');
+  assert.equal(summaryText(base, 'pd', 8), 'Project 42% · Forecast 7 pd');
+  assert.equal(progressHeading(over, 'pd', 8), 'Progress · 42% · Forecast 7 pd · +2 over plan');
+  assert.equal(progressHeading(base, 'pd', 8), 'Progress · 42% · Forecast 7 pd');
 });
