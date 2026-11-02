@@ -35,6 +35,12 @@ async function open({ viewport = { width: 1400, height: 800 }, init, storageStat
   await page.goto(url);
   await page.waitForSelector('.node');
   await page.waitForTimeout(400);
+  // wait until the chart has stopped moving (a slow browser may still be settling the first view)
+  await page.waitForFunction(`new Promise((done) => {
+    const at = () => document.querySelector('.node')?.getBoundingClientRect().x;
+    const first = at();
+    setTimeout(() => done(first === at()), 150);
+  })`, null, { polling: 200 });
   const app = {
     page, context, errors,
     labels: () => page.$$eval('.node', (g) => g.map((n) => n.getAttribute('aria-label') ?? '')),

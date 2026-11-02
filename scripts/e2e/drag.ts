@@ -23,9 +23,21 @@ async function dragTo(a: App, from: string, x: number, y: number,
 const dragOnto = async (a: App, from: string, to: string, o?: { release?: boolean; steps?: number }) => dragTo(a, from,
   ...mid(await rectOf(a, to)), o);
 async function panBy(a: App, dx: number, dy: number): Promise<void> { // drag the empty canvas
-  await a.page.mouse.move(700, 760);
+  // The pointer must stay inside the window (Firefox drops moves outside it), so look for an empty spot to start from
+  // whose end point is inside too.
+  const [x, y] = await a.page.evaluate(([mx, my]) => {
+    const w = innerWidth, h = innerHeight;
+    for (let py = my > 0 ? 70 : h - 40; py > 60 && py < h; py += my > 0 ? 25 : -25) {
+      for (let px = mx > 0 ? 20 : mx < 0 ? w - 20 : 700; px > 0 && px < w; px += mx > 0 ? 25 : mx < 0 ? -25 : 25) {
+        const inside = px + mx > 0 && px + mx < w && py + my > 60 && py + my < h;
+        if (inside && document.elementFromPoint(px, py)?.classList.contains('chart')) return [px, py];
+      }
+    }
+    return [700, 760];
+  }, [dx, dy]);
+  await a.page.mouse.move(x, y);
   await a.page.mouse.down();
-  await a.page.mouse.move(700 + dx, 760 + dy, { steps: 6 });
+  await a.page.mouse.move(x + dx, y + dy, { steps: 6 });
   await a.page.mouse.up();
 }
 const undoEnabled = (a: App) => a.page.isEnabled('#undo');
