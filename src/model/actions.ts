@@ -2,6 +2,8 @@
 import {
   addActivity, addElement, composite, move, remove, rename, setEffort, setRough, type Command, type History,
 } from './commands.js';
+import { progressOf } from './progress.js';
+import { setProgress } from './progress-commands.js';
 import { rollup } from './rollup.js';
 import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
   type Tree } from './tree.js';
@@ -24,11 +26,18 @@ export function addChildActivity(history: History, parentId: string): string {
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-// fields: { name?, effort? (activities only), rough? (planning packages only: the rest take their effort from below) };
-// undefined = leave alone, effort / rough null = clear. An empty name is ignored (the old name stays). Returns true if
-// anything changed.
+export interface NodeFields {
+  name?: string;
+  effort?: Effort | null; // activities only
+  rough?: Effort | null; // planning packages only: the rest take their effort from below
+  actual?: Effort | null; // activities only
+  remaining?: Effort | null; // activities only; null = derived from the plan
+}
+
+// undefined = leave alone, effort / rough / actual / remaining null = clear. An empty name is ignored (the old name
+// stays). One undo step. Returns true if anything changed.
 export function editNode(history: History, id: string,
-  { name, effort, rough }: { name?: string; effort?: Effort | null; rough?: Effort | null } = {}): boolean {
+  { name, effort, rough, actual, remaining }: NodeFields = {}): boolean {
   const t = history.tree;
   const n = node(t, id);
   const cmds: Command[] = [];
@@ -37,14 +46,21 @@ export function editNode(history: History, id: string,
   if (effort !== undefined && n.type === 'activity' && !same(effort, n.effort)) cmds.push(setEffort(id, effort));
   if (rough !== undefined && canSetRough(t, id)
     && !same(rough, (n as { roughEffort?: Effort | null }).roughEffort)) cmds.push(setRough(id, rough));
+  if (n.type === 'activity') {
+    const patch: { actual?: Effort | null; remaining?: Effort | null } = {};
+    if (actual !== undefined && !same(actual, n.actual)) patch.actual = actual;
+    if (remaining !== undefined && !same(remaining, n.remaining)) patch.remaining = remaining;
+    if (Object.keys(patch).length) cmds.push(setProgress(id, patch));
+  }
   if (!cmds.length) return false;
   history.execute(cmds.length === 1 ? cmds[0] : composite('Edit', cmds));
   return true;
 }
 
-// what a delete takes with it: node count (the node included) and total effort in hours
-export function subtreeSummary(tree: Tree, id: string): { nodes: number; hours: number } {
-  return { nodes: subtreeIds(tree, id).length, hours: rollup(tree).get(id)!.hours };
+// what a delete takes with it: node count (the node included), total effort in hours, and the hours of recorded work
+export function subtreeSummary(tree: Tree, id: string): { nodes: number; hours: number; recorded: number } {
+  return { nodes: subtreeIds(tree, id).length, hours: rollup(tree).get(id)!.hours,
+    recorded: progressOf(tree).get(id)!.actual };
 }
 
 // returns the id to select afterwards: the next sibling, else the previous one, else the parent

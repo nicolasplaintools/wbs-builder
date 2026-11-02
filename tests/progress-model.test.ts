@@ -116,3 +116,17 @@ test('PRG-model deleting an activity with progress and undoing it brings the pro
   h.undo();
   assert.deepEqual([asAct(tree, a1).actual, asAct(tree, a1).remaining], [pd(2), pd(1)]);
 });
+
+test('PRG-05 editing a node sets the name, the plan and the progress in one undo step', async () => {
+  const { editNode, subtreeSummary } = await import('../src/model/actions.js');
+  const { tree, h, a, a1 } = sample();
+  const steps = h.undoStack.length;
+  assert.equal(editNode(h, a1, { name: 'Design it', effort: pd(4), actual: pd(1), remaining: pd(2) }), true);
+  assert.equal(h.undoStack.length, steps + 1);
+  assert.equal(asAct(tree, a1).name, 'Design it');
+  assert.deepEqual([asAct(tree, a1).effort, asAct(tree, a1).actual, asAct(tree, a1).remaining], [pd(4), pd(1), pd(2)]);
+  assert.equal(subtreeSummary(tree, a).recorded, 8); // 1 pd at 8 hours a day
+  assert.equal(editNode(h, a1, { actual: pd(1), remaining: pd(2) }), false); // nothing changed, no step
+  h.undo();
+  assert.deepEqual([asAct(tree, a1).name, asAct(tree, a1).actual ?? null], ['Design', null]);
+});

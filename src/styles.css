@@ -251,3 +251,15 @@ body {
 .status-mark.done .tick { stroke: var(--node); }
 .status-mark.needsEstimate circle { stroke: var(--danger); }
 .status-mark text { fill: var(--danger); font: 700 10px "IBM Plex Sans", sans-serif; }
+
+/* progress editing */
+.popover .row input.progress-input { width: 72px; flex: none; }
+.popover .row .unit { color: var(--muted); flex: none; white-space: nowrap; }
+.popover .row > span:first-child { width: 72px; }
+.popover .row-link { text-align: right; margin-top: -4px; }
+.popover .row .auto { margin-left: auto; padding: 0 6px; border: 1px solid var(--edge-soft); border-radius: 8px; font-size: 11px; color: var(--muted); }
+.popover .row .auto[hidden] { display: none; }
+.popover .row input::placeholder { color: var(--muted); opacity: 0.8; }
+.popover .forecast { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.popover button.link { border: 0; background: none; color: var(--accent); padding: 0 4px; text-decoration: underline; }
+.popover .row input:disabled, .popover .row select:disabled { opacity: 0.7; }

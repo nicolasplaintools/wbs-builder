@@ -46,8 +46,8 @@ test('effort can be edited on activities only', () => {
 test('delete summary counts the subtree and its effort; '
   + 'delete selects the next sibling, else the previous, else the parent', () => {
   const { tree, h, root, a, b } = sample();
-  assert.deepEqual(subtreeSummary(tree, a), { nodes: 3, hours: 36 });
-  assert.deepEqual(subtreeSummary(tree, b), { nodes: 2, hours: 0 });
+  assert.deepEqual(subtreeSummary(tree, a), { nodes: 3, hours: 36, recorded: 0 });
+  assert.deepEqual(subtreeSummary(tree, b), { nodes: 2, hours: 0, recorded: 0 });
   assert.equal(subtreeSummary(tree, root).nodes, 6);
   assert.equal(deleteNode(h, a), b); // next sibling
   assert.equal(tree.nodes[a], undefined);

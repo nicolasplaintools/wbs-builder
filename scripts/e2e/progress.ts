@@ -1,6 +1,6 @@
 // Browser cases (progress view) from the "Progress (planned)" tab: the Plan | Progress switch and the boxes.
 import { readFileSync } from 'node:fs';
-import { t, eq, ok, type App } from './harness.js';
+import { t, eq, ok, type App, type Go } from './harness.js';
 
 // a project with recorded progress, made by saving the sample, editing the file and dropping it back on the chart
 async function withProgress(a: App): Promise<void> {
@@ -85,4 +85,161 @@ await t('PRG-view the chosen view is saved with the project and restored after a
   await a.page.waitForSelector('.node');
   eq(await a.page.getAttribute('#view-progress', 'aria-pressed'), 'true');
   ok((await a.page.textContent('#progress-summary'))!.length > 0, 'no summary after the reload');
+});
+
+// ---------------------------------------------------------------- editing (step 5)
+const figures = async (a: App, name: string): Promise<[number, number]> => {
+  const m = /([\d.]+) of ([\d.]+) person-day/.exec((await label(a, name))!);
+  if (!m) throw new Error(`no progress figures in "${await label(a, name)}"`);
+  return [Number(m[1]), Number(m[2])];
+};
+const progressView = async (go: Go): Promise<App> => {
+  const a = await go({ init: noPicker });
+  await a.page.click('#view-progress');
+  return a;
+};
+const edit = async (a: App, name: string): Promise<void> => {
+  await a.click(name);
+  await a.page.keyboard.press('F2');
+};
+
+await t('PRG-05 the progress popover: planned read-only, remaining auto until typed, one undo step', async (go) => {
+  const a = await progressView(go);
+  await edit(a, 'Design API'); // planned 3 pd
+  ok(await a.page.locator('.popover input[name=value]').isDisabled(), 'planned should be read-only');
+  eq(await a.page.evaluate(() => (document.activeElement as HTMLInputElement).name), 'actual', 'focus');
+  const forecast = () => a.page.textContent('.popover .forecast');
+  eq(await forecast(), 'Forecast 3 pd · 0%');
+  await a.page.fill('.popover input[name=actual]', '1');
+  eq(await forecast(), 'Forecast 3 pd · 33%');
+  eq(await a.page.getAttribute('.popover input[name=remaining]', 'placeholder'), '2', 'derived value as placeholder');
+  ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag');
+  await a.page.fill('.popover input[name=remaining]', '4');
+  ok(!(await a.page.locator('.popover .auto').isVisible()), 'auto tag stays with a typed value');
+  eq(await forecast(), 'Forecast 5 pd · 20%');
+  await a.page.fill('.popover input[name=remaining]', ''); // back to derived
+  ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag back');
+  eq(await forecast(), 'Forecast 3 pd · 33%');
+  await a.page.fill('.popover input[name=remaining]', '4');
+  await a.page.keyboard.press('Enter');
+  eq(await figures(a, 'Design API'), [1, 5]);
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+z'); // one step for the whole popover
+  ok(/0 of 3 person-days/.test((await label(a, 'Design API'))!), 'one undo should restore both fields');
+  await a.page.keyboard.press('Control+Shift+z');
+  await edit(a, 'Design API');
+  eq(await a.page.inputValue('.popover input[name=remaining]'), '4');
+  await a.page.fill('.popover input[name=remaining]', ''); // cleared: derived again, not an explicit 2
+  await a.page.keyboard.press('Enter');
+  eq(await figures(a, 'Design API'), [1, 3]);
+  await edit(a, 'Design API');
+  eq(await a.page.inputValue('.popover input[name=remaining]'), '', 'remaining should be null again');
+  await a.page.keyboard.press('Escape');
+});
+
+await t('PRG-05 invalid progress input is refused with a message and nothing changes', async (go) => {
+  const a = await progressView(go);
+  const before = await label(a, 'Design API');
+  for (const bad of ['abc', '-1', '1e3', '0x10', '999999999']) {
+    await edit(a, 'Design API');
+    await a.page.fill('.popover input[name=actual]', bad);
+    await a.page.keyboard.press('Enter');
+    ok(await a.popover().isVisible(), `"${bad}" closed the popover`);
+    ok((await a.page.textContent('.popover .form-error'))!.length > 0, `no message for "${bad}"`);
+    await a.page.keyboard.press('Escape');
+    eq(await label(a, 'Design API'), before, `"${bad}" changed the node`);
+  }
+});
+
+await t('PRG-05 Edit plan unlocks the plan; Clear progress forgets both values in one step', async (go) => {
+  const a = await progressView(go);
+  await edit(a, 'Design API');
+  await a.page.fill('.popover input[name=actual]', '2');
+  await a.page.click('.popover button:has-text("Edit plan")');
+  ok(!(await a.page.locator('.popover input[name=value]').isDisabled()), 'plan still locked');
+  await a.page.fill('.popover input[name=value]', '8');
+  eq(await a.page.textContent('.popover .forecast'), 'Forecast 8 pd · 25%');
+  await a.page.keyboard.press('Enter');
+  eq(await figures(a, 'Design API'), [2, 8]);
+  await edit(a, 'Design API');
+  await a.page.click('.popover button:has-text("Clear progress")');
+  eq(await figures(a, 'Design API'), [0, 8]);
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+z');
+  eq(await figures(a, 'Design API'), [2, 8], 'clear is one undo step');
+});
+
+await t('PRG-06 mark done with nothing recorded sets actual to planned, says so; Undo restores both', async (go) => {
+  const a = await progressView(go);
+  await a.click('Design API');
+  await a.page.keyboard.press('d');
+  ok(/Actual set to planned 3 person-days/.test((await a.page.textContent('#message'))!), 'no notice');
+  ok(/done/.test((await label(a, 'Design API'))!), 'not done');
+  eq(await figures(a, 'Design API'), [3, 3]);
+  await a.page.click('#message button:has-text("Undo")');
+  ok(/0 of 3 person-days.*not started/.test((await label(a, 'Design API'))!), 'undo from the notice');
+  ok(await a.page.isDisabled('#undo'), 'marking done was more than one undo step');
+});
+
+await t('PRG-07 mark done on a package names the count, is one undo step', async (go) => {
+  const a = await progressView(go);
+  await a.click('Discovery,');
+  await a.page.keyboard.press('d');
+  ok(/Mark 4 activities as done\?/.test((await a.page.textContent('.ctx'))!), 'no count in the confirmation');
+  await a.page.click('.ctx button:has-text("Mark done")');
+  ok(/done/.test((await label(a, 'Discovery,'))!), 'package not done');
+  ok(/done/.test((await label(a, 'Interview stakeholders'))!), 'activity not done');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+z');
+  ok(/not started/.test((await label(a, 'Discovery,'))!), 'undo should restore the package');
+  ok(/not started/.test((await label(a, 'Interview stakeholders'))!), 'undo should restore its activities');
+  ok(await a.page.isDisabled('#undo'), 'more than one undo step');
+});
+
+await t('PRG-08 D twice: done, then reopened with a derived remaining effort', async (go) => {
+  const a = await progressView(go);
+  await a.click('Build API'); // planned 10 pd
+  await a.page.keyboard.press('d');
+  ok(/10 of 10 person-days, 100 percent, done/.test((await label(a, 'Build API'))!), 'not done');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('d');
+  // actual stays at 10, so the derived remaining is 0 and nobody said it is finished
+  ok(/10 of 10 person-days, 99 percent, needs a remaining estimate/.test((await label(a, 'Build API'))!),
+    (await label(a, 'Build API'))!);
+});
+
+await t('PRG-15 moving a subtree with progress updates both roll-ups, and undo restores them', async (go) => {
+  const a = await go({ init: noPicker });
+  await withProgress(a);
+  await a.page.click('#view-progress');
+  const state = async () => ({ build: await figures(a, 'Build,'), design: await figures(a, 'Design,') });
+  const before = await state();
+  await a.click('Back end');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+x');
+  await a.click('Design,');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Control+v');
+  const after = await state();
+  eq(before.build[0] - after.build[0], 4, 'Build should lose the recorded work of Back end');
+  eq(after.design[0] - before.design[0], 4, 'Design should gain it');
+  await a.page.keyboard.press('Control+z');
+  eq(await state(), before, 'undo should restore both roll-ups');
+});
+
+await t('PRG-16 deleting a branch with recorded work says so', async (go) => {
+  const a = await go({ init: noPicker });
+  await withProgress(a);
+  await a.click('Back end');
+  await a.page.keyboard.press('Delete');
+  ok(/Includes 4 person-days of recorded work/.test((await a.page.textContent('.ctx'))!),
+    await a.page.textContent('.ctx') ?? '');
+  await a.page.keyboard.press('Escape');
+  await a.click('Interview stakeholders');
+  await a.page.keyboard.press('Delete');
+  ok(/Includes 2 person-days of recorded work/.test((await a.page.textContent('.ctx'))!), 'one activity');
+  await a.page.keyboard.press('Escape');
+  await a.click('Prototype'); // nothing recorded: no extra line
+  await a.page.keyboard.press('Delete');
+  ok(!/recorded work/.test((await a.page.textContent('.ctx'))!), 'a line about work that was never recorded');
 });

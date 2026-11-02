@@ -4,6 +4,7 @@ import { demoTree } from './io/demo.js';
 import { NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild,
   reorder } from './model/actions.js';
 import { History, move, setSettings } from './model/commands.js';
+import { clearProgress, markDone, reopen } from './model/progress-commands.js';
 import type { Viewport } from './view/viewport.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from './model/levels.js';
 import { ModelError, canAddActivity, canAddElement, element, node, parentOf, setCollapsed, setView,
@@ -19,8 +20,9 @@ import { navigate } from './view/nav.js';
 import { createOverlays } from './view/overlays.js';
 import { createPrintPanel } from './view/print-panel.js';
 import { createSettingsPanel } from './view/settings-panel.js';
-import { progressOf } from './model/progress.js';
+import { isDone, progressOf } from './model/progress.js';
 import { summaryText } from './view/progress-format.js';
+import { fmtEffort } from './view/format.js';
 
 const $ = byId;
 initShell();
@@ -137,6 +139,9 @@ const overlays = createOverlays($('canvas'), chart, {
   onAddElement: (id) => addAndEdit(addChildElement, id),
   onAddActivity: (id) => addAndEdit(addChildActivity, id),
   onApply: (id, fields) => attempt(() => editNode(history, id, fields)),
+  onMarkDone: (id) => markNodeDone(id),
+  onReopen: (id) => { attempt(() => history.execute(reopen(id))); chart.focus(); },
+  onClearProgress: (id) => attempt(() => history.execute(clearProgress(id))),
   onDiscardNew: (id) => { // a node added and then cancelled leaves nothing behind, not even an undo step
     const parent = parentOf(tree, id);
     if (history.undoStack.at(-1)?.id !== id || !history.discardLast()) return;
@@ -146,6 +151,17 @@ const overlays = createOverlays($('canvas'), chart, {
   onPrintBranch: () => printPanel.open({ scope: 'branch' }),
   isBarSuppressed: () => printPanel.isOpen, // the print dialog is the only thing to act on
 });
+
+// an activity with nothing recorded takes its planned effort as actual: said in one line, with a way back
+function markNodeDone(id: string): void {
+  const n = node(tree, id);
+  const assumed = n.type === 'activity' && !n.actual && n.remaining?.value !== 0 ? n.effort : null;
+  if (attempt(() => history.execute(markDone(id))) && assumed) {
+    bar.ask({ text: `Actual set to planned ${fmtEffort(assumed)}.`,
+      actions: [{ label: 'Undo', run: () => { history.undo(); } }, { label: 'Dismiss' }] });
+  }
+  chart.focus();
+}
 
 const printPanel = createPrintPanel($('canvas'), {
   chart,
@@ -207,6 +223,11 @@ chart.svg.addEventListener('keydown', (e) => {
     if (step && 'select' in step) chart.select(step.select);
     else if (step) { setCollapsed(tree, step.expand, false); changed(); }
   } else if (key === 'F2' || key === 'Enter') overlays.openForm(id);
+  else if ((key === 'd' || key === 'D') && tree.view === 'progress') {
+    const n = node(tree, id);
+    if (n.type === 'activity' && isDone(n)) attempt(() => history.execute(reopen(id)));
+    else overlays.openMarkDone(id);
+  }
   else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) overlays.openConfirm(id);
   else if (key === 'Insert') {
     if (e.shiftKey ? canAddActivity(tree, id) : canAddElement(tree,

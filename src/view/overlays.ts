@@ -1,18 +1,23 @@
 // Floating UI next to the selected node: the context toolbar (with inline delete confirmation)
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
-import { subtreeSummary } from '../model/actions.js';
+import { subtreeSummary, type NodeFields } from '../model/actions.js';
 import { parseEffortInput } from '../model/effort.js';
-import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, type Effort, type Tree,
+import { isDone } from '../model/progress.js';
+import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtreeIds, type Effort, type Tree,
   type Unit } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { fmtTotal } from './format.js';
+import { createProgressFields } from './progress-fields.js';
 
 export interface OverlayHandlers {
   getTree: () => Tree;
   onAddElement: (id: string) => void;
   onAddActivity: (id: string) => void;
-  onApply: (id: string, fields: { name: string; effort?: Effort | null; rough?: Effort | null }) => void;
+  onApply: (id: string, fields: NodeFields) => void;
+  onMarkDone: (id: string) => void;
+  onReopen: (id: string) => void;
+  onClearProgress: (id: string) => void;
   onDelete: (id: string) => void;
   onDiscardNew: (id: string) => void;
   onPrintBranch: (id: string) => void;
@@ -26,8 +31,8 @@ const NAME_HINT: Record<'element' | 'activity', string> = {
 };
 
 export function createOverlays(container: HTMLElement, chart: Chart,
-  { getTree, onAddElement, onAddActivity, onApply, onDelete, onDiscardNew, onPrintBranch,
-    isBarSuppressed = () => false }: OverlayHandlers) {
+  { getTree, onAddElement, onAddActivity, onApply, onMarkDone, onReopen, onClearProgress, onDelete, onDiscardNew,
+    onPrintBranch, isBarSuppressed = () => false }: OverlayHandlers) {
   const bar = h('div', { class: 'ctx', role: 'toolbar', 'aria-label': 'Node actions' });
   const pop = h('form', { class: 'popover', 'aria-label': 'Edit node' });
   bar.hidden = true;
@@ -62,6 +67,8 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     return b;
   }
 
+  const hasActivities = (t: Tree, id: string): boolean => subtreeIds(t, id).some((i) => node(t, i).type === 'activity');
+
   function buildActions(id: string): void {
     const t = getTree();
     const els: HTMLElement[] = [];
@@ -70,6 +77,11 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id),
       { title: 'Add activity (Shift+Insert)' }));
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
+    if (t.view === 'progress') {
+      const n = node(t, id);
+      if (n.type === 'activity' && isDone(n)) els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
+      else if (hasActivities(t, id)) els.push(button('Mark done', () => openMarkDone(id), { title: 'Mark done (D)' }));
+    }
     if (id !== t.rootId
       && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id),
         { title: 'Print this branch to PDF' }));
@@ -80,13 +92,35 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   function openConfirm(id: string): void {
     dismissed = false;
     const t = getTree();
-    const { nodes, hours } = subtreeSummary(t, id);
+    const { nodes, hours, recorded } = subtreeSummary(t, id);
     const { displayUnit, hoursPerDay } = t.settings;
     const text = h('span', { class: 'ctx-text' },
       `Delete “${node(t, id).name}”? ${nodes} node${nodes === 1 ? '' : 's'}, `
-      + `${fmtTotal(hours, displayUnit, hoursPerDay)} go with it.`);
+      + `${fmtTotal(hours, displayUnit, hoursPerDay)} go with it.`
+      + (recorded > 0 ? ` Includes ${fmtTotal(recorded, displayUnit, hoursPerDay)} of recorded work.` : ''));
     const yes = button('Delete', () => { mode = 'actions'; barSig = ''; onDelete(id); returnFocus(); },
       { danger: true });
+    const no = button('Cancel', () => { mode = 'actions'; barSig = ''; update(); returnFocus(); });
+    bar.replaceChildren(text, yes, no);
+    mode = 'confirm';
+    forId = id;
+    pop.hidden = true;
+    update();
+    yes.focus();
+  }
+
+  // marking a package done touches every activity below it, so it asks first and names how many
+  function openMarkDone(id: string): void {
+    const t = getTree();
+    const n = node(t, id);
+    if (n.type === 'activity') { onMarkDone(id); return; }
+    const open = subtreeIds(t, id).filter((i) => {
+      const m = node(t, i);
+      return m.type === 'activity' && !isDone(m);
+    }).length;
+    if (!open) { bar.replaceChildren(h('span', { class: 'ctx-text' }, 'Everything below is already done.')); return; }
+    const text = h('span', { class: 'ctx-text' }, `Mark ${open} ${open === 1 ? 'activity' : 'activities'} as done?`);
+    const yes = button('Mark done', () => { mode = 'actions'; barSig = ''; onMarkDone(id); returnFocus(); });
     const no = button('Cancel', () => { mode = 'actions'; barSig = ''; update(); returnFocus(); });
     bar.replaceChildren(text, yes, no);
     mode = 'confirm';
@@ -120,9 +154,24 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const rows: HTMLElement[] = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
     let effort: EffortRow | null = null;
     let rough: EffortRow | null = null; // a planning package may carry a rough top-down estimate
+    let progress: ReturnType<typeof createProgressFields> | null = null;
     if (n.type === 'activity') {
-      effort = effortRow('Effort', n.effort, t.settings.displayUnit);
+      const tracking = t.view === 'progress';
+      effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
       rows.push(effort.row);
+      if (tracking) { // the plan is read-only here until "Edit plan" is chosen
+        const { value, unit } = effort;
+        value.disabled = unit.disabled = true;
+        const edit = button('Edit plan', () => {
+          value.disabled = unit.disabled = false;
+          edit.parentElement?.remove();
+          value.focus();
+        }, { title: 'Change the planned effort' });
+        edit.classList.add('link');
+        rows.push(h('div', { class: 'row-link' }, edit));
+        progress = createProgressFields(n, t, effort);
+        rows.push(...progress.rows);
+      }
     } else if (canSetRough(t, id)) {
       rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
       rows.push(rough.row);
@@ -131,22 +180,29 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const apply = h('button', { type: 'submit' }, 'Apply');
     const discard = () => { close(); if (fresh) onDiscardNew(id); };
     const cancel = button('Cancel', discard);
-    pop.replaceChildren(...rows, problem, h('div', { class: 'actions' }, apply, cancel));
+    const clear = progress && n.type === 'activity' && (n.actual || n.remaining)
+      ? button('Clear progress', () => { close(); onClearProgress(id); },
+        { title: 'Forget actual and remaining effort' })
+      : null;
+    pop.replaceChildren(...rows, problem, h('div', { class: 'actions' }, ...(clear ? [clear] : []), apply, cancel));
+    const refuse = (message: string, field: HTMLInputElement): void => {
+      problem.textContent = message;
+      problem.hidden = false;
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    };
     pop.onsubmit = (e) => {
       e.preventDefault();
-      const fields: { name: string; effort?: Effort | null; rough?: Effort | null } = { name: name.value };
+      const fields: NodeFields = { name: name.value };
       for (const [field, row] of [['effort', effort], ['rough', rough]] as const) {
         if (!row) continue;
         const parsed = parseEffortInput(row.value.value);
-        if (parsed.error !== undefined) { // refused inline: the form stays open and the stored value is untouched
-          problem.textContent = parsed.error;
-          problem.hidden = false;
-          row.value.setAttribute('aria-invalid', 'true');
-          row.value.focus();
-          return;
-        }
+        if (parsed.error !== undefined) return refuse(parsed.error, row.value); // the form stays open, nothing changes
         fields[field] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value as Unit };
       }
+      const read = progress?.read();
+      if (read?.error !== undefined) return refuse(read.error, read.field);
+      if (read) Object.assign(fields, read);
       close();
       onApply(id, fields);
     };
@@ -157,8 +213,9 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     forId = id;
     bar.hidden = true;
     update();
-    name.focus();
-    name.select();
+    const first = progress?.actual ?? name;
+    first.focus();
+    first.select();
   }
 
   function close(): void {
@@ -183,7 +240,9 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }
     if (mode === 'actions') {
-      const sig = `${id}|${kind(t, id)}|${canAddElement(t, id)}|${canAddActivity(t, id)}`;
+      const n = node(t, id);
+      const sig = `${id}|${kind(t, id)}|${canAddElement(t, id)}|${canAddActivity(t, id)}|${t.view}`
+        + `|${n.type === 'activity' && isDone(n)}`;
       if (sig !== barSig) { barSig = sig; buildActions(id); }
     }
     // above the node; for activities below it, so the work package header stays visible
@@ -212,6 +271,6 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     }
   });
 
-  return { openForm, openConfirm, get busy() { return mode !== 'actions'; },
+  return { openForm, openConfirm, openMarkDone, get busy() { return mode !== 'actions'; },
     get editing() { return mode === 'form'; } };
 }
