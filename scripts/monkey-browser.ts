@@ -112,12 +112,21 @@ async function session(seed: number): Promise<void> {
       await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand', '#show-activities',
         '#undo', '#redo']), { timeout: 2000 }).catch(() => {});
     },
+    // the settings side panel: opened, edited with valid and refused values, then closed by the button, the cross or
+    // Escape, or left open while the monkey carries on (undo, redo, new and open must refresh it)
     async settings() {
-      await page.click('#settings');
-      if (!await page.locator('#side').isVisible()) return;
-      if (rnd() < 0.5) await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
+      const side = page.locator('#side');
+      if (!await side.isVisible()) await page.click('#settings');
+      if (!await side.isVisible()) return;
+      const r = rnd();
+      if (r < 0.35) await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
+      else if (r < 0.6) await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', '']));
       else await page.selectOption('#set-unit', pick(['pd', 'ph']));
-      await page.click(pick(['.side-close', '#settings']));
+      if (r < 0.6) await page.keyboard.press('Enter');
+      const close = rnd();
+      if (close < 0.3) await page.click('.side-close');
+      else if (close < 0.5) await page.click('#settings');
+      else if (close < 0.7) await page.keyboard.press('Escape');
     },
     async printPanel() {
       await page.click('#print');
@@ -143,7 +152,7 @@ async function session(seed: number): Promise<void> {
     },
   };
   const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3,
-    confirmDelete: 2, toolbar: 5, settings: 1, printPanel: 1, createPdf: 1, ctxButton: 4, rough: 2,
+    confirmDelete: 2, toolbar: 5, settings: 3, printPanel: 1, createPdf: 1, ctxButton: 4, rough: 2,
     roughOnPlanning: 4 };
   const bag = Object.entries(weights).flatMap(([k,
     w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
@@ -199,6 +208,23 @@ async function session(seed: number): Promise<void> {
       return '';
     });
     if (rough) throw new Error(`${label}: ${rough}`);
+    // an open settings panel shows the project's values: hours in (0, 24] and the unit the totals are shown in
+    const panel = await page.evaluate(() => {
+      const side = document.getElementById('side') as HTMLElement;
+      const toggle = document.getElementById('settings') as HTMLElement;
+      const open = !side.hidden;
+      if (toggle.getAttribute('aria-expanded') !== String(open)) return 'the settings button disagrees with the panel';
+      if (!open) return '';
+      const hours = Number((document.getElementById('set-hours') as HTMLInputElement).value);
+      if (!(hours > 0 && hours <= 24)) return `the panel shows ${hours} hours per day`;
+      const unit = (document.getElementById('set-unit') as HTMLSelectElement).value;
+      const total = document.querySelector('.node .total')?.textContent ?? '';
+      if (total && !total.includes(unit === 'pd' ? 'person-day' : 'person-hour')) {
+        return `the panel says ${unit} but the project total reads "${total}"`;
+      }
+      return '';
+    });
+    if (panel) throw new Error(`${label}: ${panel}`);
   };
 
   for (let i = 0; i < steps; i++) {
