@@ -11,6 +11,7 @@ export interface LayoutOptions {
   hGap: number;
   vGap: number;
   activityGap: number;
+  packageGap: number;
   lineHeight: number;
   charWidth: number;
   maxLines: number;
@@ -39,7 +40,8 @@ export const DEFAULTS: LayoutOptions = {
   activityWidth: 160,
   hGap: 24,         // horizontal gap between sibling slots
   vGap: 48,         // vertical gap between levels
-  activityGap: 10,  // gap between a work package and its first activity, and between activities
+  activityGap: 10,  // gap between activities
+  packageGap: 20,   // gap between a work package and its first activity: room for the collapse button below it
   lineHeight: 17,
   charWidth: 6,     // average glyph width of 13 px Plex Sans Condensed, for the default measurer
   maxLines: 3,
@@ -55,6 +57,7 @@ export const estimateLines = (text: string, maxChars: number, maxLines: number):
 export const ELEMENT_PAD = 10;
 export const ACTIVITY_BAR = 4;
 export const ACTIVITY_INSET = 2 * ELEMENT_PAD + ACTIVITY_BAR; // text width = node width - inset
+export const CHEVRON_HEIGHT = 14; // the collapse button hangs just below its box, clear of the progress bar
 export const HEADER_HEIGHT = 15; // code + total row
 export const nodeHeight = (lines: number, lineHeight: number): number => 8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8;
 
@@ -87,7 +90,7 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
   const hasActs = (n: ElementNode) => o.showActivities && !n.collapsed && n.children.length > 0
     && node(tree, n.children[0]).type === 'activity';
   const stackHeight = (n: ElementNode) => n.children.reduce((sum,
-    a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, 0);
+    a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, o.packageGap - o.activityGap);
   const byDepth: HierarchyPointNode<string>[][] = [];
   pt.each((d) => { (byDepth[d.depth] ??= []).push(d); });
   const rowTop: number[] = [];
@@ -111,7 +114,7 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
   const nodes = new Map<string, Placed>();
   const edges: Edge[] = [];
   const placeActivities = (n: ElementNode, left: number, bottom: number) => {
-    let y = bottom + o.activityGap;
+    let y = bottom + o.packageGap;
     for (const a of n.children) {
       const act = node(tree, a) as ActivityNode;
       const ah = activityHeight(act);

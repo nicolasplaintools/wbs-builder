@@ -142,3 +142,11 @@ test('layout: no two nodes overlap, activities included, even when work packages
     }
   }
 });
+
+test('layout: the collapse button below a work package leaves room before its first activity', async () => {
+  const { CHEVRON_HEIGHT } = await import('../src/layout/layout.js');
+  const { tree, a, a1 } = sample();
+  const res = layout(tree);
+  const wp = res.nodes.get(a)!;
+  assert.ok(res.nodes.get(a1)!.y >= wp.y + wp.h + 1 + CHEVRON_HEIGHT + 2, 'button overlaps the first activity');
+});

@@ -4,7 +4,7 @@ import { codes } from '../model/numbering.js';
 import { progressOf, type Progress, type Status } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree, type View, type WbsNode } from '../model/tree.js';
-import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult,
+import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult,
   type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
@@ -94,7 +94,8 @@ export function buildPrintModel(
     };
   });
   return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
-    bounds: { width: result.width, height: result.height }, rootId };
+    bounds: { width: result.width, height: Math.max(result.height, ...nodes.map(
+      (it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0))) }, rootId };
 }
 
 // a node as shapes (SVG source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
@@ -158,9 +159,9 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   if (p.hidden) { // a collapsed node shows how many nodes it hides
     const label = `+${p.hidden}`;
     const w = Math.max(18, label.length * 7 + 10);
-    shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h - 8}" width="${w}" height="16" rx="8" fill="#fff" `
-      + `stroke="${EDGE}" stroke-width="1.25"/>`);
-    text(num(p.w / 2), p.h + 4, 11, INK, label, 'middle');
+    shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h + 1}" width="${w}" height="${CHEVRON_HEIGHT}" rx="7" `
+      + `fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
+    text(num(p.w / 2), p.h + 12, 11, INK, label, 'middle');
   }
   shapes.push('</g>');
   it.parts = { shapes: shapes.join(''), texts };

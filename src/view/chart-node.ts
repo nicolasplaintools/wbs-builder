@@ -3,7 +3,7 @@ import type { Progress, Status } from '../model/progress.js';
 import type { Roll } from '../model/rollup.js';
 import { element, parentOf, type Kind, type Unit, type Tree, type WbsNode } from '../model/tree.js';
 import {
-  ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, type LayoutResult, type Placed,
+  ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, type LayoutResult, type Placed,
 } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
@@ -141,16 +141,16 @@ export function drawNode(
   if (info.chevron) {
     const collapsed = n.type === 'element' && n.collapsed;
     const label = collapsed ? `+${p.hidden}` : '−';
-    const w = collapsed ? Math.max(18, label.length * 7 + 10) : 16;
+    const w = collapsed ? Math.max(18, label.length * 7 + 10) : CHEVRON_HEIGHT;
     const chev = el('g', {
       class: 'chev',
       'data-chevron': p.id,
-      transform: `translate(${p.w / 2} ${p.h})`,
+      transform: `translate(${p.w / 2} ${p.h + 1 + CHEVRON_HEIGHT / 2})`, // outside the box, below its bottom edge
       role: 'button',
       'aria-label': collapsed ? 'Expand' : 'Collapse',
     });
     chev.append(
-      el('rect', { x: -w / 2, y: -8, width: w, height: 16, rx: 8 }),
+      el('rect', { x: -w / 2, y: -CHEVRON_HEIGHT / 2, width: w, height: CHEVRON_HEIGHT, rx: CHEVRON_HEIGHT / 2 }),
       el('text', { y: 4, 'text-anchor': 'middle' }, label),
     );
     g.append(chev);
