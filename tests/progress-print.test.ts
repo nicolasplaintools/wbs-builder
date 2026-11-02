@@ -101,7 +101,7 @@ test('PRG-20 an overrun prints as a gray pill with black text, still without col
   s.h.execute(setProgress(s.a1, { actual: pd(1), remaining: pd(5) })); // Design planned 3 pd, forecast 6 pd
   const m = buildPrintModel(s.tree, { view: 'progress' });
   const design = m.nodes.find((n) => n.p.id === s.a1)!;
-  assert.deepEqual([design.parts3?.over, design.total.includes('+3')], ['+3', true]);
+  assert.equal(design.over, '+3');
   const svg = tileSvg(m, whole(m), { texts: true });
   assert.match(svg, /fill="#C8C8C8"/);
   assert.ok(tileTexts(m, whole(m)).some((t) => t.str === '+3' && t.fill === '#000'));

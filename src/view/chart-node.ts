@@ -8,7 +8,7 @@ import {
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { effortParts, progressDescription, progressUnit } from './progress-format.js';
+import { barPieces, effortLine, overrunToken, progressDescription, progressUnit } from './progress-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
@@ -97,28 +97,30 @@ export function drawNode(
   // the Progress view takes the longest effort line that fits beside the code
   const room = p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR;
   // a planning package has no activities yet: in the Plan view it shows only its rough estimate, if it has one
-  const parts = pr ? effortParts(pr, unit, info.hoursPerDay, room) : null;
-  const totalText = parts
-    ? parts.before + parts.over + parts.after
+  const totalText = pr
+    ? effortLine(pr, unit, info.hoursPerDay, room)
     : isAct
       ? fmtEffort(n.type === 'activity' ? n.effort : null)
       : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
-  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' });
-  if (parts?.over) { // the part beyond the plan sits on a yellow pill
-    // measured in the 13 px name font and scaled to the 11.5 px effort line
-    const ink = (str: string) => (measureText ? (measureText(str) * 11.5) / 13 : str.length * SMALL_CHAR);
-    const x = p.w - ELEMENT_PAD - ink(parts.after);
-    g.append(el('rect', { class: 'over-pill', x: x - ink(parts.over) - 2, y: 7, width: ink(parts.over) + 4,
-      height: 15, rx: 3 }));
-    total.append(parts.before, el('tspan', { class: 'over' }, parts.over), parts.after);
-  } else total.append(totalText);
+  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
   if (pr) total.append(el('title', {}, progressDescription(pr, unit, info.hoursPerDay)));
   g.append(total);
   g.classList.toggle('done', !!pr && isAct && pr.status === 'done');
-  if (pr && !pr.empty) { // a thin bar along the bottom edge: track, then the share complete
+  if (pr && !pr.empty) { // a thin bar along the bottom edge: the plan, the part beyond it, and the share complete
     const w = p.w - pad - ELEMENT_PAD;
-    g.append(el('rect', { class: 'p-track', x: pad, y: p.h - 6, width: w, height: 3, rx: 1.5 }),
-      el('rect', { class: 'p-fill', x: pad, y: p.h - 6, width: (w * pr.percent) / 100, height: 3, rx: 1.5 }));
+    const pieces = barPieces(pr, w);
+    for (const q of pieces) {
+      const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
+      g.append(el('rect', { class: 'p-track', x: pad + q.x, y, width: q.w, height: h, rx: h / 2 }),
+        el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
+    }
+    const over = overrunToken(pr, unit, info.hoursPerDay);
+    if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name
+      const pw = Math.max(18, over.length * 5.6 + 8);
+      const x = Math.min(Math.max(pad + pieces[1].x + pieces[1].w / 2 - pw / 2, pad), pad + w - pw);
+      g.append(el('rect', { class: 'over-pill', x, y: p.h - 18.5, width: pw, height: 11, rx: 3 }),
+        el('text', { class: 'over-text', x: x + pw / 2, y: p.h - 10, 'text-anchor': 'middle' }, over));
+    }
   }
   const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
     progressDescription(pr, unit, info.hoursPerDay));

@@ -14,8 +14,6 @@ export const STATUS_TEXT: Record<Status, string> = {
 
 const shown = (hours: number, unit: Unit, hoursPerDay: number): string => fmtNumber(toUnit(hours, unit, hoursPerDay));
 
-export interface EffortParts { before: string; over: string; after: string }
-
 // how far the forecast goes beyond the plan, as "+2" in the shown unit; '' when it does not (or nothing was planned)
 export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): string {
   if (p.empty || !(p.planned > 0) || p.forecast - p.planned <= 1e-9) return '';
@@ -23,27 +21,32 @@ export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): stri
   return v === '0' ? '' : `+${v}`;
 }
 
-// the effort line in three parts so the overrun can be drawn on its own, longest first, so a box too narrow for the
-// first can take the next: "3 / 7 pd +2 · 43%", then without the unit, then without the percent. No percent while
-// nothing is recorded; "?" when the remaining effort is a guess; "~" when a rough estimate is in the figures
-export function effortCandidates(p: Progress, unit: Unit, hoursPerDay: number): EffortParts[] {
-  if (p.empty) return [{ before: '–', over: '', after: '' }];
+// the effort line, longest first, so a box too narrow for the first can take the next: "3 / 7 pd · 43%", then without
+// the unit, then without the percent. No percent while nothing is recorded; "?" when the remaining effort is a guess;
+// "~" when a rough estimate is in the figures
+export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): string[] {
+  if (p.empty) return ['–'];
   const base = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)} / ${shown(p.forecast, unit, hoursPerDay)}`
     + (p.needsEstimate ? '?' : '');
-  const over = overrunToken(p, unit, hoursPerDay);
-  const gap = over ? ' ' : '';
   const pct = p.actual > 0 || p.status === 'done' ? ` · ${p.percent}%` : '';
-  const all: EffortParts[] = [
-    { before: `${base} ${unit}${gap}`, over, after: pct },
-    { before: `${base}${gap}`, over, after: pct },
-    { before: `${base}${gap}`, over, after: '' },
-  ];
-  const text = (q: EffortParts) => q.before + q.over + q.after;
-  return all.filter((q, i) => all.findIndex((r) => text(r) === text(q)) === i);
+  return [...new Set([`${base} ${unit}${pct}`, `${base}${pct}`, base])];
 }
 
-export const progressLines = (p: Progress, unit: Unit, hoursPerDay: number): string[] =>
-  effortCandidates(p, unit, hoursPerDay).map((q) => q.before + q.over + q.after);
+// the bar along the bottom of a box, `width` px long and scaled to the forecast. Within the plan it is one piece. Over
+// plan the planned part is a thin piece and the part beyond it a thicker one, so the step shows where the plan ended;
+// `fill` is how much of each piece is actual work (the rest is the remaining effort)
+export interface BarPiece { x: number; w: number; fill: number; thin: boolean }
+export function barPieces(p: Progress, width: number): BarPiece[] {
+  if (p.empty) return [];
+  const over = p.planned > 0 && p.forecast - p.planned > 1e-9;
+  if (!over) return [{ x: 0, w: width, fill: (width * p.percent) / 100, thin: false }];
+  const planW = (width * p.planned) / p.forecast;
+  const done = p.status === 'done' ? width : Math.min((width * p.actual) / p.forecast, width);
+  return [
+    { x: 0, w: planW, fill: Math.min(done, planW), thin: true },
+    { x: planW, w: width - planW, fill: Math.max(done - planW, 0), thin: false },
+  ];
+}
 
 // "3 of 7 person-days, 43 percent, in progress"
 export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number): string {
@@ -75,15 +78,9 @@ export const progressUnit = (n: WbsNode, displayUnit: Unit): Unit =>
   (n.type === 'activity' ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? displayUnit;
 
 // the longest effort line that fits in `room` px; the shortest one when none does
-export function effortParts(p: Progress, unit: Unit, hoursPerDay: number, room: number): EffortParts {
-  const lines = effortCandidates(p, unit, hoursPerDay);
-  const len = (q: EffortParts) => q.before.length + q.over.length + q.after.length;
-  return lines.find((q) => len(q) * CHAR_WIDTH <= room) ?? lines[lines.length - 1];
-}
-
 export function effortLine(p: Progress, unit: Unit, hoursPerDay: number, room: number): string {
-  const q = effortParts(p, unit, hoursPerDay, room);
-  return q.before + q.over + q.after;
+  const lines = progressLines(p, unit, hoursPerDay);
+  return lines.find((l) => l.length * CHAR_WIDTH <= room) ?? lines[lines.length - 1];
 }
 
 // the sheet header of a Progress print: "Progress · 43% · Forecast 128 pd"

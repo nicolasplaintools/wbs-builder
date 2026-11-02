@@ -8,7 +8,7 @@ import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type 
   type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
-import { effortParts, progressUnit, type EffortParts } from '../view/progress-format.js';
+import { barPieces, effortLine, overrunToken, progressUnit } from '../view/progress-format.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -33,7 +33,7 @@ export interface PrintText {
 export interface PrintNode {
   p: Placed; n: WbsNode; isAct: boolean; code: string; lines: string[]; total: string; incomplete: boolean;
   progress?: Progress | undefined;
-  parts3?: (EffortParts & { wOver: number; wAfter: number }) | undefined; // the effort line in pieces when over plan
+  over?: string; // "+2" when the forecast is beyond the plan
   parts?: { shapes: string; texts: PrintText[] };
 }
 export interface PrintModel {
@@ -70,8 +70,6 @@ export function buildPrintModel(
   const code = codes(tree);
   const { displayUnit, hoursPerDay } = tree.settings;
   const measure = measureText ?? ((s) => s.length * 6);
-  // width of a piece of the 11.5 px effort line: measured (the names are 13 px) when the font is known
-  const ink = (str: string): number => (measureText ? (measureText(str) * 11.5) / 13 : str.length * SMALL_CHAR);
   const prog = view === 'progress' && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
 
   const nodes = [...result.nodes.values()].map((p) => {
@@ -83,17 +81,16 @@ export function buildPrintModel(
     const unit = progressUnit(n, displayUnit);
     const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
     const room = p.w - pad - ELEMENT_PAD - (code.get(p.id)!.length + 1) * SMALL_CHAR;
-    const parts = pr ? effortParts(pr, unit, hoursPerDay, room) : undefined;
     return {
       p, n, isAct,
       code: code.get(p.id)!,
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: parts ? parts.before + parts.over + parts.after
+      total: pr ? effortLine(pr, unit, hoursPerDay, room)
         : !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null)
           : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
       incomplete: mode.totals && !isAct && t.incomplete && !pr,
       progress: pr,
-      parts3: parts?.over ? { ...parts, wOver: ink(parts.over), wAfter: ink(parts.after) } : undefined,
+      over: pr ? overrunToken(pr, unit, hoursPerDay) : '',
     };
   });
   return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
@@ -125,16 +122,7 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
     + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`);
   if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
   text(pad, 19, 11.5, MUTED, it.code);
-  if (it.parts3) { // the part over plan sits on a gray pill (prints are black and white)
-    const { before, over, after, wOver, wAfter } = it.parts3;
-    const overEnd = p.w - ELEMENT_PAD - wAfter;
-    shapes.push(`<rect x="${num(overEnd - wOver - 2)}" y="7" width="${num(wOver + 4)}" height="15" rx="3" `
-      + 'fill="#C8C8C8"/>');
-    const fill = it.isAct ? INK : MUTED;
-    if (after) text(p.w - ELEMENT_PAD, 19, 11.5, fill, after, 'end');
-    text(overEnd, 19, 11.5, INK, over, 'end');
-    text(overEnd - wOver, 19, 11.5, fill, before, 'end');
-  } else if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
   if (it.incomplete) {
     const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
     shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
@@ -142,13 +130,23 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   }
   const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
   it.lines.forEach((line, i) => text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line));
-  if (it.progress && !it.progress.empty) { // black and white: an outlined track with a solid fill
+  if (it.progress && !it.progress.empty) { // black and white: outlined pieces with a solid fill
     const w = p.w - pad - ELEMENT_PAD;
-    shapes.push(`<rect x="${pad}" y="${p.h - 6}" width="${w}" height="3" rx="1.5" fill="#fff" stroke="${INK}" `
-      + 'stroke-width="0.75"/>');
-    if (it.progress.percent > 0) {
-      shapes.push(`<rect x="${pad}" y="${p.h - 6}" width="${num((w * it.progress.percent) / 100)}" height="3" `
-        + `rx="1.5" fill="${INK}"/>`);
+    const pieces = barPieces(it.progress, w);
+    for (const q of pieces) {
+      const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
+      shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" fill="#fff" `
+        + `stroke="${INK}" stroke-width="0.75"/>`);
+      if (q.fill > 0) {
+        shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
+          + `fill="${INK}"/>`);
+      }
+    }
+    if (it.over && pieces[1]) { // a gray marker above the part beyond the plan; the names are drawn over it
+      const pw = Math.max(18, it.over.length * 5.6 + 8);
+      const x = Math.min(Math.max(pad + pieces[1].x + pieces[1].w / 2 - pw / 2, pad), pad + w - pw);
+      shapes.push(`<rect x="${num(x)}" y="${p.h - 18.5}" width="${num(pw)}" height="11" rx="3" fill="#C8C8C8"/>`);
+      text(num(x + pw / 2), p.h - 10, 9, INK, it.over, 'middle');
     }
   }
   if (it.progress) {

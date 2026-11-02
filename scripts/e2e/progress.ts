@@ -137,7 +137,7 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   await a.page.keyboard.press('Escape');
 });
 
-await t('PRG-20 work beyond the plan is marked on the effort line, in the popover and in the label', async (go) => {
+await t('PRG-20 work beyond the plan is drawn on the bar, in the popover and in the label', async (go) => {
   const a = await progressView(go);
   const pill = a.node('Design API').locator('.over-pill');
   eq(await pill.count(), 0, 'pill while on plan');
@@ -147,9 +147,13 @@ await t('PRG-20 work beyond the plan is marked on the effort line, in the popove
   eq(await a.page.textContent('.popover .forecast .over'), '+2 over plan');
   await a.page.keyboard.press('Enter');
   eq(await pill.count(), 1, 'pill over plan');
-  eq(await a.node('Design API').locator('.total .over').textContent(), '+2');
+  eq(await a.node('Design API').locator('.over-text').textContent(), '+2');
+  eq(await a.node('Design API').locator('.p-track').count(), 2, 'a thin planned piece and a piece beyond it');
+  const tracks = a.node('Design API').locator('.p-track');
+  const heights = await tracks.evaluateAll((r) => r.map((e) => e.getAttribute('height')));
+  eq(heights.join(), '2,4');
   ok(/2 person-days over plan$/.test((await label(a, 'Design API'))!), `label: ${await label(a, 'Design API')}`);
-  const dark = await a.page.evaluate(() => getComputedStyle(document.querySelector('.total .over')!).fill);
+  const dark = await a.page.evaluate(() => getComputedStyle(document.querySelector('.over-text')!).fill);
   eq(dark, 'rgb(35, 31, 16)', 'text on the pill');
   await a.page.click('#view-plan');
   eq(await a.page.locator('.over-pill').count(), 0, 'pill in the Plan view');
