@@ -16,11 +16,17 @@ test('sheet sizes and printable areas (12 mm margins)', () => {
   assert.deepEqual(sheetSize('Letter', 'landscape'), { w: 279.4, h: 215.9 });
 });
 
-test('a chart that fits one sheet is one tile, at 100% when it is small', () => {
+test('fit enlarges a small chart to the full width of the sheet', () => {
   const p = plan({ ...A4, bounds: { width: 600, height: 300 }, scale: { mode: 'fit', sheetsWide: 1 } });
   assert.equal(p.count, 1);
-  near(p.mmPerPx, MM_PER_PX); // never enlarged past 100%
+  near(p.mmPerPx, 273 / 600); // A4 landscape: 297 mm less two 12 mm margins, a chart of 600 px fills it
+  assert.ok(p.mmPerPx > MM_PER_PX);
   assert.equal(p.label, '1 sheet, 1 × 1');
+});
+
+test('fit never enlarges beyond the largest fixed scale, 200%', () => {
+  const p = plan({ ...A4, bounds: { width: 100, height: 50 }, scale: { mode: 'fit', sheetsWide: 1 } });
+  near(p.mmPerPx, 2 * MM_PER_PX);
 });
 
 test('fit to N sheets wide: widths and the overlap add up exactly', () => {

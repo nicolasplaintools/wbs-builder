@@ -69,8 +69,8 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
   let mmPerPx: number;
   if (scale.mode === 'fit') {
     const n = Math.min(MAX_SHEETS_WIDE, Math.max(1, Math.round(scale.sheetsWide)));
-    // a chart that is small to begin with is never blown up beyond 100%
-    mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, MM_PER_PX);
+    // fit fills the full width of N sheets; a small chart is enlarged for it, up to the largest fixed scale
+    mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
   } else {
     mmPerPx = (Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, scale.percent)) / 100) * MM_PER_PX;
   }
