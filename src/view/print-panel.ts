@@ -4,13 +4,13 @@ import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../print/m
 import { CONTENT, buildPrintModel, type ContentKind } from '../print/svg.js';
 import { LARGE_SHEETS, MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan,
   suggestSheetsWide, type Orientation, type Paper, type Scale } from '../print/tiling.js';
-import { node, type Tree } from '../model/tree.js';
+import { node, type Tree, type View } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import type { Viewport } from './viewport.js';
 
 interface PrintOptions {
-  scope: 'whole' | 'branch'; content: ContentKind; paper: Paper; orientation: Orientation;
+  scope: 'whole' | 'branch'; content: ContentKind; view: View; paper: Paper; orientation: Orientation;
   scaleMode: 'fit' | 'fixed'; sheetsWide: number; percent: number; overlap: number;
 }
 export interface PrintContext {
@@ -28,8 +28,8 @@ const select = (name: string, options: [string | number, string][], value: strin
 
 export function createPrintPanel(container: HTMLElement,
   { chart, getContext }: { chart: Chart; getContext: () => PrintContext }) {
-  const o: PrintOptions = { scope: 'whole', content: 'full', paper: 'A4', orientation: 'landscape', scaleMode: 'fit',
-    sheetsWide: 1, percent: 100, overlap: 5 };
+  const o: PrintOptions = { scope: 'whole', content: 'full', view: 'plan', paper: 'A4', orientation: 'landscape',
+    scaleMode: 'fit', sheetsWide: 1, percent: 100, overlap: 5 };
   let open = false;
   let busy = false;
   let savedView: Viewport | null = null; // zoom and pan from before a branch was shown alone
@@ -40,6 +40,7 @@ export function createPrintPanel(container: HTMLElement,
   const scopeBranch = h('input', { type: 'radio', name: 'scope', value: 'branch' });
   const branchLabel = h('span', { class: 'ellipsis' }, 'This branch');
   const content = select('content', Object.entries(CONTENT).map(([k, v]) => [k, v.label]), o.content);
+  const view = select('view', [['plan', 'Plan'], ['progress', 'Progress']], o.view);
   const paper = select('paper', Object.keys(PAPERS).map((p) => [p, p]), o.paper);
   const orientation = select('orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']], o.orientation);
   const modeFit = h('input', { type: 'radio', name: 'scaleMode', value: 'fit' });
@@ -71,6 +72,7 @@ export function createPrintPanel(container: HTMLElement,
       h('div', { class: 'opts stack' },
         choice(scopeWhole, 'Whole chart'),
         choice(scopeBranch, branchLabel))),
+    row('View', view),
     row('Content', content),
     row('Paper', paper, orientation),
     h('div', { class: 'row', role: 'group', 'aria-label': 'Scale' }, h('span', {}, 'Scale'),
@@ -127,6 +129,7 @@ export function createPrintPanel(container: HTMLElement,
   function readControls() {
     o.scope = scopeBranch.checked ? 'branch' : 'whole';
     o.content = content.value as ContentKind;
+    o.view = view.value as View;
     o.paper = paper.value as Paper;
     o.orientation = orientation.value as Orientation;
     o.scaleMode = modeFixed.checked ? 'fixed' : 'fit';
@@ -139,6 +142,8 @@ export function createPrintPanel(container: HTMLElement,
     scopeWhole.checked = o.scope === 'whole';
     scopeBranch.checked = o.scope === 'branch';
     content.value = o.content;
+    view.value = effectiveView();
+    view.disabled = o.content === 'names'; // names and codes only carry no figures
     paper.value = o.paper;
     orientation.value = o.orientation;
     modeFit.checked = o.scaleMode === 'fit';
@@ -149,6 +154,8 @@ export function createPrintPanel(container: HTMLElement,
     sheetsWide.disabled = o.scaleMode !== 'fit';
     percent.disabled = o.scaleMode !== 'fixed';
   }
+
+  const effectiveView = (): View => (o.content === 'names' ? 'plan' : o.view);
 
   const scaleOpt = (): Scale => (o.scaleMode === 'fit' ? { mode: 'fit', sheetsWide: o.sheetsWide } : { mode: 'fixed',
     percent: o.percent });
@@ -170,7 +177,8 @@ export function createPrintPanel(container: HTMLElement,
     if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
       if (o.scope === 'branch') chart.fit(); else restoreView();
     }
-    const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, measureText: ctx.measureText });
+    const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, view: effectiveView(),
+      measureText: ctx.measureText });
     const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(),
       overlapMm: o.overlap });
     summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
@@ -248,6 +256,7 @@ export function createPrintPanel(container: HTMLElement,
         tree: ctx.tree,
         rootId: root,
         content: o.content,
+        view: effectiveView(),
         paper: o.paper,
         orientation: o.orientation,
         scale: scaleOpt(),
@@ -259,7 +268,7 @@ export function createPrintPanel(container: HTMLElement,
         onProgress: (i, n) => { status.textContent = `Sheet ${i} of ${n}…`; },
       });
       const a = Object.assign(h('a'),
-        { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date) });
+        { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date, effectiveView()) });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       status.textContent = `Created ${a.download} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
@@ -287,6 +296,7 @@ export function createPrintPanel(container: HTMLElement,
       panel.hidden = false;
       o.scope = scope === 'branch' && selectedElement() ? 'branch' : 'whole';
       if (!wasOpen) {
+        o.view = ctx.tree.view; // the view on screen
         const model = buildPrintModel(ctx.tree, { rootId: rootId(), content: o.content, measureText: ctx.measureText });
         const d = defaultScale({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
           overlapMm: o.overlap });

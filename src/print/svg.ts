@@ -1,12 +1,14 @@
 // The printable chart: the same layout as on screen, drawn black on white with explicit attributes
 // (svg2pdf does not resolve CSS variables), cut into one small SVG per sheet.
 import { codes } from '../model/numbering.js';
+import { progressOf, type Progress, type Status } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
-import { node, type Tree, type WbsNode } from '../model/tree.js';
+import { node, type Tree, type View, type WbsNode } from '../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult,
   type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
+import { effortLine, progressUnit } from '../view/progress-format.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -30,10 +32,11 @@ export interface PrintText {
 }
 export interface PrintNode {
   p: Placed; n: WbsNode; isAct: boolean; code: string; lines: string[]; total: string; incomplete: boolean;
+  progress?: Progress | undefined;
   parts?: { shapes: string; texts: PrintText[] };
 }
 export interface PrintModel {
-  content: ContentKind; mode: ContentMode; result: LayoutResult; nodes: PrintNode[]; edges: Edge[];
+  content: ContentKind; view: View; mode: ContentMode; result: LayoutResult; nodes: PrintNode[]; edges: Edge[];
   bounds: { width: number; height: number }; rootId: string;
 }
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -52,12 +55,13 @@ const num = (v: number): number => Math.round(v * 100) / 100;
 export interface PrintModelOptions {
   rootId?: string;
   content?: ContentKind;
+  view?: View; // Progress adds bars, status marks and progress figures; sheets and tiling stay the same
   measureText?: ((s: string) => number) | undefined;
 }
 
 export function buildPrintModel(
   tree: Tree,
-  { rootId = tree.rootId, content = 'full', measureText }: PrintModelOptions = {},
+  { rootId = tree.rootId, content = 'full', view = 'plan', measureText }: PrintModelOptions = {},
 ): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });
@@ -65,23 +69,29 @@ export function buildPrintModel(
   const code = codes(tree);
   const { displayUnit, hoursPerDay } = tree.settings;
   const measure = measureText ?? ((s) => s.length * 6);
+  const prog = view === 'progress' && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
 
   const nodes = [...result.nodes.values()].map((p) => {
     const n = node(tree, p.id);
     const isAct = p.kind === 'activity';
     const t = totals.get(p.id)!;
     const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
+    const pr = prog?.get(p.id);
+    const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+    const room = p.w - pad - ELEMENT_PAD - (code.get(p.id)!.length + 1) * SMALL_CHAR;
     return {
       p, n, isAct,
       code: code.get(p.id)!,
       lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null) : fmtElementTotal(p.kind, t,
-        displayUnit, hoursPerDay),
-      incomplete: mode.totals && !isAct && t.incomplete,
+      total: pr ? effortLine(pr, progressUnit(n, displayUnit), hoursPerDay, room)
+        : !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null)
+          : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
+      incomplete: mode.totals && !isAct && t.incomplete && !pr,
+      progress: pr,
     };
   });
-  return { content, mode, result, nodes, edges: result.edges, bounds: { width: result.width, height: result.height },
-    rootId };
+  return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
+    bounds: { width: result.width, height: result.height }, rootId };
 }
 
 // a node as shapes (SVG source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
@@ -115,7 +125,22 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
     shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
     text(num(cx), 17.5, 10, INK, '!', 'middle');
   }
-  it.lines.forEach((line, i) => text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, INK, line));
+  const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
+  it.lines.forEach((line, i) => text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line));
+  if (it.progress && !it.progress.empty) { // black and white: an outlined track with a solid fill
+    const w = p.w - pad - ELEMENT_PAD;
+    shapes.push(`<rect x="${pad}" y="${p.h - 6}" width="${w}" height="3" rx="1.5" fill="#fff" stroke="${INK}" `
+      + 'stroke-width="0.75"/>');
+    if (it.progress.percent > 0) {
+      shapes.push(`<rect x="${pad}" y="${p.h - 6}" width="${num((w * it.progress.percent) / 100)}" height="3" `
+        + `rx="1.5" fill="${INK}"/>`);
+    }
+  }
+  if (it.progress) {
+    const status = it.progress.needsEstimate ? 'needsEstimate' : it.progress.status;
+    shapes.push(...statusShapes(status));
+    if (status === 'needsEstimate') text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle');
+  }
   if (p.hidden) { // a collapsed node shows how many nodes it hides
     const label = `+${p.hidden}`;
     const w = Math.max(18, label.length * 7 + 10);
@@ -126,6 +151,23 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   shapes.push('</g>');
   it.parts = { shapes: shapes.join(''), texts };
   return it.parts;
+}
+
+// the status badge inside the top-left corner of a box (a badge on the corner itself would be cut off at the edge of
+// the chart); centred at (5.5, 5.5), clear of the code and the effort line. The "?" text is added by the caller.
+const BADGE = 5.5;
+function statusShapes(status: Status): string[] {
+  if (status === 'notStarted') return [];
+  const at = `<g transform="translate(${BADGE} ${BADGE})">`;
+  const ring = (fill: string) => `<circle r="4.5" fill="${fill}" stroke="${INK}" stroke-width="1.25"/>`;
+  if (status === 'inProgress') {
+    return [at, ring('#fff'), `<path d="M0 -2.8 A2.8 2.8 0 0 1 0 2.8 Z" fill="${INK}"/>`, '</g>'];
+  }
+  if (status === 'done') {
+    return [at, ring(INK), '<path d="M-2.3 0.3 L-0.7 2 L2.3 -1.6" fill="none" stroke="#fff" stroke-width="1.4" '
+      + 'stroke-linecap="round" stroke-linejoin="round"/>', '</g>'];
+  }
+  return [at, ring('#fff'), '</g>'];
 }
 
 const textSvg = (t: PrintText): string => {

@@ -5,7 +5,9 @@ import { svg2pdf } from 'svg2pdf.js';
 import { FONT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintText, type Rect } from './svg.js';
 import { MARGIN_MM, plan, rowLetter, sheetSize, type Orientation, type Paper, type Plan, type Scale, type Size,
   type Tile } from './tiling.js';
-import type { Tree } from '../model/tree.js';
+import { progressOf } from '../model/progress.js';
+import type { Tree, View } from '../model/tree.js';
+import { progressHeading } from '../view/progress-format.js';
 
 const SANS = 'PlexSans';
 const FONT_FILES = [
@@ -35,7 +37,8 @@ function loadFonts(base: string): Promise<LoadedFont[]> {
 }
 
 // header, crop marks at the corners of the printable area, and the labels of the neighbouring sheets
-function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size, meta: { title: string; date: string }): void {
+function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
+  meta: { title: string; date: string; progress?: string | undefined }): void {
   const M = MARGIN_MM;
   const { w: pw, h: ph } = pl.printable;
   doc.setTextColor(0);
@@ -50,6 +53,7 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size, meta: { title:
   doc.setFont(SANS, 'normal');
   doc.setFontSize(8);
   doc.text(`Sheet ${t.label} · ${meta.date}`, size.w - M, 6.5, { align: 'right' });
+  if (meta.progress) doc.text(meta.progress, M + 3, 10.4); // clear of the crop mark at the corner
 
   doc.setLineWidth(0.2);
   for (const [cx, cy] of [[M, M], [M + pw, M], [M, M + ph], [M + pw, M + ph]]) {
@@ -65,6 +69,35 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size, meta: { title:
   if (t.col < pl.cols - 1) doc.text(`${lab(t.row, t.col + 1)} >`, M + pw + 5, M + ph / 2);
   if (t.row > 0) doc.text(`^ ${lab(t.row - 1, t.col)}`, M + pw / 2, M - 2.5, { align: 'center' });
   if (t.row < pl.rows - 1) doc.text(`v ${lab(t.row + 1, t.col)}`, M + pw / 2, M + ph + 5.5, { align: 'center' });
+}
+
+// the status marks of the Progress view, in black and white, on the first sheet below the printable area
+function drawLegend(doc: jsPDF, size: Size): void {
+  const r = 1.3;
+  let x = MARGIN_MM + r;
+  const y = size.h - 3.2;
+  doc.setFont(SANS, 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(0);
+  doc.setDrawColor(0);
+  doc.setLineWidth(0.25);
+  const label = (text: string) => { doc.text(text, x + r + 1.5, y + 0.8); x += r + 1.5 + doc.getTextWidth(text) + 6; };
+  doc.circle(x, y, r, 'S'); // in progress: a half disc
+  const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i * Math.PI) / 12);
+  const pts = half.map((a) => [x + r * 0.7 * Math.cos(a), y + r * 0.7 * Math.sin(a)] as const);
+  doc.lines(pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'F', true);
+  label('in progress');
+  doc.circle(x, y, r, 'FD'); // done: a solid disc with a white tick
+  doc.setDrawColor(255);
+  doc.lines([[0.45, 0.45], [0.9, -0.9]], x - 0.65, y + 0.05, [1, 1], 'S');
+  doc.setDrawColor(0);
+  label('done');
+  doc.circle(x, y, r, 'S'); // needs an estimate: a ring with a question mark
+  doc.setFontSize(6);
+  doc.text('?', x, y + 0.7, { align: 'center' });
+  doc.setFontSize(7);
+  label('needs a remaining estimate');
+  doc.text('bar: share complete (actual ÷ forecast)', x, y + 0.8);
 }
 
 // svg2pdf resolves fonts and styles for every <text> (about 1.5 ms each), so the shapes go through it
@@ -94,6 +127,7 @@ export interface ExportOptions {
   tree: Tree;
   rootId?: string;
   content?: ContentKind;
+  view?: View;
   paper?: Paper;
   orientation?: Orientation;
   scale: Scale;
@@ -107,7 +141,8 @@ export interface ExportOptions {
 }
 
 export async function exportPdf({
-  tree, rootId = tree.rootId, content = 'full', paper = 'A4', orientation = 'landscape', scale, overlapMm = 5,
+  tree, rootId = tree.rootId, content = 'full', view = 'plan', paper = 'A4', orientation = 'landscape', scale,
+  overlapMm = 5,
   measureText, title, date, fontBase = 'fonts/', onProgress, signal,
 }: ExportOptions): Promise<{ blob: Blob; sheets: number; timings: Record<string, number> }> {
   const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
@@ -116,14 +151,17 @@ export async function exportPdf({
   const fonts = await loadFonts(fontBase);
   clock('fonts', t0);
   t0 = performance.now();
-  const model = buildPrintModel(tree, { rootId, content, measureText });
+  const model = buildPrintModel(tree, { rootId, content, view, measureText });
+  const heading = model.view === 'progress'
+    ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
+      rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
   const pl = plan({ bounds: model.bounds, paper, orientation, scale, overlapMm });
   const size = sheetSize(paper, orientation);
   const o = orientation === 'portrait' ? 'p' : 'l';
 
   clock('model', t0);
   const doc = new jsPDF({ unit: 'mm', format: [size.w, size.h], orientation: o, compress: true });
-  doc.setProperties({ title: `${title} (WBS)`, creator: 'WBS Builder' });
+  doc.setProperties({ title: `${title} (${heading ? 'WBS progress' : 'WBS'})`, creator: 'WBS Builder' });
   for (const f of fonts) {
     doc.addFileToVFS(f.file, f.data);
     doc.addFont(f.file, f.family, f.style);
@@ -133,7 +171,8 @@ export async function exportPdf({
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     const tile = pl.tiles[i];
     if (i > 0) doc.addPage([size.w, size.h], o);
-    drawFurniture(doc, tile, pl, size, { title, date });
+    drawFurniture(doc, tile, pl, size, { title, date, progress: heading });
+    if (heading && i === 0) drawLegend(doc, size);
     t0 = performance.now();
     const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
       'image/svg+xml').documentElement;

@@ -243,3 +243,60 @@ await t('PRG-16 deleting a branch with recorded work says so', async (go) => {
   await a.page.keyboard.press('Delete');
   ok(!/recorded work/.test((await a.page.textContent('.ctx'))!), 'a line about work that was never recorded');
 });
+
+// ---------------------------------------------------------------- printing (step 6)
+const sheets = async (a: App): Promise<number> =>
+  Number(/^(\d+) sheet/.exec((await a.page.textContent('.print-summary'))!)![1]);
+const makePdf = async (a: App) => {
+  const [dl] = await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
+    a.page.click('.print-panel button[type=submit]')]);
+  const pdf = readFileSync((await dl.path()), 'latin1');
+  ok(/^%PDF/.test(pdf), 'not a pdf');
+  const pages = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  return { name: dl.suggestedFilename(), pages, path: await dl.path() };
+};
+
+await t('PRG-11 the dialog offers Plan or Progress, default is the screen view; names only is plan', async (go) => {
+  const a = await go({ init: noPicker });
+  await a.page.click('#print');
+  eq(await a.page.inputValue('.print-panel select[name=view]'), 'plan');
+  await a.page.click('.print-panel button:has-text("Close")');
+  await a.page.click('#view-progress');
+  await a.page.click('#print');
+  eq(await a.page.inputValue('.print-panel select[name=view]'), 'progress', 'default follows the screen');
+  await a.page.selectOption('.print-panel select[name=content]', 'names');
+  ok(await a.page.locator('.print-panel select[name=view]').isDisabled(), 'names only have no figures');
+  eq(await a.page.inputValue('.print-panel select[name=view]'), 'plan');
+});
+
+await t('PRG-11 Progress PDFs: same page count as Plan on every paper, whole chart, one branch', async (go) => {
+  const a = await go({ init: noPicker });
+  await withProgress(a);
+  await a.page.click('#view-progress');
+  await a.page.click('#print');
+  for (const paper of ['A4', 'A3', 'Letter', 'Tabloid']) {
+    await a.page.selectOption('.print-panel select[name=paper]', paper);
+    await a.page.selectOption('.print-panel select[name=view]', 'plan');
+    const plain = await sheets(a);
+    await a.page.selectOption('.print-panel select[name=view]', 'progress');
+    eq(await sheets(a), plain, `${paper}: the Progress view changed the sheet count`);
+  }
+  await a.page.selectOption('.print-panel select[name=paper]', 'A4');
+  await a.page.click('input[name=scaleMode][value=fixed]');
+  await a.page.fill('input[name=percent]', '100');
+  const n = await sheets(a);
+  const whole = await makePdf(a);
+  eq(whole.pages, n, 'whole chart: page count against the dialog');
+  ok(/-wbs-\d{4}-\d{2}-\d{2}-progress\.pdf$/.test(whole.name), whole.name);
+  await a.page.selectOption('.print-panel select[name=view]', 'plan');
+  const plainPdf = await makePdf(a);
+  eq(plainPdf.pages, whole.pages, 'Plan and Progress PDFs differ in page count');
+  ok(!/progress/.test(plainPdf.name), plainPdf.name);
+  await a.page.click('.print-panel button:has-text("Close")');
+  await a.click('Back end');
+  await a.page.getByRole('button', { name: 'Print branch' }).click();
+  await a.page.selectOption('.print-panel select[name=view]', 'progress');
+  const branch = await sheets(a);
+  eq((await makePdf(a)).pages, branch, 'one branch: page count against the dialog');
+  ok(!/Could not create/.test((await a.page.textContent('.print-status'))!), 'the PDF failed');
+});

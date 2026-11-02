@@ -8,7 +8,7 @@ import {
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { progressDescription, progressLines } from './progress-format.js';
+import { effortLine, progressDescription, progressUnit } from './progress-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
@@ -42,9 +42,7 @@ export function nodeInfo(tree: Tree, p: Placed, n: WbsNode, code: string, roll: 
     chevron: hasElems || (hasActs && showActivities), progress };
 }
 
-// an activity shows its progress in the unit its effort was entered in, everything else in the display unit
-const unitFor = (n: WbsNode, info: NodeInfo): Unit =>
-  (n.type === 'activity' ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? info.unit;
+const unitFor = (n: WbsNode, info: NodeInfo): Unit => progressUnit(n, info.unit);
 
 // status mark: a badge on the top-left corner of the box
 function statusMark(status: Status, description: string): SVGGElement | null {
@@ -99,9 +97,8 @@ export function drawNode(
   // the Progress view takes the longest effort line that fits beside the code
   const room = p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR;
   // a planning package has no activities yet: in the Plan view it shows only its rough estimate, if it has one
-  const effortLines = pr ? progressLines(pr, unit, info.hoursPerDay) : [];
   const totalText = pr
-    ? (effortLines.find((l) => l.length * SMALL_CHAR <= room) ?? effortLines[effortLines.length - 1])
+    ? effortLine(pr, unit, info.hoursPerDay, room)
     : isAct
       ? fmtEffort(n.type === 'activity' ? n.effort : null)
       : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);

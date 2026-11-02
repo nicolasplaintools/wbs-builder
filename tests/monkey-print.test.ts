@@ -9,6 +9,7 @@ import { GLYPHS } from '../src/print/glyphs.js';
 import { pdfFileName, printHeading, unsupportedNames } from '../src/print/meta.js';
 import { CONTENT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintModel } from '../src/print/svg.js';
 import { PAPERS, plan, type Orientation, type Paper, type Scale } from '../src/print/tiling.js';
+import { markDone, setProgress } from '../src/model/progress-commands.js';
 import { mulberry32 } from './helpers.js';
 
 const NAMES = [
@@ -38,6 +39,17 @@ function randomTree(rnd: () => number): Tree {
       else if (n.type === 'element' && canMove(tree, pick(ids), id).ok) h.execute(move(pick(ids), id));
       if (rnd() < 0.1 && n.type === 'element') n.collapsed = true;
     } catch { /* a refused edit is part of the monkey's day */ }
+  }
+  // progress on some activities: spent, spent and re-estimated, or done
+  for (const id of Object.keys(tree.nodes)) {
+    if (node(tree, id).type !== 'activity' || rnd() < 0.4) continue;
+    const e = () => ({ value: Math.round(rnd() * 40) / 4, unit: 'pd' as const });
+    const r = rnd();
+    try {
+      if (r < 0.4) h.execute(setProgress(id, { actual: e() }));
+      else if (r < 0.7) h.execute(setProgress(id, { actual: e(), remaining: e() }));
+      else h.execute(markDone(id));
+    } catch { /* nothing to refuse here, but keep the monkey going */ }
   }
   return tree;
 }
@@ -122,10 +134,26 @@ function run(seed: number): void {
     }
     assert.ok(printHeading(tree, rootId).length > 0, `${where}: empty heading`);
     assert.match(pdfFileName(node(tree, tree.rootId).name), /^[\p{L}\p{N}._-]*wbs-\d{4}-\d{2}-\d{2}\.pdf$/u, where);
+    assert.match(pdfFileName(node(tree, tree.rootId).name, new Date(), 'progress'),
+      /^[\p{L}\p{N}._-]*wbs-\d{4}-\d{2}-\d{2}-progress\.pdf$/u, where);
     for (const content of KINDS) {
       const model = buildPrintModel(tree, { rootId, content });
       assert.ok(model.nodes.every((n) => sub.has(n.p.id)), `${where} ${content}: a node from outside the branch`);
       checkModel(tree, model, `${where} ${content}`, rnd);
+      // the Progress view changes what a box says, never where it is or how many sheets there are (INV-17)
+      const progress = buildPrintModel(tree, { rootId, content, view: 'progress' });
+      assert.deepEqual(progress.bounds, model.bounds, `${where} ${content}: the Progress view changed the layout`);
+      assert.deepEqual(progress.nodes.map((n) => [n.p.id, n.p.x, n.p.y, n.p.w, n.p.h]),
+        model.nodes.map((n) => [n.p.id, n.p.x, n.p.y, n.p.w, n.p.h]), `${where} ${content}: boxes moved`);
+      assert.equal(progress.view, content === 'names' ? 'plan' : 'progress', `${where} ${content}: view`);
+      checkModel(tree, progress, `${where} ${content} progress`, rnd);
+      const whole = { x: -50, y: -50, w: progress.bounds.width + 100, h: progress.bounds.height + 100 };
+      const svg = tileSvg(progress, whole);
+      for (const [, hex] of svg.matchAll(/(?:fill|stroke)="#([0-9a-f]{3,6})"/gi)) { // black and white prints
+        const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+        assert.ok(full.slice(0, 2) === full.slice(2, 4) && full.slice(2, 4) === full.slice(4, 6),
+          `${where} ${content}: a colour (#${hex}) in the Progress print`);
+      }
     }
   }
 }

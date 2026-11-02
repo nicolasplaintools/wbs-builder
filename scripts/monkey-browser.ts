@@ -132,12 +132,14 @@ async function session(seed: number): Promise<void> {
     async printPanel() {
       await page.click('#print');
       await page.waitForTimeout(100);
+      await page.selectOption('.print-panel select[name=view]', pick(['plan', 'progress'])).catch(() => {});
       await page.selectOption('.print-panel select >> nth=0', { index: Math.floor(rnd() * 2) }).catch(() => {});
       await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {});
     },
     // a real PDF of whatever the tree is now (kanji names included), checked to finish without an error
     async createPdf() {
       await page.click('#print');
+      await page.selectOption('.print-panel select[name=view]', pick(['plan', 'progress'])).catch(() => {});
       await page.click('.print-panel button[type=submit]');
       await page.waitForFunction(() => /^(Created|Could not|Cancelled)/.test(
         document.querySelector('.print-status')?.textContent ?? ''), null, { timeout: 20000 })
@@ -223,7 +225,7 @@ async function session(seed: number): Promise<void> {
       if (!(hours > 0 && hours <= 24)) return `the panel shows ${hours} hours per day`;
       const unit = (document.getElementById('set-unit') as HTMLSelectElement).value;
       const total = document.querySelector('.node .total')?.textContent ?? '';
-      if (total && !total.includes(unit === 'pd' ? 'person-day' : 'person-hour')) {
+      if (total && !total.startsWith('–') && !total.includes(unit === 'pd' ? 'person-day' : 'person-hour')) {
         return `the panel says ${unit} but the project total reads "${total}"`;
       }
       return '';

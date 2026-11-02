@@ -2,7 +2,7 @@
 // project summary in the toolbar.
 import { toUnit } from '../model/rollup.js';
 import type { Status, Progress } from '../model/progress.js';
-import type { Unit } from '../model/tree.js';
+import type { Unit, WbsNode } from '../model/tree.js';
 import { fmtNumber, unitName } from './format.js';
 
 export const STATUS_TEXT: Record<Status, string> = {
@@ -37,4 +37,22 @@ export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number
 export function summaryText(root: Progress, unit: Unit, hoursPerDay: number): string {
   if (root.empty) return 'No activities yet';
   return `Project ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`;
+}
+
+const CHAR_WIDTH = 6.4; // approx. glyph width of 11.5 px tabular figures
+
+// an activity shows its progress in the unit its effort was entered in, everything else in the display unit
+export const progressUnit = (n: WbsNode, displayUnit: Unit): Unit =>
+  (n.type === 'activity' ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? displayUnit;
+
+// the longest effort line that fits in `room` px; the shortest one when none does
+export function effortLine(p: Progress, unit: Unit, hoursPerDay: number, room: number): string {
+  const lines = progressLines(p, unit, hoursPerDay);
+  return lines.find((l) => l.length * CHAR_WIDTH <= room) ?? lines[lines.length - 1];
+}
+
+// the sheet header of a Progress print: "Progress · 43% · Forecast 128 pd"
+export function progressHeading(root: Progress, unit: Unit, hoursPerDay: number, what = 'Progress'): string {
+  return root.empty ? `${what} · No activities yet`
+    : `${what} · ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`;
 }
