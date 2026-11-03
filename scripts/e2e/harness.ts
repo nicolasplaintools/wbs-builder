@@ -20,12 +20,15 @@ export interface OpenOptions {
   viewport?: { width: number; height: number };
   init?: () => void;
   storageState?: BrowserContextOptions['storageState'];
+  touch?: boolean; // a phone: touch input and a coarse pointer
 }
 export type Go = (o?: OpenOptions) => Promise<App>;
 export type App = Awaited<ReturnType<typeof open>>;
 
-async function open({ viewport = { width: 1400, height: 800 }, init, storageState }: OpenOptions = {}) {
+async function open(
+  { viewport = { width: 1400, height: 800 }, init, storageState, touch }: OpenOptions = {}) {
   const context = await browser.newContext({ viewport, acceptDownloads: true,
+    ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(storageState ? { storageState } : {}) });
   if (init) await context.addInitScript(init);
   const page = await context.newPage();

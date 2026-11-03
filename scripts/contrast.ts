@@ -19,7 +19,8 @@ const pairs: [string, string][] = [['ink', 'canvas'], ['ink', 'node'], ['muted',
   ['accent', 'canvas'], ['accent', 'node'], ['accent', 'accent-tint'], ['ink', 'accent-tint'], ['danger', 'canvas'],
     ['ink', 'activity'], ['muted', 'activity'], ['ink', 'root-fill'], ['muted', 'root-fill'],
     ['ink', 'pkg'], ['muted', 'pkg'], ['ink', 'pkg-sel'], ['muted', 'pkg-sel'], ['ink', 'activity-sel'],
-    ['muted', 'activity-sel'], ['accent', 'pkg'], ['accent', 'activity'], ['danger', 'node'], ['on-over', 'over']];
+    ['muted', 'activity-sel'], ['accent', 'pkg'], ['accent', 'activity'], ['danger', 'node'], ['on-over', 'over'],
+    ['pea-ink', 'pkg'], ['pea-ink', 'node'], ['node', 'pea-ink'], ['pea-ink', 'activity']];
 let bad = 0;
 for (const [name, t] of [['light', light], ['dark', dark]] as [string, Record<string, string>][]) {
   for (const [f, b] of pairs) {

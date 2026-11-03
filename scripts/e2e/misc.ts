@@ -77,6 +77,15 @@ await t('MOB-01 phone width: menu, tap targets', async (go) => {
   ok(b.height >= 36, `menu button ${b.height}px`);
 });
 
+await t('MOB-02 touch screen: every toolbar button is at least 44 px', async (go) => {
+  const a = await go({ viewport: { width: 360, height: 640 }, touch: true });
+  await a.page.click('#menu-toggle');
+  const small = await a.page.$$eval('.toolbar button', (bs) => bs
+    .map((x) => [x.id || x.textContent?.trim(), x.getBoundingClientRect()] as const)
+    .filter(([, r]) => r.width > 0 && (r.width < 43.5 || r.height < 43.5)).map(([n]) => n));
+  eq(small, [], 'buttons under 44 px');
+});
+
 await t('SET-01 settings open in a right side panel; changes apply at once, undo, Escape closes', async (go) => {
   const a = await go();
   const root = () => a.node('Website Redesign').locator('.total').textContent();
