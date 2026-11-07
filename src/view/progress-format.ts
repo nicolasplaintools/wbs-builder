@@ -48,6 +48,21 @@ export function barPieces(p: Progress, width: number): BarPiece[] {
   ];
 }
 
+// y and height of one bar piece in a box `boxH` high (the bar hugs the bottom edge)
+export function barRow(q: BarPiece, pieces: number, boxH: number): [number, number] {
+  if (q.thin) return [boxH - 5.5, 2];
+  return pieces > 1 ? [boxH - 6.5, 4] : [boxH - 6, 3];
+}
+
+// x and width of the marker just above the part beyond the plan, kept inside the bar's span [pad, pad + w]
+export function overPill(token: string, piece: BarPiece, pad: number, w: number): { x: number; w: number } {
+  const pw = Math.max(18, token.length * 5.6 + 8);
+  return { x: Math.min(Math.max(pad + piece.x + piece.w / 2 - pw / 2, pad), pad + w - pw), w: pw };
+}
+
+// width of the "+N" pill of a collapsed node
+export const collapsedWidth = (label: string): number => Math.max(18, label.length * 7 + 10);
+
 // "3 of 7 person-days, 43 percent, in progress"
 export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number): string {
   if (p.empty) return 'no activities yet';

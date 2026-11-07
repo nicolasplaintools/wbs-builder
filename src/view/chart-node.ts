@@ -8,7 +8,9 @@ import {
 import { wrapText } from '../layout/text.js';
 import type { DropTarget } from './drop.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { barPieces, effortLine, overrunToken, progressDescription, progressUnit } from './progress-format.js';
+import {
+  barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressDescription, progressUnit,
+} from './progress-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LINE_HEIGHT = 17;
@@ -75,6 +77,62 @@ export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-seri
   };
 }
 
+interface NodeCtx { g: SVGGElement; p: Placed; n: WbsNode; info: NodeInfo; pad: number; unit: Unit }
+
+// the effort text in the header: the Progress view takes the longest line that fits beside the code; a planning package
+// has no activities yet, so in the Plan view it shows only its rough estimate, if it has one
+function totalTextFor({ p, n, info, pad, unit }: NodeCtx): string {
+  const pr = info.progress;
+  if (pr) return effortLine(pr, unit, info.hoursPerDay, p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR);
+  if (p.kind === 'activity') return fmtEffort(n.type === 'activity' ? n.effort : null);
+  return fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
+}
+
+// a thin bar along the bottom edge: the plan, the part beyond it, and the share complete
+function appendProgressBar({ g, p, pad, unit, info }: NodeCtx, pr: Progress): void {
+  const w = p.w - pad - ELEMENT_PAD;
+  const pieces = barPieces(pr, w);
+  for (const q of pieces) {
+    const [y, h] = barRow(q, pieces.length, p.h);
+    const beyond = !q.thin && pieces.length > 1; // the part beyond the plan has a yellow track
+    g.append(el('rect', { class: beyond ? 'p-track over' : 'p-track', x: pad + q.x, y, width: q.w, height: h,
+      rx: h / 2 }),
+      el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
+  }
+  const over = overrunToken(pr, unit, info.hoursPerDay);
+  if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name
+    const pill = overPill(over, pieces[1], pad, w);
+    g.append(el('rect', { class: 'over-pill', x: pill.x, y: p.h - 18.5, width: pill.w, height: 11, rx: 3 }),
+      el('text', { class: 'over-text', x: pill.x + pill.w / 2, y: p.h - 10, 'text-anchor': 'middle' }, over));
+  }
+}
+
+function appendIncompleteMark(g: SVGGElement, p: Placed, totalText: string): void {
+  const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
+  const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
+  const why = 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities';
+  mark.append(el('title', {}, why), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
+  g.append(mark);
+}
+
+function appendChevron(g: SVGGElement, p: Placed, n: WbsNode): void {
+  const collapsed = n.type === 'element' && n.collapsed;
+  const label = collapsed ? `+${p.hidden}` : '−';
+  const w = collapsed ? collapsedWidth(label) : CHEVRON_HEIGHT;
+  const chev = el('g', {
+    class: 'chev',
+    'data-chevron': p.id,
+    transform: `translate(${p.w / 2} ${p.h + 1 + CHEVRON_HEIGHT / 2})`, // outside the box, below its bottom edge
+    role: 'button',
+    'aria-label': collapsed ? 'Expand' : 'Collapse',
+  });
+  chev.append(
+    el('rect', { x: -w / 2, y: -CHEVRON_HEIGHT / 2, width: w, height: CHEVRON_HEIGHT, rx: CHEVRON_HEIGHT / 2 }),
+    el('text', { y: 4, 'text-anchor': 'middle' }, label),
+  );
+  g.append(chev);
+}
+
 export function drawNode(
   g: SVGGElement,
   p: Placed,
@@ -85,6 +143,8 @@ export function drawNode(
   g.replaceChildren();
   const isAct = p.kind === 'activity';
   const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+  const ctx: NodeCtx = { g, p, n, info, pad, unit: unitFor(n, info) };
+  const pr = info.progress;
   const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
   const lines = wrapText(n.name, textW, measureText ?? ((s) => s.length * 6), MAX_LINES);
 
@@ -92,69 +152,20 @@ export function drawNode(
   if (isAct) g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
   g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
 
-  const pr = info.progress;
-  const unit = unitFor(n, info);
-  // the Progress view takes the longest effort line that fits beside the code
-  const room = p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR;
-  // a planning package has no activities yet: in the Plan view it shows only its rough estimate, if it has one
-  const totalText = pr
-    ? effortLine(pr, unit, info.hoursPerDay, room)
-    : isAct
-      ? fmtEffort(n.type === 'activity' ? n.effort : null)
-      : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
+  const totalText = totalTextFor(ctx);
   const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
-  if (pr) total.append(el('title', {}, progressDescription(pr, unit, info.hoursPerDay)));
+  if (pr) total.append(el('title', {}, progressDescription(pr, ctx.unit, info.hoursPerDay)));
   g.append(total);
   g.classList.toggle('done', !!pr && isAct && pr.status === 'done');
-  if (pr && !pr.empty) { // a thin bar along the bottom edge: the plan, the part beyond it, and the share complete
-    const w = p.w - pad - ELEMENT_PAD;
-    const pieces = barPieces(pr, w);
-    for (const q of pieces) {
-      const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
-      const beyond = !q.thin && pieces.length > 1; // the part beyond the plan has a yellow track
-      g.append(el('rect', { class: beyond ? 'p-track over' : 'p-track', x: pad + q.x, y, width: q.w, height: h,
-        rx: h / 2 }),
-        el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
-    }
-    const over = overrunToken(pr, unit, info.hoursPerDay);
-    if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name
-      const pw = Math.max(18, over.length * 5.6 + 8);
-      const x = Math.min(Math.max(pad + pieces[1].x + pieces[1].w / 2 - pw / 2, pad), pad + w - pw);
-      g.append(el('rect', { class: 'over-pill', x, y: p.h - 18.5, width: pw, height: 11, rx: 3 }),
-        el('text', { class: 'over-text', x: x + pw / 2, y: p.h - 10, 'text-anchor': 'middle' }, over));
-    }
-  }
+  if (pr && !pr.empty) appendProgressBar(ctx, pr);
   const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
-    progressDescription(pr, unit, info.hoursPerDay));
+    progressDescription(pr, ctx.unit, info.hoursPerDay));
   if (badge) g.append(badge);
-  if (info.incomplete && !isAct && !pr) {
-    const cx = p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
-    const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
-    const why = 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities';
-    mark.append(el('title', {}, why), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
-    g.append(mark);
-  }
+  if (info.incomplete && !isAct && !pr) appendIncompleteMark(g, p, totalText);
   lines.forEach((line, i) => {
     g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
   });
-
-  if (info.chevron) {
-    const collapsed = n.type === 'element' && n.collapsed;
-    const label = collapsed ? `+${p.hidden}` : '−';
-    const w = collapsed ? Math.max(18, label.length * 7 + 10) : CHEVRON_HEIGHT;
-    const chev = el('g', {
-      class: 'chev',
-      'data-chevron': p.id,
-      transform: `translate(${p.w / 2} ${p.h + 1 + CHEVRON_HEIGHT / 2})`, // outside the box, below its bottom edge
-      role: 'button',
-      'aria-label': collapsed ? 'Expand' : 'Collapse',
-    });
-    chev.append(
-      el('rect', { x: -w / 2, y: -CHEVRON_HEIGHT / 2, width: w, height: CHEVRON_HEIGHT, rx: CHEVRON_HEIGHT / 2 }),
-      el('text', { y: 4, 'text-anchor': 'middle' }, label),
-    );
-    g.append(chev);
-  }
+  if (info.chevron) appendChevron(g, p, n);
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size

@@ -3,12 +3,14 @@
 import { codes } from '../model/numbering.js';
 import { progressOf, type Progress, type Status } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
-import { node, type Tree, type View, type WbsNode } from '../model/tree.js';
+import { node, type Kind, type Tree, type View, type WbsNode } from '../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, layout, type Edge, type LayoutResult,
   type Placed } from '../layout/layout.js';
 import { wrapText } from '../layout/text.js';
 import { fmtEffort, fmtElementTotal } from '../view/format.js';
-import { barPieces, effortLine, overrunToken, progressUnit } from '../view/progress-format.js';
+import {
+  barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressUnit,
+} from '../view/progress-format.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -98,73 +100,94 @@ export function buildPrintModel(
       (it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0))) }, rootId };
 }
 
+const RECT_STYLE = {
+  project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
+  summary: { fill: '#fff', stroke: EDGE, sw: 1.25 },
+  workPackage: { fill: '#fff', stroke: EDGE, sw: 2 },
+  planningPackage: { fill: 'none', stroke: EDGE, sw: 1.25, dash: '5 3' },
+  activity: { fill: '#fff', stroke: SOFT, sw: 1 },
+} as Record<Kind, { fill: string; stroke: string; sw: number; dash?: string }>;
+
+interface PartsOut { shapes: string[]; text: (x: number, y: number, size: number, fill: string, str: string,
+  anchor?: PrintText['anchor']) => void }
+
+function boxShapes(it: PrintNode): string[] {
+  const { p } = it;
+  const rect = RECT_STYLE[p.kind];
+  const dash = rect.dash ? ` stroke-dasharray="${rect.dash}"` : '';
+  const out = [`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" `
+    + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`];
+  if (it.isAct) out.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
+  return out;
+}
+
+// black and white: outlined pieces with a solid fill
+function progressBarShapes(it: PrintNode, pr: Progress, pad: number, out: PartsOut): void {
+  const { p } = it;
+  const w = p.w - pad - ELEMENT_PAD;
+  const pieces = barPieces(pr, w);
+  for (const q of pieces) {
+    const [y, h] = barRow(q, pieces.length, p.h);
+    const track = !q.thin && pieces.length > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
+    out.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
+      + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
+    if (q.fill > 0) {
+      out.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
+        + `fill="${INK}"/>`);
+    }
+  }
+  if (it.over && pieces[1]) { // a gray marker above the part beyond the plan; the names are drawn over it
+    const pill = overPill(it.over, pieces[1], pad, w);
+    out.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
+      + 'fill="#C8C8C8"/>');
+    out.text(num(pill.x + pill.w / 2), p.h - 10, 9, INK, it.over, 'middle');
+  }
+}
+
+function statusBadge(pr: Progress, out: PartsOut): void {
+  const status = pr.needsEstimate ? 'needsEstimate' : pr.status;
+  out.shapes.push(...statusShapes(status));
+  if (status === 'needsEstimate') out.text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle');
+}
+
+function collapsedPill(p: Placed, out: PartsOut): void { // a collapsed node shows how many nodes it hides
+  const label = `+${p.hidden}`;
+  const w = collapsedWidth(label);
+  out.shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h + 1}" width="${w}" height="${CHEVRON_HEIGHT}" rx="7" `
+    + `fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
+  out.text(num(p.w / 2), p.h + 12, 11, INK, label, 'middle');
+}
+
 // a node as shapes (SVG source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still
 // include them (texts: true) so the SVG alone stays a complete picture.
 function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   if (it.parts) return it.parts;
   const { p } = it;
-  const k = p.kind;
-  const rect = {
-    project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
-    summary: { fill: '#fff', stroke: EDGE, sw: 1.25 },
-    workPackage: { fill: '#fff', stroke: EDGE, sw: 2 },
-    planningPackage: { fill: 'none', stroke: EDGE, sw: 1.25, dash: '5 3' },
-    activity: { fill: '#fff', stroke: SOFT, sw: 1 },
-  }[k] as { fill: string; stroke: string; sw: number; dash?: string };
   const pad = it.isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
   const texts: PrintText[] = [];
-  const text = (x: number, y: number, size: number, fill: string, str: string,
-    anchor: PrintText['anchor'] = 'start') => texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
-
-  const shapes = [`<g transform="translate(${num(p.x)} ${num(p.y)})">`];
-  const dash = rect.dash ? ` stroke-dasharray="${rect.dash}"` : '';
-  shapes.push(`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" `
-    + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`);
-  if (it.isAct) shapes.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
-  text(pad, 19, 11.5, MUTED, it.code);
-  if (it.total) text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  const out: PartsOut = {
+    shapes: [`<g transform="translate(${num(p.x)} ${num(p.y)})">`, ...boxShapes(it)],
+    text: (x, y, size, fill, str, anchor = 'start') => {
+      texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
+    },
+  };
+  out.text(pad, 19, 11.5, MUTED, it.code);
+  if (it.total) out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
   if (it.incomplete) {
     const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
-    shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
-    text(num(cx), 17.5, 10, INK, '!', 'middle');
+    out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
+    out.text(num(cx), 17.5, 10, INK, '!', 'middle');
   }
   const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
-  it.lines.forEach((line, i) => text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line));
-  if (it.progress && !it.progress.empty) { // black and white: outlined pieces with a solid fill
-    const w = p.w - pad - ELEMENT_PAD;
-    const pieces = barPieces(it.progress, w);
-    for (const q of pieces) {
-      const [y, h] = q.thin ? [p.h - 5.5, 2] : pieces.length > 1 ? [p.h - 6.5, 4] : [p.h - 6, 3];
-      const track = !q.thin && pieces.length > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
-      shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
-        + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
-      if (q.fill > 0) {
-        shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
-          + `fill="${INK}"/>`);
-      }
-    }
-    if (it.over && pieces[1]) { // a gray marker above the part beyond the plan; the names are drawn over it
-      const pw = Math.max(18, it.over.length * 5.6 + 8);
-      const x = Math.min(Math.max(pad + pieces[1].x + pieces[1].w / 2 - pw / 2, pad), pad + w - pw);
-      shapes.push(`<rect x="${num(x)}" y="${p.h - 18.5}" width="${num(pw)}" height="11" rx="3" fill="#C8C8C8"/>`);
-      text(num(x + pw / 2), p.h - 10, 9, INK, it.over, 'middle');
-    }
-  }
-  if (it.progress) {
-    const status = it.progress.needsEstimate ? 'needsEstimate' : it.progress.status;
-    shapes.push(...statusShapes(status));
-    if (status === 'needsEstimate') text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle');
-  }
-  if (p.hidden) { // a collapsed node shows how many nodes it hides
-    const label = `+${p.hidden}`;
-    const w = Math.max(18, label.length * 7 + 10);
-    shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h + 1}" width="${w}" height="${CHEVRON_HEIGHT}" rx="7" `
-      + `fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
-    text(num(p.w / 2), p.h + 12, 11, INK, label, 'middle');
-  }
-  shapes.push('</g>');
-  it.parts = { shapes: shapes.join(''), texts };
+  it.lines.forEach((line, i) => {
+    out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line);
+  });
+  if (it.progress && !it.progress.empty) progressBarShapes(it, it.progress, pad, out);
+  if (it.progress) statusBadge(it.progress, out);
+  if (p.hidden) collapsedPill(p, out);
+  out.shapes.push('</g>');
+  it.parts = { shapes: out.shapes.join(''), texts };
   return it.parts;
 }
 
