@@ -59,6 +59,25 @@ function progressOf(n: Rec, id: string, dropped: string[]): { actual?: Effort; r
   return out;
 }
 
+type ElementNode = Extract<WbsNode, { type: 'element' }>;
+
+function parseElement(id: string, name: string, n: Rec): ElementNode {
+  const children = n['children'];
+  const rough = n['roughEffort'] ?? null;
+  if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
+    fail(`Package ${id} has no children list.`);
+  }
+  if (!validEffort(rough)) fail(`Package ${id} has an invalid rough estimate.`);
+  return { id, type: 'element', name, children: [...(children as string[])], collapsed: !!n['collapsed'],
+    roughEffort: rough as Effort | null };
+}
+
+function parseActivity(id: string, name: string, n: Rec, dropped: string[]): WbsNode {
+  const effort = n['effort'] ?? null;
+  if (!validEffort(effort)) fail(`Activity ${id} has an invalid effort.`);
+  return { id, type: 'activity', name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
+}
+
 function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) fail('A node has no id.');
   const n = raw as Rec;
@@ -68,88 +87,92 @@ function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   const typed = n['name'];
   if (typeof typed !== 'string' || !cleanName(typed)) fail(`Node ${id} has no name.`);
   const name = cleanName(typed as string); // names are cut at NAME_MAX characters, like typed ones
-  const children = n['children'];
-  const effort = n['effort'] ?? null;
-  const rough = n['roughEffort'] ?? null;
-  if (n['type'] === 'element') {
-    if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
-      fail(`Package ${id} has no children list.`);
-    }
-    if (!validEffort(rough)) fail(`Package ${id} has an invalid rough estimate.`);
-    tree.nodes[id] = { id, type: 'element', name, children: [...(children as string[])], collapsed: !!n['collapsed'],
-      roughEffort: rough as Effort | null };
-  } else if (n['type'] === 'activity') {
-    if (!validEffort(effort)) fail(`Activity ${id} has an invalid effort.`);
-    tree.nodes[id] = { id, type: 'activity', name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
-  } else {
-    fail(`Node ${id} has an unknown type.`);
-  }
+  if (n['type'] === 'element') tree.nodes[id] = parseElement(id, name, n);
+  else if (n['type'] === 'activity') tree.nodes[id] = parseActivity(id, name, n, dropped);
+  else fail(`Node ${id} has an unknown type.`);
 }
 
 // text or object -> tree; throws FileError with a readable message
 export const parseFile = (input: unknown): Tree => parseFileChecked(input).tree;
 
-// the same, plus warnings for what was dropped on the way in (invalid progress values)
-export function parseFileChecked(input: unknown): { tree: Tree; warnings: string[] } {
-  let data: unknown = input;
-  if (typeof input === 'string') {
-    try {
-      data = JSON.parse(input.replace(/^\uFEFF/, ''));
-    } catch {
-      fail('This is not a WBS file: it is not valid JSON.');
-    }
+function readJson(input: unknown): unknown {
+  if (typeof input !== 'string') return input;
+  try {
+    return JSON.parse(input.replace(/^\uFEFF/, ''));
+  } catch {
+    return fail('This is not a WBS file: it is not valid JSON.');
   }
-  if (!isRec(data) || data['format'] !== FORMAT) fail('This is not a WBS file.');
-  const file = data as Rec;
-  const version = file['version'];
-  if (version !== VERSION) {
-    if (typeof version === 'number' && Number.isInteger(version) && version > VERSION) {
-      fail(`This file was made with a newer version (${version}); this app reads version ${VERSION}.`);
-    }
-    fail(`Invalid file version ${JSON.stringify(version) ?? 'missing'}; this app reads version ${VERSION}.`);
+}
+
+function checkVersion(version: unknown): void {
+  if (version === VERSION) return;
+  if (typeof version === 'number' && Number.isInteger(version) && version > VERSION) {
+    fail(`This file was made with a newer version (${version}); this app reads version ${VERSION}.`);
   }
-  const { project, nodes } = file;
-  if (!isRec(project) || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
-  const { hoursPerDay, displayUnit, rootId } = project as Rec;
+  fail(`Invalid file version ${JSON.stringify(version) ?? 'missing'}; this app reads version ${VERSION}.`);
+}
+
+// an empty tree with the file's settings; the nodes are added by the caller
+function emptyTree(project: Rec, nodeCount: number): Tree {
+  const { hoursPerDay, displayUnit, rootId } = project;
   if (!validHoursPerDay(hoursPerDay)) fail('Invalid hours per day.');
   if (!isUnit(displayUnit)) fail('Invalid display unit.');
-  const list = nodes as unknown[];
-
-  const tree: Tree = {
+  return {
     settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
-    view: (project as Rec)['view'] === 'progress' ? 'progress' : 'plan',
-    seq: list.length,
+    view: project['view'] === 'progress' ? 'progress' : 'plan',
+    seq: nodeCount,
     parents: new Map(),
   };
-  const dropped: string[] = [];
-  for (const raw of list) parseNode(tree, raw, dropped);
-  if (tree.nodes[tree.rootId]?.type !== 'element') fail('The project root is missing.');
+}
 
-  // parents, cycles, orphans, mixing rule
+// a package holds only packages or only activities; the root holds no activities; only a planning package has a rough
+// estimate
+function checkMix(tree: Tree, n: ElementNode, activities: number): void {
+  if (activities && activities !== n.children.length) fail(`"${n.name}" mixes child packages and activities.`);
+  if (activities && n.id === tree.rootId) fail('The project root cannot hold activities.');
+  if (n.roughEffort && (n.children.length || n.id === tree.rootId)) {
+    fail(`"${n.name}" has a rough estimate but is not a planning package.`);
+  }
+}
+
+// parents, cycles, orphans, mixing rule
+function linkTree(tree: Tree, nodeCount: number): void {
   const seen = new Set<string>();
   const walk = (id: string): void => {
     if (seen.has(id)) fail(`Node ${id} appears more than once in the tree.`);
     seen.add(id);
     const n = tree.nodes[id];
     if (n.type !== 'element') return;
-    let acts = 0;
+    let activities = 0;
     for (const c of n.children) {
       const child = tree.nodes[c];
       if (!child) fail(`Node ${id} lists a missing child ${c}.`);
       tree.parents.set(c, id);
-      if (child?.type === 'activity') acts++;
+      if (child?.type === 'activity') activities++;
       walk(c);
     }
-    if (acts && acts !== n.children.length) fail(`"${n.name}" mixes child packages and activities.`);
-    if (acts && id === tree.rootId) fail('The project root cannot hold activities.');
-    if (n.roughEffort && (n.children.length || id === tree.rootId)) {
-      fail(`"${n.name}" has a rough estimate but is not a planning package.`);
-    }
+    checkMix(tree, n, activities);
   };
   walk(tree.rootId);
-  if (seen.size !== list.length) fail('The file contains nodes that are not part of the tree.');
+  if (seen.size !== nodeCount) fail('The file contains nodes that are not part of the tree.');
+}
+
+// the same, plus warnings for what was dropped on the way in (invalid progress values)
+export function parseFileChecked(input: unknown): { tree: Tree; warnings: string[] } {
+  const data = readJson(input);
+  if (!isRec(data) || data['format'] !== FORMAT) fail('This is not a WBS file.');
+  const file = data as Rec;
+  checkVersion(file['version']);
+  const { project, nodes } = file;
+  if (!isRec(project) || !Array.isArray(nodes)) fail('The file is missing its project or nodes.');
+  const list = nodes as unknown[];
+  const tree = emptyTree(project as Rec, list.length);
+  const dropped: string[] = [];
+  for (const raw of list) parseNode(tree, raw, dropped);
+  if (tree.nodes[tree.rootId]?.type !== 'element') fail('The project root is missing.');
+  linkTree(tree, list.length);
   const warnings: string[] = [];
   if (dropped.length) {
     const code = codes(tree);
