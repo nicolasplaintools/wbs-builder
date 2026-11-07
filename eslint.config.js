@@ -1,17 +1,47 @@
 // @ts-check
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import sonarjs from 'eslint-plugin-sonarjs';
 
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'spike/', 'public/', 'src/print/glyphs.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
+  sonarjs.configs.recommended,
+  {
+    // sonarjs findings are leads to review, not build failures
+    rules: Object.fromEntries(Object.entries(sonarjs.configs.recommended.rules ?? {})
+        .filter(([, level]) => level !== 'off' && level !== 0)
+        .map(([r]) => [r, 'warn'])),
+  },
   {
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
       'max-lines': ['error', { max: 400 }],
       'max-len': ['error', { code: 120, ignoreUrls: true }],
       'max-classes-per-file': ['error', 1],
+      // code-smell checks: warnings, so they show up without failing the build
+      complexity: ['warn', 10],
+      'max-depth': ['warn', 3],
+      'max-params': ['warn', 4],
+      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+      '@typescript-eslint/no-unnecessary-condition': 'warn',
+      '@typescript-eslint/no-deprecated': 'warn',
+      '@typescript-eslint/no-dynamic-delete': 'warn',
+      // too stylistic for this code base
+      'sonarjs/no-nested-conditional': 'off',
+      'sonarjs/deprecation': 'off', // same check as @typescript-eslint/no-deprecated
+    },
+  },
+  {
+    // throwaway drivers and randomised generators are long and branchy by nature
+    files: ['tests/**/*.ts', 'scripts/**/*.ts'],
+    rules: {
+      complexity: 'off',
+      'max-depth': 'off',
+      'max-params': 'off',
+      'max-lines-per-function': 'off',
+      'sonarjs/cognitive-complexity': 'off',
     },
   },
   {
