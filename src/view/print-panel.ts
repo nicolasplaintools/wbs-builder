@@ -1,9 +1,9 @@
 // In-page print panel (not the browser's print dialog): options, a live sheet-grid preview over the
 // chart, readability warnings, and the PDF download.
 import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../print/meta.js';
-import { CONTENT, buildPrintModel, type ContentKind } from '../print/svg.js';
+import { CONTENT, buildPrintModel, type ContentKind, type PrintModel } from '../print/svg.js';
 import { LARGE_SHEETS, MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, MIN_TEXT_PT, PAPERS, defaultScale, plan,
-  suggestSheetsWide, type Orientation, type Paper, type Scale } from '../print/tiling.js';
+  suggestSheetsWide, type Orientation, type Paper, type Plan, type Scale } from '../print/tiling.js';
 import { node, type Tree, type View } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
@@ -33,7 +33,10 @@ export function createPrintPanel(container: HTMLElement,
   let open = false;
   let busy = false;
   let savedView: Viewport | null = null; // zoom and pan from before a branch was shown alone
-  const restoreView = () => { if (savedView) chart.setViewport(savedView); savedView = null; };
+  const restoreView = () => {
+    if (savedView) chart.setViewport(savedView);
+    savedView = null; // always cleared, whether or not there was a view to restore
+  };
   let opener: HTMLElement | null = null; // what had focus before the dialog opened
 
   const scopeWhole = h('input', { type: 'radio', name: 'scope', value: 'whole' });
@@ -160,42 +163,40 @@ export function createPrintPanel(container: HTMLElement,
   const scaleOpt = (): Scale => (o.scaleMode === 'fit' ? { mode: 'fit', sheetsWide: o.sheetsWide } : { mode: 'fixed',
     percent: o.percent });
 
-  // recompute the plan, the summary, the warnings and the preview over the chart
-  function update() {
-    if (!open) return;
-    const ctx = getContext();
+  // "This branch" needs a selected package; without one the scope falls back to the whole chart
+  function syncScope(ctx: PrintContext): void {
     const sel = selectedElement();
     scopeBranch.disabled = !sel;
     branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
     branchLabel.title = branchLabel.textContent;
     if (o.scope === 'branch' && !sel) o.scope = 'whole';
     writeControls();
+  }
 
-    const root = rootId();
-    // a branch is shown fitted; the view you had before comes back with the whole chart
+  // a branch is shown fitted; the view you had before comes back with the whole chart
+  function showScope(root: string): void {
     if (o.scope === 'branch' && !savedView) savedView = chart.viewport;
     if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
       if (o.scope === 'branch') chart.fit(); else restoreView();
     }
-    const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, view: effectiveView(),
-      measureText: ctx.measureText });
-    const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(),
-      overlapMm: o.overlap });
-    summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
+  }
 
+  function tooSmallWarning(pl: Plan, model: PrintModel): HTMLElement {
+    const warn = h('p', { class: 'warn' },
+      `Text would print at ${pl.minTextPt.toFixed(1)} pt, under the ${MIN_TEXT_PT} pt minimum. `);
+    const n = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
+      overlapMm: o.overlap });
+    if (n) {
+      const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
+      b.addEventListener('click', () => { o.scaleMode = 'fit'; o.sheetsWide = n; update(); });
+      warn.append('More sheets keep it readable: ', b);
+    } else warn.append('Use a larger paper, or print one branch.');
+    return warn;
+  }
+
+  function renderWarnings(pl: Plan, model: PrintModel, ctx: PrintContext, root: string): void {
     warnings.replaceChildren();
-    if (pl.tooSmall) {
-      const warn = h('p', { class: 'warn' },
-        `Text would print at ${pl.minTextPt.toFixed(1)} pt, under the ${MIN_TEXT_PT} pt minimum. `);
-      const n = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
-        overlapMm: o.overlap });
-      if (n) {
-        const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
-        b.addEventListener('click', () => { o.scaleMode = 'fit'; o.sheetsWide = n; update(); });
-        warn.append('More sheets keep it readable: ', b);
-      } else warn.append('Use a larger paper, or print one branch.');
-      warnings.append(warn);
-    }
+    if (pl.tooSmall) warnings.append(tooSmallWarning(pl, model));
     // only when it changed: replacing the label's text node between a press and its release cancels the click in WebKit
     const label = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
     if (create.textContent !== label) create.textContent = label;
@@ -210,7 +211,21 @@ export function createPrintPanel(container: HTMLElement,
         `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''})`
         + ' use characters the PDF fonts do not have; they would print as blanks.'));
     }
+  }
 
+  // recompute the plan, the summary, the warnings and the preview over the chart
+  function update() {
+    if (!open) return;
+    const ctx = getContext();
+    syncScope(ctx);
+    const root = rootId();
+    showScope(root);
+    const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, view: effectiveView(),
+      measureText: ctx.measureText });
+    const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: scaleOpt(),
+      overlapMm: o.overlap });
+    summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
+    renderWarnings(pl, model, ctx, root);
     // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints
     chart.setPreview({ tiles: pl.tiles.map((t) => ({ ...t.world, label: t.label })), dx: 0, dy: 0 });
   }
