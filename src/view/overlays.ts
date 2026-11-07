@@ -4,7 +4,7 @@ import { subtreeSummary, type NodeFields } from '../model/actions.js';
 import { parseEffortInput } from '../model/effort.js';
 import { isDone } from '../model/progress.js';
 import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtreeIds, type Effort, type Tree,
-  type Unit } from '../model/tree.js';
+  type Unit, type WbsNode } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { fmtTotal } from './format.js';
@@ -29,6 +29,30 @@ const NAME_HINT: Record<'element' | 'activity', string> = {
   element: 'Deliverable, named with a noun (e.g. “User manual”)',
   activity: 'Action, verb + noun (e.g. “Design API”)',
 };
+
+interface FormParts {
+  name: HTMLInputElement;
+  effort: EffortRow | null;
+  rough: EffortRow | null;
+  progress: ReturnType<typeof createProgressFields> | null;
+}
+
+type EffortParts = Omit<FormParts, 'name'> & { rows: HTMLElement[] };
+
+// the form's values as node fields, or the first problem and the field it belongs to
+function readForm(form: FormParts): { fields: NodeFields } | { error: string; field: HTMLInputElement } {
+  const fields: NodeFields = { name: form.name.value };
+  for (const [key, row] of [['effort', form.effort], ['rough', form.rough]] as const) {
+    if (!row) continue;
+    const parsed = parseEffortInput(row.value.value);
+    if (parsed.error !== undefined) return { error: parsed.error, field: row.value };
+    fields[key] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value as Unit };
+  }
+  const read = form.progress?.read();
+  if (read?.error !== undefined) return { error: read.error, field: read.field };
+  if (read) Object.assign(fields, read);
+  return { fields };
+}
 
 export function createOverlays(container: HTMLElement, chart: Chart,
   { getTree, onAddElement, onAddActivity, onApply, onMarkDone, onReopen, onClearProgress, onDelete, onDiscardNew,
@@ -141,6 +165,39 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
   }
 
+  // while tracking, the plan is read-only until "Edit plan" is chosen
+  function planLockRows(effort: EffortRow): HTMLElement[] {
+    const { value, unit } = effort;
+    value.disabled = unit.disabled = true;
+    const edit = button('Edit plan', () => {
+      value.disabled = unit.disabled = false;
+      edit.parentElement?.remove();
+      value.focus();
+    }, { title: 'Change the planned effort' });
+    edit.classList.add('link');
+    return [h('div', { class: 'row-link' }, edit)];
+  }
+
+  // the effort rows an edit form offers for this kind of node
+  function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
+    const parts: EffortParts = { rows: [], effort: null, rough: null, progress: null };
+    if (n.type === 'activity') {
+      const tracking = t.view === 'progress';
+      const effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
+      parts.effort = effort;
+      parts.rows.push(effort.row);
+      if (tracking) {
+        parts.rows.push(...planLockRows(effort));
+        parts.progress = createProgressFields(n, t, effort);
+        parts.rows.push(...parts.progress.rows);
+      }
+    } else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
+      parts.rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
+      parts.rows.push(parts.rough.row);
+    }
+    return parts;
+  }
+
   // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name
   // is there
   function openForm(id: string, { fresh = false }: { fresh?: boolean } = {}): void {
@@ -151,60 +208,30 @@ export function createOverlays(container: HTMLElement, chart: Chart,
       { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element,
         'aria-label': 'Name', maxlength: String(NAME_MAX) });
     name.value = n.name;
-    const rows: HTMLElement[] = [h('label', { class: 'row' }, h('span', {}, 'Name'), name)];
-    let effort: EffortRow | null = null;
-    let rough: EffortRow | null = null; // a planning package may carry a rough top-down estimate
-    let progress: ReturnType<typeof createProgressFields> | null = null;
-    if (n.type === 'activity') {
-      const tracking = t.view === 'progress';
-      effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
-      rows.push(effort.row);
-      if (tracking) { // the plan is read-only here until "Edit plan" is chosen
-        const { value, unit } = effort;
-        value.disabled = unit.disabled = true;
-        const edit = button('Edit plan', () => {
-          value.disabled = unit.disabled = false;
-          edit.parentElement?.remove();
-          value.focus();
-        }, { title: 'Change the planned effort' });
-        edit.classList.add('link');
-        rows.push(h('div', { class: 'row-link' }, edit));
-        progress = createProgressFields(n, t, effort);
-        rows.push(...progress.rows);
-      }
-    } else if (canSetRough(t, id)) {
-      rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
-      rows.push(rough.row);
-    }
+    const { rows, ...parts } = effortParts(t, id, n);
+    const form: FormParts = { name, ...parts };
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const apply = h('button', { type: 'submit' }, 'Apply');
     const discard = () => { close(); if (fresh) onDiscardNew(id); };
     const cancel = button('Cancel', discard);
-    const clear = progress && n.type === 'activity' && (n.actual || n.remaining)
+    const clear = form.progress && n.type === 'activity' && (n.actual || n.remaining)
       ? button('Clear progress', () => { close(); onClearProgress(id); },
         { title: 'Forget actual and remaining effort' })
       : null;
-    pop.replaceChildren(...rows, problem, h('div', { class: 'actions' }, ...(clear ? [clear] : []), apply, cancel));
-    const refuse = (message: string, field: HTMLInputElement): void => {
-      problem.textContent = message;
-      problem.hidden = false;
-      field.setAttribute('aria-invalid', 'true');
-      field.focus();
-    };
+    pop.replaceChildren(h('label', { class: 'row' }, h('span', {}, 'Name'), name), ...rows, problem,
+      h('div', { class: 'actions' }, ...(clear ? [clear] : []), apply, cancel));
     pop.onsubmit = (e) => {
       e.preventDefault();
-      const fields: NodeFields = { name: name.value };
-      for (const [field, row] of [['effort', effort], ['rough', rough]] as const) {
-        if (!row) continue;
-        const parsed = parseEffortInput(row.value.value);
-        if (parsed.error !== undefined) return refuse(parsed.error, row.value); // the form stays open, nothing changes
-        fields[field] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value as Unit };
+      const read = readForm(form);
+      if ('error' in read) { // the form stays open, nothing changes
+        problem.textContent = read.error;
+        problem.hidden = false;
+        read.field.setAttribute('aria-invalid', 'true');
+        read.field.focus();
+        return;
       }
-      const read = progress?.read();
-      if (read?.error !== undefined) return refuse(read.error, read.field);
-      if (read) Object.assign(fields, read);
       close();
-      onApply(id, fields);
+      onApply(id, read.fields);
     };
     pop.onkeydown = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); discard(); }
@@ -213,7 +240,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     forId = id;
     bar.hidden = true;
     update();
-    const first = progress?.actual ?? name;
+    const first = form.progress?.actual ?? name;
     first.focus();
     first.select();
   }
@@ -226,11 +253,24 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     returnFocus();
   }
 
-  function update(): void {
-    const id = chart.selected;
+  // a different selection ends the edit or confirmation; the bar comes back
+  function followSelection(id: string | null): void {
     if (id !== forId && mode !== 'actions') { mode = 'actions'; pop.hidden = true; barSig = ''; }
     if (id !== forId) dismissed = false;
     forId = id;
+  }
+
+  // rebuild the action buttons only when what they depend on has changed
+  function refreshActions(t: Tree, id: string): void {
+    const n = node(t, id);
+    const sig = `${id}|${kind(t, id)}|${canAddElement(t, id)}|${canAddActivity(t, id)}|${t.view}`
+      + `|${n.type === 'activity' && isDone(n)}`;
+    if (sig !== barSig) { barSig = sig; buildActions(id); }
+  }
+
+  function update(): void {
+    const id = chart.selected;
+    followSelection(id);
     const rect = id && !chart.dragging && !chart.justDragged && chart.screenRect(id);
     if (!rect || dismissed || (mode === 'actions' && isBarSuppressed())) {
       bar.hidden = true;
@@ -239,12 +279,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     }
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }
-    if (mode === 'actions') {
-      const n = node(t, id);
-      const sig = `${id}|${kind(t, id)}|${canAddElement(t, id)}|${canAddActivity(t, id)}|${t.view}`
-        + `|${n.type === 'activity' && isDone(n)}`;
-      if (sig !== barSig) { barSig = sig; buildActions(id); }
-    }
+    if (mode === 'actions') refreshActions(t, id);
     // above the node; for activities below it, so the work package header stays visible
     place(bar, rect, { below: node(t, id).type === 'activity' });
   }
