@@ -191,52 +191,77 @@ chart.svg.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 
-chart.svg.addEventListener('keydown', (e) => {
-  const id = chart.selected;
-  if (!id || overlays.busy) return;
-  const mod = e.ctrlKey || e.metaKey;
-  const key = e.key;
-  // only moving the selection, to pick a branch
-  if (printPanel.isOpen && (mod || e.altKey || !/^(Arrow(Up|Down|Left|Right)|Home)$/.test(key))) return;
+const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
-  if (mod && !e.altKey && key.toLowerCase() === 'x' && id !== tree.rootId) { // cut: dimmed until pasted
+// Ctrl/Cmd+X and +V: cut a node (dimmed until pasted) and paste it as the last child of the selection
+function onModKey(key: string, id: string): boolean {
+  const k = key.toLowerCase();
+  if (k === 'x' && id !== tree.rootId) {
     chart.setCut(id);
     bar.message('Cut. Select the new parent and press Ctrl/Cmd+V.');
-  } else if (mod && !e.altKey && key.toLowerCase() === 'v' && chart.cutId) { // paste as the last child
-    const cut = chart.cutId;
+    return true;
+  }
+  const cut = chart.cutId;
+  if (k === 'v' && cut) {
     attempt(() => {
       setCollapsed(tree, id, false);
       pasteAsChild(history, cut, id);
       chart.setCut(null);
       chart.select(cut);
     });
-  } else if (mod) {
-    return;
-  } else if (e.altKey && /^Arrow(Up|Left)$/.test(key)) { // reorder among siblings
-    attempt(() => reorder(history, id, -1));
-  } else if (e.altKey && /^Arrow(Down|Right)$/.test(key)) {
-    attempt(() => reorder(history, id, 1));
-  } else if (e.altKey) {
-    return;
-  } else if (/^(Arrow(Up|Down|Left|Right)|Home)$/.test(key)) { // move the selection through the tree
+    return true;
+  }
+  return false;
+}
+
+// Alt+arrows reorder the node among its siblings
+function onAltKey(key: string, id: string): boolean {
+  if (/^Arrow(Up|Left)$/.test(key)) attempt(() => reorder(history, id, -1));
+  else if (/^Arrow(Down|Right)$/.test(key)) attempt(() => reorder(history, id, 1));
+  else return false;
+  return true;
+}
+
+function onInsertKey(shift: boolean, id: string): void {
+  if (shift ? canAddActivity(tree, id) : canAddElement(tree, id)) {
+    addAndEdit(shift ? addChildActivity : addChildElement, id);
+  } else if (!shift && canAddActivity(tree, id)) addAndEdit(addChildActivity, id);
+}
+
+function onMarkDoneKey(id: string): void {
+  const n = node(tree, id);
+  if (n.type === 'activity' && isDone(n)) attempt(() => history.execute(reopen(id)));
+  else overlays.openMarkDone(id);
+}
+
+function onPlainKey(e: KeyboardEvent, id: string): boolean {
+  const key = e.key;
+  if (SELECTION_KEY.test(key)) { // move the selection through the tree
     const step = navigate(tree, chart.layout!, id, key);
     if (step && 'select' in step) chart.select(step.select);
     else if (step) { setCollapsed(tree, step.expand, false); changed(); }
   } else if (key === 'F2' || key === 'Enter') overlays.openForm(id);
-  else if ((key === 'd' || key === 'D') && tree.view === 'progress') {
-    const n = node(tree, id);
-    if (n.type === 'activity' && isDone(n)) attempt(() => history.execute(reopen(id)));
-    else overlays.openMarkDone(id);
-  }
+  else if ((key === 'd' || key === 'D') && tree.view === 'progress') onMarkDoneKey(id);
   else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) overlays.openConfirm(id);
-  else if (key === 'Insert') {
-    if (e.shiftKey ? canAddActivity(tree, id) : canAddElement(tree,
-      id)) addAndEdit(e.shiftKey ? addChildActivity : addChildElement, id);
-    else if (!e.shiftKey && canAddActivity(tree, id)) addAndEdit(addChildActivity, id);
-  } else if (key === 'Escape') {
+  else if (key === 'Insert') onInsertKey(e.shiftKey, id);
+  else if (key === 'Escape') {
     if (chart.cutId) { chart.setCut(null); bar.clear(); } else chart.select(null);
-  } else return;
-  e.preventDefault();
+  } else return false;
+  return true;
+}
+
+chart.svg.addEventListener('keydown', (e) => {
+  const id = chart.selected;
+  if (!id || overlays.busy) return;
+  const mod = e.ctrlKey || e.metaKey;
+  // with the print dialog open, only moving the selection (to pick a branch) is left
+  if (printPanel.isOpen && (mod || e.altKey || !SELECTION_KEY.test(e.key))) return;
+
+  let handled: boolean;
+  if (mod) handled = !e.altKey && onModKey(e.key, id);
+  else if (e.altKey) handled = onAltKey(e.key, id);
+  else handled = onPlainKey(e, id);
+  if (handled) e.preventDefault();
 });
 
 function undo() { if (!printPanel.isOpen && history.undo()) bar.clear(); }
