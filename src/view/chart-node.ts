@@ -77,6 +77,13 @@ export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-seri
   };
 }
 
+// everything that decides how a node looks: equal signatures mean the drawn node can stay as it is
+export function nodeSignature(p: Placed, n: WbsNode, info: NodeInfo, aria: Record<string, string | number>,
+  selected: boolean, dim: boolean): string {
+  return JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed,
+    info, n.type === 'activity' ? n.effort : 0, selected, dim, aria]);
+}
+
 interface NodeCtx { g: SVGGElement; p: Placed; n: WbsNode; info: NodeInfo; pad: number; unit: Unit }
 
 // the effort text in the header: the Progress view takes the longest line that fits beside the code; a planning package

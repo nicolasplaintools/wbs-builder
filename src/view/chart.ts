@@ -4,7 +4,7 @@ import { progressOf } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult } from '../layout/layout.js';
-import { ariaFor, div, drawNode, el, indicatorShape, nodeInfo } from './chart-node.js';
+import { ariaFor, div, drawNode, el, indicatorShape, nodeInfo, nodeSignature } from './chart-node.js';
 import { dropTarget, type DropTarget } from './drop.js';
 import type { ChartOptions, DragState, Preview } from './chart-types.js';
 import { fit, gestureOf, panBy, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
@@ -56,50 +56,47 @@ export function createChart(container: HTMLElement,
 
   // ---- rendering ----
 
-  function refresh(): void {
-    if (!tree) return;
-    result = layout(tree,
-      { rootId: viewRoot && tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities,
-        measureText });
-    const totals = rollup(tree);
-    const code = codes(tree);
-    const progress = tree.view === 'progress' ? progressOf(tree) : null;
+  function nodeViewFor(id: string): { g: SVGGElement; sig: string } {
+    const existing = nodeViews.get(id);
+    if (existing) return existing;
+    const g = el('g', { 'data-id': id, id: `node-${id}`, role: 'treeitem' });
+    nodeLayer.append(g);
+    const view = { g, sig: '' };
+    nodeViews.set(id, view);
+    return view;
+  }
 
-    const live = new Set();
-    for (const p of result.nodes.values()) {
-      live.add(p.id);
-      const n = node(tree, p.id);
-      const t = totals.get(p.id)!;
-      const info = nodeInfo(tree, p, n, code.get(p.id)!, t, progress?.get(p.id), options.showActivities);
-      const aria = ariaFor(tree, result, p, n, info);
+  // redraw a node only when something it shows has changed
+  function syncNodes(t: Tree, res: LayoutResult): void {
+    const totals = rollup(t);
+    const code = codes(t);
+    const progress = t.view === 'progress' ? progressOf(t) : null;
+    for (const p of res.nodes.values()) {
+      const n = node(t, p.id);
+      const info = nodeInfo(t, p, n, code.get(p.id)!, totals.get(p.id)!, progress?.get(p.id), options.showActivities);
+      const aria = ariaFor(t, res, p, n, info);
       const dim = p.id === cutId || p.id === dragId;
-      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed,
-        info, n.type === 'activity' ? n.effort : 0, p.id === selected, dim, aria]);
-      let view = nodeViews.get(p.id);
-      if (!view) {
-        const g = el('g', { 'data-id': p.id, id: `node-${p.id}`, role: 'treeitem' });
-        nodeLayer.append(g);
-        view = { g, sig: '' };
-        nodeViews.set(p.id, view);
-      }
-      if (view.sig !== sig) {
-        view.sig = sig;
-        view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
-        view.g.setAttribute('class', `node k-${p.kind}${p.id === selected ? ' sel' : ''}${dim ? ' dim' : ''}`);
-        view.g.setAttribute('aria-selected', String(p.id === selected));
-        for (const a of ['aria-expanded']) view.g.removeAttribute(a);
-        for (const [k, v] of Object.entries(aria)) view.g.setAttribute(k, String(v));
-        drawNode(view.g, p, n, info, measureText);
-      }
+      const sig = nodeSignature(p, n, info, aria, p.id === selected, dim);
+      const view = nodeViewFor(p.id);
+      if (view.sig === sig) continue;
+      view.sig = sig;
+      view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      view.g.setAttribute('class', `node k-${p.kind}${p.id === selected ? ' sel' : ''}${dim ? ' dim' : ''}`);
+      view.g.setAttribute('aria-selected', String(p.id === selected));
+      view.g.removeAttribute('aria-expanded');
+      for (const [k, v] of Object.entries(aria)) view.g.setAttribute(k, String(v));
+      drawNode(view.g, p, n, info, measureText);
     }
     for (const [id, view] of nodeViews) {
-      if (!live.has(id)) { view.g.remove(); nodeViews.delete(id); }
+      if (!res.nodes.has(id)) { view.g.remove(); nodeViews.delete(id); }
     }
+  }
 
-    const liveEdges = new Set<string>();
-    for (const e of result.edges) {
+  function syncEdges(res: LayoutResult): void {
+    const live = new Set<string>();
+    for (const e of res.edges) {
       const key = `${e.from}>${e.to}`;
-      liveEdges.add(key);
+      live.add(key);
       const d = 'M' + e.points.map((q) => q.join(' ')).join(' L');
       let view = edgeViews.get(key);
       if (!view) {
@@ -110,8 +107,17 @@ export function createChart(container: HTMLElement,
       if (view.sig !== d) { view.sig = d; view.path.setAttribute('d', d); }
     }
     for (const [key, view] of edgeViews) {
-      if (!liveEdges.has(key)) { view.path.remove(); edgeViews.delete(key); }
+      if (!live.has(key)) { view.path.remove(); edgeViews.delete(key); }
     }
+  }
+
+  function refresh(): void {
+    if (!tree) return;
+    result = layout(tree,
+      { rootId: viewRoot && tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities,
+        measureText });
+    syncNodes(tree, result);
+    syncEdges(result);
     notify();
   }
 
