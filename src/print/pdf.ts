@@ -2,7 +2,8 @@
 // Loaded on demand (jsPDF is large). Fonts are fetched from /fonts and embedded as TrueType.
 import { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
-import { FONT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintText, type Rect } from './svg.js';
+import { FONT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintModel, type PrintText,
+  type Rect } from './svg.js';
 import { MARGIN_MM, plan, rowLetter, sheetSize, type Orientation, type Paper, type Plan, type Scale, type Size,
   type Tile } from './tiling.js';
 import { progressOf } from '../model/progress.js';
@@ -140,6 +141,40 @@ export interface ExportOptions {
   signal?: AbortSignal;
 }
 
+interface SheetCtx {
+  doc: jsPDF; model: PrintModel; pl: Plan; size: Size; orientation: 'p' | 'l'; title: string; date: string;
+  heading: ReturnType<typeof progressHeading> | undefined;
+}
+
+// one sheet: furniture, the shapes through svg2pdf, then the texts
+async function drawSheet(c: SheetCtx, i: number, clock: (key: string, t0: number) => void): Promise<void> {
+  const { doc, model, pl, size } = c;
+  const tile = pl.tiles[i];
+  if (i > 0) doc.addPage([size.w, size.h], c.orientation);
+  drawFurniture(doc, tile, pl, size, { title: c.title, date: c.date, progress: c.heading });
+  if (c.heading && i === 0) drawLegend(doc, size);
+  let t0 = performance.now();
+  const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
+    'image/svg+xml').documentElement;
+  clock('svg', t0);
+  t0 = performance.now();
+  await svg2pdf(svg, doc, { x: MARGIN_MM, y: MARGIN_MM, width: pl.printable.w, height: pl.printable.h });
+  clock('draw', t0);
+  t0 = performance.now();
+  drawTexts(doc, tileTexts(model, tile.world), tile.world, pl);
+  clock('text', t0);
+}
+
+function newDocument(size: Size, orientation: 'p' | 'l', docTitle: string, fonts: LoadedFont[]): jsPDF {
+  const doc = new jsPDF({ unit: 'mm', format: [size.w, size.h], orientation, compress: true });
+  doc.setProperties({ title: docTitle, creator: 'WBS Builder' });
+  for (const f of fonts) {
+    doc.addFileToVFS(f.file, f.data);
+    doc.addFont(f.file, f.family, f.style);
+  }
+  return doc;
+}
+
 export async function exportPdf({
   tree, rootId = tree.rootId, content = 'full', view = 'plan', paper = 'A4', orientation = 'landscape', scale,
   overlapMm = 5,
@@ -158,31 +193,13 @@ export async function exportPdf({
   const pl = plan({ bounds: model.bounds, paper, orientation, scale, overlapMm });
   const size = sheetSize(paper, orientation);
   const o = orientation === 'portrait' ? 'p' : 'l';
-
   clock('model', t0);
-  const doc = new jsPDF({ unit: 'mm', format: [size.w, size.h], orientation: o, compress: true });
-  doc.setProperties({ title: `${title} (${heading ? 'WBS progress' : 'WBS'})`, creator: 'WBS Builder' });
-  for (const f of fonts) {
-    doc.addFileToVFS(f.file, f.data);
-    doc.addFont(f.file, f.family, f.style);
-  }
+  const doc = newDocument(size, o, `${title} (${heading ? 'WBS progress' : 'WBS'})`, fonts);
+  const sheet: SheetCtx = { doc, model, pl, size, orientation: o, title, date, heading };
 
   for (let i = 0; i < pl.tiles.length; i++) {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const tile = pl.tiles[i];
-    if (i > 0) doc.addPage([size.w, size.h], o);
-    drawFurniture(doc, tile, pl, size, { title, date, progress: heading });
-    if (heading && i === 0) drawLegend(doc, size);
-    t0 = performance.now();
-    const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
-      'image/svg+xml').documentElement;
-    clock('svg', t0);
-    t0 = performance.now();
-    await svg2pdf(svg, doc, { x: MARGIN_MM, y: MARGIN_MM, width: pl.printable.w, height: pl.printable.h });
-    clock('draw', t0);
-    t0 = performance.now();
-    drawTexts(doc, tileTexts(model, tile.world), tile.world, pl);
-    clock('text', t0);
+    await drawSheet(sheet, i, clock);
     onProgress?.(i + 1, pl.count);
     await new Promise<void>((r) => setTimeout(r)); // let the page repaint between sheets
   }

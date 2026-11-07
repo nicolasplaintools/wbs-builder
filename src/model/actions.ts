@@ -6,7 +6,7 @@ import { progressOf } from './progress.js';
 import { setProgress } from './progress-commands.js';
 import { rollup } from './rollup.js';
 import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
-  type Tree } from './tree.js';
+  type Tree, type WbsNode } from './tree.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';
@@ -34,24 +34,43 @@ export interface NodeFields {
   remaining?: Effort | null; // activities only; null = derived from the plan
 }
 
+type Activity = Extract<WbsNode, { type: 'activity' }>;
+
+// the progress command for the recorded values that actually differ, if any
+function progressEdit(n: Activity, { actual, remaining }: NodeFields): Command | null {
+  const patch: { actual?: Effort | null; remaining?: Effort | null } = {};
+  if (actual !== undefined && !same(actual, n.actual)) patch.actual = actual;
+  if (remaining !== undefined && !same(remaining, n.remaining)) patch.remaining = remaining;
+  return Object.keys(patch).length ? setProgress(n.id, patch) : null;
+}
+
+function renameEdit(n: WbsNode, name: string | undefined): Command | null {
+  const trimmed = typeof name === 'string' ? cleanName(name) : '';
+  return trimmed && trimmed !== n.name ? rename(n.id, trimmed) : null;
+}
+
+function effortEdit(n: WbsNode, effort: Effort | null | undefined): Command | null {
+  return effort !== undefined && n.type === 'activity' && !same(effort, n.effort) ? setEffort(n.id, effort) : null;
+}
+
+function roughEdit(t: Tree, n: WbsNode, rough: Effort | null | undefined): Command | null {
+  if (rough === undefined || !canSetRough(t, n.id)) return null;
+  return same(rough, n.type === 'element' ? n.roughEffort : undefined) ? null : setRough(n.id, rough);
+}
+
+function editCommands(t: Tree, n: WbsNode, fields: NodeFields): Command[] {
+  return [
+    renameEdit(n, fields.name),
+    effortEdit(n, fields.effort),
+    roughEdit(t, n, fields.rough),
+    n.type === 'activity' ? progressEdit(n, fields) : null,
+  ].filter((c): c is Command => c !== null);
+}
+
 // undefined = leave alone, effort / rough / actual / remaining null = clear. An empty name is ignored (the old name
 // stays). One undo step. Returns true if anything changed.
-export function editNode(history: History, id: string,
-  { name, effort, rough, actual, remaining }: NodeFields = {}): boolean {
-  const t = history.tree;
-  const n = node(t, id);
-  const cmds: Command[] = [];
-  const trimmed = typeof name === 'string' ? cleanName(name) : '';
-  if (trimmed && trimmed !== n.name) cmds.push(rename(id, trimmed));
-  if (effort !== undefined && n.type === 'activity' && !same(effort, n.effort)) cmds.push(setEffort(id, effort));
-  if (rough !== undefined && canSetRough(t, id)
-    && !same(rough, (n as { roughEffort?: Effort | null }).roughEffort)) cmds.push(setRough(id, rough));
-  if (n.type === 'activity') {
-    const patch: { actual?: Effort | null; remaining?: Effort | null } = {};
-    if (actual !== undefined && !same(actual, n.actual)) patch.actual = actual;
-    if (remaining !== undefined && !same(remaining, n.remaining)) patch.remaining = remaining;
-    if (Object.keys(patch).length) cmds.push(setProgress(id, patch));
-  }
+export function editNode(history: History, id: string, fields: NodeFields = {}): boolean {
+  const cmds = editCommands(history.tree, node(history.tree, id), fields);
   if (!cmds.length) return false;
   history.execute(cmds.length === 1 ? cmds[0] : composite('Edit', cmds));
   return true;
