@@ -11,12 +11,14 @@
     "monkey": "tsx scripts/monkey-browser.ts",
     "e2e": "tsx scripts/e2e.ts",
     "lint": "eslint .",
-    "knip": "knip"
+    "knip": "knip",
+    "deps": "depcruise src --config .dependency-cruiser.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^26.6.5",
+    "dependency-cruiser": "^17.4.3",
     "esbuild": "0.28.2",
     "eslint": "^10.13.0",
     "eslint-plugin-sonarjs": "^4.2.2",
