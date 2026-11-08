@@ -27,7 +27,9 @@ await t('PRT-05 while open: no tree change by keys, bar hidden, back on close', 
   ok(!(await a.bar().isVisible()), 'bar visible with dialog open');
   const labels = await a.labels();
   await a.node('Back end').locator('.n-rect').click({ force: true });
-  for (const k of ['Delete', 'Control+x', 'Control+v', 'Alt+ArrowDown', 'Control+z']) await a.page.keyboard.press(k);
+  for (const k of ['Delete', 'Control+x', 'Control+v', 'Alt+ArrowDown', 'Control+z']) {
+    await a.page.keyboard.press(k);
+  }
   await a.node('Back end').locator('.n-rect').dblclick({ force: true });
   eq(await a.labels(), labels, 'tree changed');
   ok(!(await a.popover().isVisible()), 'edit popover opened over the print dialog');
@@ -105,7 +107,7 @@ await t('TIL-08 a very large sheet count is warned about with the count, and gen
   const lines = ['Big'];
   for (let i = 0; i < 40; i++) {
     lines.push(`  Part ${i}`);
-    for (let j = 0; j < 4; j++) lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`);
+    for (let j = 0; j < 4; j++) { lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`); }
   }
   await a.page.setInputFiles('#file',
     { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });

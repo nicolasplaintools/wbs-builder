@@ -104,15 +104,15 @@ await t('EFF-04..08 effort field parsing', async (go) => {
     await f.evaluate((el, v) => { (el as HTMLInputElement).value = v; }, text);
     await a.page.keyboard.press('Enter');
     const open = await a.popover().isVisible();
-    if (open) await a.page.keyboard.press('Escape');
+    if (open) { await a.page.keyboard.press('Escape'); }
     return { open, label: await a.node('Design API').getAttribute('aria-label') };
   };
   const bad = [];
   const before = await a.node('Design API').getAttribute('aria-label');
   for (const text of ['-1', '1e3', '0x10', 'three', '1e15', '999999999']) {
     const r = await tryEffort(text);
-    if (!r.open && r.label !== before) bad.push(text);
-    if (r.label !== before) await a.page.keyboard.press('Control+z');
+    if (!r.open && r.label !== before) { bad.push(text); }
+    if (r.label !== before) { await a.page.keyboard.press('Control+z'); }
   }
   eq(bad, [], 'accepted but should be refused');
 });

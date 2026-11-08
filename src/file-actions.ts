@@ -27,21 +27,23 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         const read = parseFileChecked(text);
         setTree(read.tree);
         warnings = read.warnings;
-      } else {
+      }
+ else {
         const { tree: parsed, errors } = parseOutline(text);
         if (!parsed) {
           const shown = errors.slice(0, 8).map((e) => `Line ${e.line}: ${e.message}`);
-          if (errors.length > 8) shown.push(`…and ${errors.length - 8} more`);
+          if (errors.length > 8) { shown.push(`…and ${errors.length - 8} more`); }
           bar.message(shown.join('\n'), true);
           return false;
         }
         setTree(parsed);
       }
       bar.clear();
-      if (warnings.length) bar.message(warnings.join('\n'));
+      if (warnings.length) { bar.message(warnings.join('\n')); }
       return true;
-    } catch (e) {
-      if (!(e instanceof FileError)) throw e;
+    }
+ catch (e) {
+      if (!(e instanceof FileError)) { throw e; }
       bar.message(e.message, true);
       return false;
     }
@@ -72,10 +74,11 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         const [handle] = await window.showOpenFilePicker({ types: [{ description: 'WBS or outline',
           accept: { 'application/json': ['.json'], 'text/plain': ['.txt', '.md'] } }] });
         const file = await handle.getFile();
-        if (loadText(await file.text(), file.name)) fileHandle = /\.json$/i.test(file.name) ? handle : null;
+        if (loadText(await file.text(), file.name)) { fileHandle = /\.json$/i.test(file.name) ? handle : null; }
         return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
+      }
+ catch (e) {
+        if ((e as Error).name === 'AbortError') { return; }
       }
     }
     $('file').click();
@@ -84,7 +87,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
     const input = e.target as HTMLInputElement;
     const f = input.files?.[0];
     input.value = '';
-    if (f) void f.text().then((text) => { if (loadText(text, f.name)) fileHandle = null; });
+    if (f) { void f.text().then((text) => { if (loadText(text, f.name)) { fileHandle = null; } }); }
   });
 
   async function save(): Promise<void> {
@@ -100,8 +103,9 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         await w.close();
         setDirty(false);
         return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
+      }
+ catch (e) {
+        if ((e as Error).name === 'AbortError') { return; }
         fileHandle = null; // fall back to a download
       }
     }
@@ -119,10 +123,10 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
     e.preventDefault();
     canvas.classList.remove('dragover');
     const f = e.dataTransfer?.files[0];
-    if (!f) return;
+    if (!f) { return; }
     if (!/\.(json|txt|md|wbs)$/i.test(f.name)
-      && !/^text\//.test(f.type)) return bar.message(`“${f.name}” is not a WBS file or a text outline.`, true);
-    guard(async () => { if (loadText(await f.text(), f.name)) fileHandle = null; });
+      && !/^text\//.test(f.type)) { return bar.message(`“${f.name}” is not a WBS file or a text outline.`, true); }
+    guard(async () => { if (loadText(await f.text(), f.name)) { fileHandle = null; } });
   });
 
   $('save').addEventListener('click', () => void save());

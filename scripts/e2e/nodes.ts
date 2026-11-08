@@ -61,7 +61,7 @@ await t('DEL-06 holding Delete asks once', async (go) => {
   const a = await go();
   const before = await a.count();
   await a.click('Requirements');
-  for (let i = 0; i < 10; i++) await a.page.keyboard.press('Delete');
+  for (let i = 0; i < 10; i++) { await a.page.keyboard.press('Delete'); }
   eq(await a.count(), before);
 });
 
@@ -70,9 +70,13 @@ await t('EDT-01 four ways to open the popover', async (go) => {
   const a = await go();
   for (const how of ['dbl', 'F2', 'Enter', 'button']) {
     await a.click('Back end');
-    if (how === 'dbl') await a.node('Back end').locator('.n-rect').dblclick({ force: true });
-    else if (how === 'button') await a.page.getByRole('button', { name: 'Edit', exact: true }).click();
-    else await a.page.keyboard.press(how);
+    if (how === 'dbl') {
+      await a.node('Back end').locator('.n-rect').dblclick({ force: true }); 
+}
+ else if (how === 'button') { await a.page.getByRole('button', { name: 'Edit', exact: true }).click(); }
+ else {
+ await a.page.keyboard.press(how);
+    }
     ok(await a.popover().isVisible(), `${how}: no popover`);
     eq(await a.page.evaluate(() => document.activeElement?.getAttribute('name')), 'name', `${how} focus`);
     await a.page.keyboard.press('Escape');
@@ -106,7 +110,7 @@ await t('EDT-09/10 Ctrl+Z, Delete, Backspace, arrows and Space stay in the field
   await a.page.keyboard.type('abc d');
   await a.page.keyboard.press('Control+z');
   ok((await a.page.inputValue('.popover input[name=name]')) !== 'abc d', 'ctrl+z did not undo typing');
-  for (const k of ['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'Space']) await a.page.keyboard.press(k);
+  for (const k of ['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'Space']) { await a.page.keyboard.press(k); }
   eq(await a.count(), before);
   ok(await a.popover().isVisible(), 'popover closed');
 });

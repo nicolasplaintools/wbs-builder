@@ -18,13 +18,13 @@ export function sample() {
 
 // ---- typed accessors for tests: fail loudly instead of returning undefined ----
 export function must<T>(v: T | null | undefined, what = 'value'): T {
-  if (v === null || v === undefined) throw new Error(`expected a ${what}`);
+  if (v === null || v === undefined) { throw new Error(`expected a ${what}`); }
   return v;
 }
 export const asEl = (tree: Tree, id: string): ElementNode => element(tree, id);
 export const asAct = (tree: Tree, id: string): ActivityNode => {
   const n = node(tree, id);
-  if (n.type !== 'activity') throw new Error(`${id} is not an activity`);
+  if (n.type !== 'activity') { throw new Error(`${id} is not an activity`); }
   return n;
 };
 export const byName = (tree: Tree,

@@ -15,7 +15,7 @@ export interface Command {
 
 const cleanName = (name: string | null | undefined): string => {
   const s = (name ?? '').trim();
-  if (!s) throw new ModelError('A name is required.');
+  if (!s) { throw new ModelError('A name is required.'); }
   return s;
 };
 
@@ -35,7 +35,7 @@ export function addElement(parentId: string, name: string, index?: number): Comm
     label: 'Add package',
     get id() { return n?.id; },
     do(t: Tree) {
-      if (!canAddElement(t, parentId)) throw new ModelError('This node cannot take child packages.');
+      if (!canAddElement(t, parentId)) { throw new ModelError('This node cannot take child packages.'); }
       n ??= makeElement(t, cleanName(name));
       rough = takeRough(t, parentId);
       attach(t, parentId, n, index);
@@ -55,8 +55,8 @@ export function addActivity(parentId: string, name: string, effort: Effort | nul
     label: 'Add activity',
     get id() { return n?.id; },
     do(t: Tree) {
-      if (!canAddActivity(t, parentId)) throw new ModelError('This node cannot take activities.');
-      if (!validEffort(effort)) throw new ModelError('Invalid effort.');
+      if (!canAddActivity(t, parentId)) { throw new ModelError('This node cannot take activities.'); }
+      if (!validEffort(effort)) { throw new ModelError('Invalid effort.'); }
       n ??= makeActivity(t, cleanName(name), effort);
       rough = takeRough(t, parentId);
       attach(t, parentId, n, index);
@@ -87,7 +87,7 @@ export function remove(id: string): Command {
   return {
     label: 'Delete',
     do(t: Tree) {
-      if (id === t.rootId) throw new ModelError('The project root cannot be deleted.');
+      if (id === t.rootId) { throw new ModelError('The project root cannot be deleted.'); }
       node(t, id);
       removed = removeSubtree(t, id);
     },
@@ -103,7 +103,7 @@ export function move(id: string, newParentId: string, index?: number): Command {
     label: 'Move',
     do(t: Tree) {
       const check = canMove(t, id, newParentId);
-      if (!check.ok) throw new ModelError(check.reason);
+      if (!check.ok) { throw new ModelError(check.reason); }
       from = detach(t, id);
       rough = from.pid === newParentId ? null : takeRough(t, newParentId);
       attach(t, newParentId, node(t, id), index);
@@ -111,7 +111,7 @@ export function move(id: string, newParentId: string, index?: number): Command {
     undo(t: Tree) {
       detach(t, id);
       attach(t, from!.pid, node(t, id), from!.index);
-      if (from!.pid !== newParentId) giveRough(t, newParentId, rough);
+      if (from!.pid !== newParentId) { giveRough(t, newParentId, rough); }
     },
   };
 }
@@ -122,12 +122,12 @@ export function setEffort(id: string, effort: Effort | null): Command {
     label: 'Set effort',
     do(t: Tree) {
       const n = node(t, id);
-      if (n.type !== 'activity') throw new ModelError('Only activities carry effort.');
-      if (!validEffort(effort)) throw new ModelError('Invalid effort.');
+      if (n.type !== 'activity') { throw new ModelError('Only activities carry effort.'); }
+      if (!validEffort(effort)) { throw new ModelError('Invalid effort.'); }
       before = n.effort;
       n.effort = effort;
     },
-    undo(t: Tree) { const n = node(t, id); if (n.type === 'activity') n.effort = before; },
+    undo(t: Tree) { const n = node(t, id); if (n.type === 'activity') { n.effort = before; } },
   };
 }
 
@@ -138,8 +138,8 @@ export function setRough(id: string, effort: Effort | null): Command {
     label: 'Set rough estimate',
     do(t: Tree) {
       if (!canSetRough(t,
-        id)) throw new ModelError('Only a package without activities or child packages takes a rough estimate.');
-      if (!validEffort(effort)) throw new ModelError('Invalid effort.');
+        id)) { throw new ModelError('Only a package without activities or child packages takes a rough estimate.'); }
+      if (!validEffort(effort)) { throw new ModelError('Invalid effort.'); }
       const n = element(t, id);
       before = n.roughEffort ?? null;
       n.roughEffort = effort;
@@ -157,7 +157,7 @@ export function setSettings(patch: Partial<Settings>): Command {
       if (!validHoursPerDay(next.hoursPerDay)) {
         throw new ModelError('Hours per day must be a number above 0 and up to 24.');
       }
-      if (!UNITS.includes(next.displayUnit)) throw new ModelError('Unknown unit.');
+      if (!UNITS.includes(next.displayUnit)) { throw new ModelError('Unknown unit.'); }
       before = t.settings;
       t.settings = next;
     },
@@ -174,7 +174,8 @@ export function composite(label: string, cmds: Command[]): Command {
       const done: Command[] = [];
       try {
         for (const c of cmds) { c.do(t); done.push(c); }
-      } catch (e) {
+      }
+ catch (e) {
         done.reverse().forEach((c) => c.undo(t));
         throw e;
       }
@@ -203,7 +204,7 @@ export class History {
   execute<C extends Command>(cmd: C): C {
     cmd.do(this.tree); // throws before anything is recorded if the command is invalid
     this.undoStack.push(cmd);
-    if (this.undoStack.length > this.limit) this.undoStack.shift();
+    if (this.undoStack.length > this.limit) { this.undoStack.shift(); }
     this.redoStack.length = 0;
     this.#notify();
     return cmd;
@@ -214,7 +215,7 @@ export class History {
 
   undo(): boolean {
     const cmd = this.undoStack.pop();
-    if (!cmd) return false;
+    if (!cmd) { return false; }
     cmd.undo(this.tree);
     this.redoStack.push(cmd);
     this.#notify();
@@ -224,7 +225,7 @@ export class History {
   // takes the last step back and forgets it: no redo entry (a cancelled "add")
   discardLast(): boolean {
     const cmd = this.undoStack.pop();
-    if (!cmd) return false;
+    if (!cmd) { return false; }
     cmd.undo(this.tree);
     this.#notify();
     return true;
@@ -232,7 +233,7 @@ export class History {
 
   redo(): boolean {
     const cmd = this.redoStack.pop();
-    if (!cmd) return false;
+    if (!cmd) { return false; }
     cmd.do(this.tree);
     this.undoStack.push(cmd);
     this.#notify();
@@ -240,7 +241,7 @@ export class History {
   }
 
   #notify() {
-    for (const fn of this.listeners) fn(this);
+    for (const fn of this.listeners) { fn(this); }
   }
 }
 

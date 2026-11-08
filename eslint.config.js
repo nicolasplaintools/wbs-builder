@@ -3,6 +3,22 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
 
+// A module that imports many others is usually doing many jobs: the import count is a cheap proxy for that.
+const maxImports = {
+  meta: { type: 'suggestion', schema: [{ type: 'object', properties: { max: { type: 'integer' } } }],
+    messages: { many: 'This module imports {{count}} others (max {{max}}); it probably does too many jobs.' } },
+  create(context) {
+    const max = context.options[0]?.max ?? 15;
+    const sources = new Set();
+    return {
+      ImportDeclaration(node) { sources.add(node.source.value); },
+      'Program:exit'(node) {
+        if (sources.size > max) { context.report({ node, messageId: 'many', data: { count: sources.size, max } }); }
+      },
+    };
+  },
+};
+
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'spike/', 'public/', 'src/print/glyphs.ts'] },
   js.configs.recommended,
@@ -15,11 +31,15 @@ export default tseslint.config(
         .map(([r]) => [r, 'warn'])),
   },
   {
+    plugins: { local: { rules: { 'max-imports': maxImports } } },
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
       'max-lines': ['error', { max: 400 }],
       'max-len': ['error', { code: 120, ignoreUrls: true }],
       'max-classes-per-file': ['error', 1],
+      curly: ['error', 'all'], // a branch body always has braces
+      'block-spacing': ['error', 'always'],
+      'brace-style': ['error', 'stroustrup', { allowSingleLine: true }],
       // code-smell checks: warnings, so they show up without failing the build
       complexity: ['warn', 10],
       'max-depth': ['warn', 3],
@@ -36,6 +56,7 @@ export default tseslint.config(
       'sonarjs/deprecation': 'off', // same check as @typescript-eslint/no-deprecated
     },
   },
+  { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
   {
     // throwaway drivers and randomised generators are long and branchy by nature
     files: ['tests/**/*.ts', 'scripts/**/*.ts'],

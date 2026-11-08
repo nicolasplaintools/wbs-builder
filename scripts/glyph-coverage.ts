@@ -7,8 +7,10 @@ function cmapRanges(file: string): [number, number][] {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const tables = v.getUint16(4);
   let cmap = -1;
-  for (let i = 0; i < tables; i++) if (b.toString('latin1', 12 + i * 16,
-    16 + i * 16) === 'cmap') cmap = v.getUint32(20 + i * 16);
+  for (let i = 0; i < tables; i++) {
+ if (b.toString('latin1', 12 + i * 16,
+    16 + i * 16) === 'cmap') { cmap = v.getUint32(20 + i * 16); } 
+}
   const n = v.getUint16(cmap + 2);
   // prefer a full-Unicode subtable (format 12), else Unicode BMP (format 4)
   let best: { off: number; fmt: number } | null = null;
@@ -17,10 +19,12 @@ function cmapRanges(file: string): [number, number][] {
     const enc = v.getUint16(cmap + 6 + i * 8);
     const off = cmap + v.getUint32(cmap + 8 + i * 8);
     const fmt = v.getUint16(off);
-    if ((plat === 0 || (plat === 3 && (enc === 1 || enc === 10))) && (fmt === 12 || (fmt === 4 && !best))) best = { off,
-      fmt };
+    if ((plat === 0 || (plat === 3 && (enc === 1 || enc === 10))) && (fmt === 12 || (fmt === 4 && !best))) {
+ best = { off,
+      fmt }; 
+}
   }
-  if (!best) throw new Error(`${file}: no Unicode cmap subtable`);
+  if (!best) { throw new Error(`${file}: no Unicode cmap subtable`); }
   const ranges: [number, number][] = [];
   if (best.fmt === 12) {
     const groups = v.getUint32(best.off + 12);
@@ -28,7 +32,8 @@ function cmapRanges(file: string): [number, number][] {
       const o = best.off + 16 + g * 12;
       ranges.push([v.getUint32(o), v.getUint32(o + 4)]);
     }
-  } else {
+  }
+ else {
     const segs = v.getUint16(best.off + 6) / 2;
     const ends = best.off + 14;
     const starts = ends + segs * 2 + 2;
@@ -37,18 +42,18 @@ function cmapRanges(file: string): [number, number][] {
     for (let s = 0; s < segs; s++) {
       const end = v.getUint16(ends + s * 2);
       const start = v.getUint16(starts + s * 2);
-      if (start === 0xffff) continue;
+      if (start === 0xffff) { continue; }
       let from = -1;
       for (let c = start; c <= end; c++) {
         const ro = v.getUint16(offs + s * 2);
         let gid: number;
-        if (ro === 0) gid = (c + v.getInt16(deltas + s * 2)) & 0xffff;
-        else {
+        if (ro === 0) { gid = (c + v.getInt16(deltas + s * 2)) & 0xffff; }
+ else {
           const at = offs + s * 2 + ro + (c - start) * 2;
           gid = v.getUint16(at);
-          if (gid) gid = (gid + v.getInt16(deltas + s * 2)) & 0xffff;
+          if (gid) { gid = (gid + v.getInt16(deltas + s * 2)) & 0xffff; }
         }
-        if (gid && from < 0) from = c;
+        if (gid && from < 0) { from = c; }
         if ((!gid || c === end) && from >= 0) { ranges.push([from, gid ? c : c - 1]); from = -1; }
       }
     }
@@ -66,7 +71,7 @@ let out = [
   "export const GLYPHS: Record<'node' | 'title', [number, number][]> = {",
   '',
 ].join('\n');
-for (const [k, f] of Object.entries(fonts)) out += `  ${k}: ${JSON.stringify(cmapRanges(f))},\n`;
+for (const [k, f] of Object.entries(fonts)) { out += `  ${k}: ${JSON.stringify(cmapRanges(f))},\n`; }
 out += '};\n';
 writeFileSync('src/print/glyphs.ts', out);
 console.log('src/print/glyphs.ts written');

@@ -33,7 +33,8 @@ if (watch) {
   await ctx.watch();
   const { port } = await ctx.serve({ servedir: 'dist', port: 8080 });
   console.log(`http://localhost:${port}/wbs-builder/`);
-} else {
+}
+ else {
   rmSync('dist', { recursive: true, force: true });
   copyStatic();
   await build({ ...options, minify: true });

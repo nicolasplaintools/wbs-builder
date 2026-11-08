@@ -63,7 +63,7 @@ test('PRG-11 everything in the Progress print is black, white or gray', () => {
     const hex = c.length === 4 ? [...c.slice(1)].map((d) => d + d).join('') : c.slice(1);
     assert.equal(new Set([hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)]).size, 1, c);
   }
-  for (const t of tileTexts(m, whole(m))) assert.match(t.fill, /^#(000|444|555|999)$/, t.str);
+  for (const t of tileTexts(m, whole(m))) { assert.match(t.fill, /^#(000|444|555|999)$/, t.str); }
 });
 
 test('PRG-11 names and codes only carry no figures even in the Progress view', () => {

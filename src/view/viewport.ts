@@ -34,10 +34,10 @@ export function reveal(vp: Viewport, rect: { x: number; y: number; w: number; h:
   const b = t + rect.h * vp.scale;
   let dx = 0;
   let dy = 0;
-  if (l < margin) dx = margin - l;
-  else if (r > size.w - margin) dx = size.w - margin - r;
-  if (t < margin) dy = margin - t;
-  else if (b > size.h - margin) dy = size.h - margin - b;
+  if (l < margin) { dx = margin - l; }
+ else if (r > size.w - margin) { dx = size.w - margin - r; }
+  if (t < margin) { dy = margin - t; }
+ else if (b > size.h - margin) { dy = size.h - margin - b; }
   return dx || dy ? panBy(vp, dx, dy) : vp;
 }
 

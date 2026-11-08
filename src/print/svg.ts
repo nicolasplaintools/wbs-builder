@@ -117,7 +117,7 @@ function boxShapes(it: PrintNode): string[] {
   const dash = rect.dash ? ` stroke-dasharray="${rect.dash}"` : '';
   const out = [`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" `
     + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`];
-  if (it.isAct) out.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
+  if (it.isAct) { out.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`); }
   return out;
 }
 
@@ -147,7 +147,7 @@ function progressBarShapes(it: PrintNode, pr: Progress, pad: number, out: PartsO
 function statusBadge(pr: Progress, out: PartsOut): void {
   const status = pr.needsEstimate ? 'needsEstimate' : pr.status;
   out.shapes.push(...statusShapes(status));
-  if (status === 'needsEstimate') out.text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle');
+  if (status === 'needsEstimate') { out.text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle'); }
 }
 
 function collapsedPill(p: Placed, out: PartsOut): void { // a collapsed node shows how many nodes it hides
@@ -162,7 +162,7 @@ function collapsedPill(p: Placed, out: PartsOut): void { // a collapsed node sho
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still
 // include them (texts: true) so the SVG alone stays a complete picture.
 function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
-  if (it.parts) return it.parts;
+  if (it.parts) { return it.parts; }
   const { p } = it;
   const pad = it.isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
   const texts: PrintText[] = [];
@@ -173,7 +173,7 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
     },
   };
   out.text(pad, 19, 11.5, MUTED, it.code);
-  if (it.total) out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  if (it.total) { out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end'); }
   if (it.incomplete) {
     const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
     out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
@@ -183,9 +183,9 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   it.lines.forEach((line, i) => {
     out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line);
   });
-  if (it.progress && !it.progress.empty) progressBarShapes(it, it.progress, pad, out);
-  if (it.progress) statusBadge(it.progress, out);
-  if (p.hidden) collapsedPill(p, out);
+  if (it.progress && !it.progress.empty) { progressBarShapes(it, it.progress, pad, out); }
+  if (it.progress) { statusBadge(it.progress, out); }
+  if (p.hidden) { collapsedPill(p, out); }
   out.shapes.push('</g>');
   it.parts = { shapes: out.shapes.join(''), texts };
   return it.parts;
@@ -195,7 +195,7 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
 // the chart); centred at (5.5, 5.5), clear of the code and the effort line. The "?" text is added by the caller.
 const BADGE = 5.5;
 function statusShapes(status: Status): string[] {
-  if (status === 'notStarted') return [];
+  if (status === 'notStarted') { return []; }
   const at = `<g transform="translate(${BADGE} ${BADGE})">`;
   const ring = (fill: string) => `<circle r="4.5" fill="${fill}" stroke="${INK}" stroke-width="1.25"/>`;
   if (status === 'inProgress') {
@@ -231,10 +231,10 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
     }
   }
   for (const it of model.nodes) {
-    if (!hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) continue;
+    if (!hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) { continue; }
     const parts = nodeParts(it);
     body.push(parts.shapes);
-    if (texts) body.push(...parts.texts.map(textSvg));
+    if (texts) { body.push(...parts.texts.map(textSvg)); }
   }
   const view = `${num(rect.x)} ${num(rect.y)} ${num(rect.w)} ${num(rect.h)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${num(rect.w)}" height="${num(rect.h)}" viewBox="${view}">`
@@ -245,7 +245,7 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
 export function tileTexts(model: PrintModel, rect: Rect): PrintText[] {
   const out: PrintText[] = [];
   for (const it of model.nodes) {
-    if (hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) out.push(...nodeParts(it).texts);
+    if (hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) { out.push(...nodeParts(it).texts); }
   }
   return out;
 }

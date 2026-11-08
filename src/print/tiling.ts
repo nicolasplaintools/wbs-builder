@@ -50,7 +50,7 @@ export const minTextPt = (mmPerPx: number): number => SMALLEST_TEXT_PX * mmPerPx
 // "A", "B", … "Z", "AA"
 export function rowLetter(row: number): string {
   let s = '';
-  for (let n = row + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  for (let n = row + 1; n > 0; n = Math.floor((n - 1) / 26)) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; }
   return s;
 }
 
@@ -71,7 +71,8 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
     const n = Math.min(MAX_SHEETS_WIDE, Math.max(1, Math.round(scale.sheetsWide)));
     // fit fills the full width of N sheets; a small chart is enlarged for it, up to the largest fixed scale
     mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
-  } else {
+  }
+ else {
     mmPerPx = (Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, scale.percent)) / 100) * MM_PER_PX;
   }
 
@@ -103,7 +104,7 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
 // the narrowest "fit to N sheets wide" whose text stays readable, or null if even 10 is too small
 export function suggestSheetsWide(opts: Omit<PlanOptions, 'scale'>): number | null {
   for (let n = 1; n <= MAX_SHEETS_WIDE; n++) {
-    if (!plan({ ...opts, scale: { mode: 'fit', sheetsWide: n } }).tooSmall) return n;
+    if (!plan({ ...opts, scale: { mode: 'fit', sheetsWide: n } }).tooSmall) { return n; }
   }
   return null;
 }

@@ -43,14 +43,14 @@ type EffortParts = Omit<FormParts, 'name'> & { rows: HTMLElement[] };
 function readForm(form: FormParts): { fields: NodeFields } | { error: string; field: HTMLInputElement } {
   const fields: NodeFields = { name: form.name.value };
   for (const [key, row] of [['effort', form.effort], ['rough', form.rough]] as const) {
-    if (!row) continue;
+    if (!row) { continue; }
     const parsed = parseEffortInput(row.value.value);
-    if (parsed.error !== undefined) return { error: parsed.error, field: row.value };
+    if (parsed.error !== undefined) { return { error: parsed.error, field: row.value }; }
     fields[key] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value as Unit };
   }
   const read = form.progress?.read();
-  if (read?.error !== undefined) return { error: read.error, field: read.field };
-  if (read) Object.assign(fields, read);
+  if (read?.error !== undefined) { return { error: read.error, field: read.field }; }
+  if (read) { Object.assign(fields, read); }
   return { fields };
 }
 
@@ -78,7 +78,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const eh = elm.offsetHeight;
     const left = Math.max(4, Math.min(w - ew - 4, rect.x + rect.w / 2 - ew / 2));
     let top = over ? rect.y + rect.h / 2 - eh / 2 : below ? rect.y + rect.h + 8 : rect.y - eh - 8;
-    if (!over && !below && top < 4) top = rect.y + rect.h + 18; // below, clear of the collapse chevron
+    if (!over && !below && top < 4) { top = rect.y + rect.h + 18; } // below, clear of the collapse chevron
     elm.style.left = `${left}px`;
     elm.style.top = `${Math.max(4, Math.min(ch - eh - 4, top))}px`;
   }
@@ -96,20 +96,32 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   function buildActions(id: string): void {
     const t = getTree();
     const els: HTMLElement[] = [];
-    if (canAddElement(t, id)) els.push(button('+ Package', () => onAddElement(id),
-      { title: 'Add child package (Insert)' }));
-    if (canAddActivity(t, id)) els.push(button('+ Activity', () => onAddActivity(id),
-      { title: 'Add activity (Shift+Insert)' }));
+    if (canAddElement(t, id)) {
+ els.push(button('+ Package', () => onAddElement(id),
+      { title: 'Add child package (Insert)' })); 
+}
+    if (canAddActivity(t, id)) {
+ els.push(button('+ Activity', () => onAddActivity(id),
+      { title: 'Add activity (Shift+Insert)' })); 
+}
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
     if (t.view === 'progress') {
       const n = node(t, id);
-      if (n.type === 'activity' && isDone(n)) els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
-      else if (hasActivities(t, id)) els.push(button('Mark done', () => openMarkDone(id), { title: 'Mark done (D)' }));
+      if (n.type === 'activity' && isDone(n)) {
+        els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
+      }
+ else if (hasActivities(t, id)) {
+        els.push(button('Mark done', () => openMarkDone(id), { title: 'Mark done (D)' }));
+      }
     }
     if (id !== t.rootId
-      && node(t, id).type === 'element') els.push(button('Print branch', () => onPrintBranch(id),
-        { title: 'Print this branch to PDF' }));
-    if (id !== t.rootId) els.push(button('Delete', () => openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
+      && node(t, id).type === 'element') {
+ els.push(button('Print branch', () => onPrintBranch(id),
+        { title: 'Print this branch to PDF' })); 
+}
+    if (id !== t.rootId) {
+      els.push(button('Delete', () => openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
+    }
     bar.replaceChildren(...els);
   }
 
@@ -158,7 +170,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const value = h('input',
       { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—',
         'aria-label': `${label} value` });
-    if (effort) value.value = String(effort.value);
+    if (effort) { value.value = String(effort.value); }
     const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` },
       h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
     unit.value = effort?.unit ?? defaultUnit;
@@ -191,7 +203,8 @@ export function createOverlays(container: HTMLElement, chart: Chart,
         parts.progress = createProgressFields(n, t, effort);
         parts.rows.push(...parts.progress.rows);
       }
-    } else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
+    }
+ else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
       parts.rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
       parts.rows.push(parts.rough.row);
     }
@@ -212,7 +225,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const form: FormParts = { name, ...parts };
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const apply = h('button', { type: 'submit' }, 'Apply');
-    const discard = () => { close(); if (fresh) onDiscardNew(id); };
+    const discard = () => { close(); if (fresh) { onDiscardNew(id); } };
     const cancel = button('Cancel', discard);
     const clear = form.progress && n.type === 'activity' && (n.actual || n.remaining)
       ? button('Clear progress', () => { close(); onClearProgress(id); },
@@ -256,7 +269,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   // a different selection ends the edit or confirmation; the bar comes back
   function followSelection(id: string | null): void {
     if (id !== forId && mode !== 'actions') { mode = 'actions'; pop.hidden = true; barSig = ''; }
-    if (id !== forId) dismissed = false;
+    if (id !== forId) { dismissed = false; }
     forId = id;
   }
 
@@ -279,7 +292,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     }
     const t = getTree();
     if (mode === 'form') { place(pop, rect, { over: true }); return; }
-    if (mode === 'actions') refreshActions(t, id);
+    if (mode === 'actions') { refreshActions(t, id); }
     // above the node; for activities below it, so the work package header stays visible
     place(bar, rect, { below: node(t, id).type === 'activity' });
   }
@@ -287,10 +300,11 @@ export function createOverlays(container: HTMLElement, chart: Chart,
   chart.subscribe(update);
   document.addEventListener('pointerdown', (e) => {
     const target = e.target as Node;
-    if (mode === 'form' && !pop.contains(target)) close();
+    if (mode === 'form' && !pop.contains(target)) { close(); }
     if (container.contains(target)) {
       if (dismissed) { dismissed = false; update(); } // back on the chart: the bar returns
-    } else if (!bar.contains(target) && !pop.contains(target)) { // the toolbar, the settings panel, the page
+    }
+ else if (!bar.contains(target) && !pop.contains(target)) { // the toolbar, the settings panel, the page
       if (mode === 'confirm') { mode = 'actions'; barSig = ''; }
       dismissed = true;
       update();

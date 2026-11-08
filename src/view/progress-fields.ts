@@ -16,7 +16,7 @@ interface Planned { value: HTMLInputElement; unit: HTMLSelectElement }
 
 // a stored value shown in the unit of the form
 const shownIn = (e: Effort | null | undefined, unit: Unit, hoursPerDay: number): string => {
-  if (!e) return '';
+  if (!e) { return ''; }
   return fmtNumber(e.unit === unit ? e.value : toUnit(hoursOf(e, hoursPerDay), unit, hoursPerDay));
 };
 
@@ -54,9 +54,9 @@ export function createProgressFields(n: ActivityNode, t: Tree, planned: Planned)
     remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
     forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit()} · ${result.percent}%`;
     const over = overrunToken(result, unit(), hoursPerDay);
-    if (over) forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
+    if (over) { forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`)); }
   }
-  for (const input of [planned.value, actual, remaining]) input.addEventListener('input', refresh);
+  for (const input of [planned.value, actual, remaining]) { input.addEventListener('input', refresh); }
   planned.unit.addEventListener('change', refresh);
   refresh();
 
@@ -72,9 +72,9 @@ export function createProgressFields(n: ActivityNode, t: Tree, planned: Planned)
       const out: { actual?: Effort | null; remaining?: Effort | null } = {};
       for (const key of ['actual', 'remaining'] as const) {
         const input = key === 'actual' ? actual : remaining;
-        if (input.value === initial[key]) continue;
+        if (input.value === initial[key]) { continue; }
         const parsed = parseEffortInput(input.value);
-        if (parsed.error !== undefined) return { error: parsed.error, field: input };
+        if (parsed.error !== undefined) { return { error: parsed.error, field: input }; }
         out[key] = effortOf(parsed.value);
       }
       return out;

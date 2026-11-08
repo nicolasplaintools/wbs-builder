@@ -27,12 +27,12 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
   // from the second page load on, the first open of IndexedDB answers only after 3.5 s, past the start-up wait
   const a = await go({ init: () => {
     (window as unknown as Record<string, unknown>)['__name'] = (f: unknown) => f; // tsx adds __name to arrow functions
-    if (!localStorage.getItem('slow-idb')) return;
+    if (!localStorage.getItem('slow-idb')) { return; }
     const open = indexedDB.open.bind(indexedDB);
     let first = true;
     indexedDB.open = (name: string, version?: number) => {
       const req = open(name, version);
-      if (!first) return req;
+      if (!first) { return req; }
       first = false;
       let handler: ((e: Event) => void) | null = null;
       const set = (f: (e: Event) => void): void => {
@@ -58,8 +58,10 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
 });
 
 await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
-  const a = await go({ init: () => { Object.defineProperty(window, 'indexedDB',
-    { value: undefined, configurable: true }); } });
+  const a = await go({ init: () => {
+ Object.defineProperty(window, 'indexedDB',
+    { value: undefined, configurable: true }); 
+} });
   await a.click('Back end');
   await a.page.keyboard.press('F2');
   await a.page.keyboard.type('x');

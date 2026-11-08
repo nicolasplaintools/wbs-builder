@@ -16,7 +16,7 @@ const shown = (hours: number, unit: Unit, hoursPerDay: number): string => fmtNum
 
 // how far the forecast goes beyond the plan, as "+2" in the shown unit; '' when it does not (or nothing was planned)
 export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): string {
-  if (p.empty || !(p.planned > 0) || p.forecast - p.planned <= 1e-9) return '';
+  if (p.empty || !(p.planned > 0) || p.forecast - p.planned <= 1e-9) { return ''; }
   const v = shown(p.forecast - p.planned, unit, hoursPerDay);
   return v === '0' ? '' : `+${v}`;
 }
@@ -25,7 +25,7 @@ export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): stri
 // the unit, then without the percent. No percent while nothing is recorded; "?" when the remaining effort is a guess;
 // "~" when a rough estimate is in the figures
 export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): string[] {
-  if (p.empty) return ['–'];
+  if (p.empty) { return ['–']; }
   const base = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)} / ${shown(p.forecast, unit, hoursPerDay)}`
     + (p.needsEstimate ? '?' : '');
   const pct = p.actual > 0 || p.status === 'done' ? ` · ${p.percent}%` : '';
@@ -37,9 +37,9 @@ export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): str
 // `fill` is how much of each piece is actual work (the rest is the remaining effort)
 export interface BarPiece { x: number; w: number; fill: number; thin: boolean }
 export function barPieces(p: Progress, width: number): BarPiece[] {
-  if (p.empty) return [];
+  if (p.empty) { return []; }
   const over = p.planned > 0 && p.forecast - p.planned > 1e-9;
-  if (!over) return [{ x: 0, w: width, fill: (width * p.percent) / 100, thin: false }];
+  if (!over) { return [{ x: 0, w: width, fill: (width * p.percent) / 100, thin: false }]; }
   const planW = (width * p.planned) / p.forecast;
   const done = p.status === 'done' ? width : Math.min((width * p.actual) / p.forecast, width);
   return [
@@ -50,7 +50,7 @@ export function barPieces(p: Progress, width: number): BarPiece[] {
 
 // y and height of one bar piece in a box `boxH` high (the bar hugs the bottom edge)
 export function barRow(q: BarPiece, pieces: number, boxH: number): [number, number] {
-  if (q.thin) return [boxH - 5.5, 2];
+  if (q.thin) { return [boxH - 5.5, 2]; }
   return pieces > 1 ? [boxH - 6.5, 4] : [boxH - 6, 3];
 }
 
@@ -65,7 +65,7 @@ export const collapsedWidth = (label: string): number => Math.max(18, label.leng
 
 // "3 of 7 person-days, 43 percent, in progress"
 export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number): string {
-  if (p.empty) return 'no activities yet';
+  if (p.empty) { return 'no activities yet'; }
   const f = toUnit(p.forecast, unit, hoursPerDay);
   const text = `${shown(p.actual, unit, hoursPerDay)} of ${fmtNumber(f)} ${unitName(unit, f)}, ${p.percent} percent, `
     + STATUS_TEXT[p.status];
@@ -81,7 +81,7 @@ const overNote = (p: Progress, unit: Unit, hoursPerDay: number): string => {
 };
 
 export function summaryText(root: Progress, unit: Unit, hoursPerDay: number): string {
-  if (root.empty) return 'No activities yet';
+  if (root.empty) { return 'No activities yet'; }
   return `Project ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`
     + overNote(root, unit, hoursPerDay);
 }

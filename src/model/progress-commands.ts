@@ -7,7 +7,7 @@ type Saved = { n: ActivityNode; actual: Effort | null | undefined; remaining: Ef
 
 const activity = (t: Tree, id: string): ActivityNode => {
   const n = node(t, id);
-  if (n.type !== 'activity') throw new ModelError('Only activities carry progress.');
+  if (n.type !== 'activity') { throw new ModelError('Only activities carry progress.'); }
   return n;
 };
 const save = (list: ActivityNode[]): Saved[] => list.map((n) => ({ n, actual: n.actual, remaining: n.remaining }));
@@ -27,11 +27,11 @@ export function setProgress(id: string, patch: ProgressPatch): Command {
     do(t: Tree) {
       const n = activity(t, id);
       for (const v of [patch.actual, patch.remaining]) {
-        if (v !== undefined && !validEffort(v)) throw new ModelError('Invalid effort.');
+        if (v !== undefined && !validEffort(v)) { throw new ModelError('Invalid effort.'); }
       }
       saved = save([n]);
-      if (patch.actual !== undefined) n.actual = patch.actual;
-      if (patch.remaining !== undefined) n.remaining = patch.remaining;
+      if (patch.actual !== undefined) { n.actual = patch.actual; }
+      if (patch.remaining !== undefined) { n.remaining = patch.remaining; }
     },
     undo() { restore(saved); },
   };
@@ -45,11 +45,11 @@ export function markDone(id: string): Command {
     label: 'Mark done',
     do(t: Tree) {
       const targets = activitiesBelow(t, id);
-      if (!targets.length) throw new ModelError('There are no activities to mark as done.');
+      if (!targets.length) { throw new ModelError('There are no activities to mark as done.'); }
       saved = save(targets);
       for (const n of targets) {
-        if (n.remaining?.value === 0) continue;
-        if (!n.actual && n.effort) n.actual = { ...n.effort };
+        if (n.remaining?.value === 0) { continue; }
+        if (!n.actual && n.effort) { n.actual = { ...n.effort }; }
         n.remaining = { value: 0, unit: n.effort?.unit ?? t.settings.displayUnit };
       }
     },

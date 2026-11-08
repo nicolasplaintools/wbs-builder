@@ -11,7 +11,7 @@ export const fmtNumber = (v: number): string => String(Math.round(v * 100) / 100
 
 // activity effort as entered: "3 person-days", "1 person-hour", "1.5 person-days"
 export const fmtEffort = (e: Effort | null | undefined): string => {
-  if (!e) return '–';
+  if (!e) { return '–'; }
   const v = Number(fmtNumber(e.value));
   return `${v} ${unitName(e.unit, v)}`;
 };
@@ -26,6 +26,6 @@ export const fmtTotal = (hours: number, unit: Unit, hoursPerDay: number): string
 // an element whose total includes rough figures reads "~39 person-days"; a plain planning package shows none
 export const fmtElementTotal = (kind: Kind, { hours, rough }: Pick<Roll, 'hours' | 'rough'>, unit: Unit,
   hoursPerDay: number): string => {
-  if (kind === 'planningPackage') return rough ? `rough ${fmtTotal(hours, unit, hoursPerDay)}` : '';
+  if (kind === 'planningPackage') { return rough ? `rough ${fmtTotal(hours, unit, hoursPerDay)}` : ''; }
   return `${rough ? '~' : ''}${fmtTotal(hours, unit, hoursPerDay)}`;
 };

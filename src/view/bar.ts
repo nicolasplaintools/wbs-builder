@@ -23,7 +23,7 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
   return {
     clear,
     message(text: string | null | undefined, error = false): void {
-      if (!text) return clear();
+      if (!text) { return clear(); }
       el.replaceChildren(text);
       el.hidden = false;
       el.classList.toggle('error', error);
@@ -32,7 +32,7 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
     // actions [{ label, primary, run(values) }]
     ask({ text, fields = [], actions }: { text?: string; fields?: BarField[]; actions: BarAction[] }): void {
       const form = h('form', { class: 'bar-form' });
-      if (text) form.append(h('span', { class: 'bar-text' }, text));
+      if (text) { form.append(h('span', { class: 'bar-text' }, text)); }
       const inputs: Record<string, HTMLInputElement | HTMLSelectElement> = {};
       for (const f of fields) {
         const input = f.options
@@ -48,7 +48,7 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
       const close = () => { clear(); onClose?.(); };
       actions.forEach((a, i) => {
         const b = h('button', { type: i === 0 ? 'submit' : 'button' }, a.label);
-        if (i > 0) b.addEventListener('click', () => { close(); a.run?.({}); });
+        if (i > 0) { b.addEventListener('click', () => { close(); a.run?.({}); }); }
         form.append(b);
       });
       form.addEventListener('submit', (e) => {
@@ -57,7 +57,7 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
         close();
         actions[0].run?.(values);
       });
-      form.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); } });
       el.replaceChildren(form);
       el.hidden = false;
       el.classList.remove('error');

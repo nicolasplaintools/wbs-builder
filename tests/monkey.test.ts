@@ -39,17 +39,17 @@ const stripView = (s: WbsFile) => ({
 function checkTree(tree: Tree, where: string): void {
   const fail = (m: string): never => assert.fail(`${where}: ${m}`);
   const root = node(tree, tree.rootId);
-  if (root.type !== 'element') fail('root is not an element');
-  if (parentOf(tree, tree.rootId) !== null) fail('root has a parent');
+  if (root.type !== 'element') { fail('root is not an element'); }
+  if (parentOf(tree, tree.rootId) !== null) { fail('root has a parent'); }
   const seen = new Set<string>();
   let activityHours = 0;
   let roughHours = 0;
   const walk = (id: string): void => {
-    if (seen.has(id)) fail(`node ${id} reached twice`);
+    if (seen.has(id)) { fail(`node ${id} reached twice`); }
     seen.add(id);
     const n = node(tree, id);
     if (n.type === 'activity') {
-      if (n.children) fail('an activity has children');
+      if (n.children) { fail('an activity has children'); }
       activityHours += hoursOf(n.effort, tree.settings.hoursPerDay);
       return;
     }
@@ -57,22 +57,24 @@ function checkTree(tree: Tree, where: string): void {
     const rough = n.roughEffort ?? null;
     if (rough) {
       if (n.children.length
-        || id === tree.rootId) fail(`"${n.name}" holds a rough estimate but is not a planning package`);
-      if (!(rough.value >= 0) || !['pd', 'ph'].includes(rough.unit)) fail(`"${n.name}" has an invalid rough estimate`);
+        || id === tree.rootId) { fail(`"${n.name}" holds a rough estimate but is not a planning package`); }
+      if (!(rough.value >= 0) || !['pd', 'ph'].includes(rough.unit)) {
+        fail(`"${n.name}" has an invalid rough estimate`);
+      }
       roughHours += hoursOf(rough, tree.settings.hoursPerDay);
     }
     const types = new Set(n.children.map((c) => node(tree, c).type));
-    if (types.size > 1) fail(`"${n.name}" mixes packages and activities`);
-    if (id === tree.rootId && types.has('activity')) fail('the root holds activities');
+    if (types.size > 1) { fail(`"${n.name}" mixes packages and activities`); }
+    if (id === tree.rootId && types.has('activity')) { fail('the root holds activities'); }
     for (const c of n.children) {
-      if (parentOf(tree, c) !== id) fail(`parent map is wrong for ${c}`);
+      if (parentOf(tree, c) !== id) { fail(`parent map is wrong for ${c}`); }
       walk(c);
     }
   };
   walk(tree.rootId);
   const stored = Object.keys(tree.nodes).length;
-  if (seen.size !== stored) fail(`${stored - seen.size} node(s) are stored but unreachable`);
-  if (seen.size !== subtreeIds(tree, tree.rootId).length) fail('subtreeIds disagrees with a walk');
+  if (seen.size !== stored) { fail(`${stored - seen.size} node(s) are stored but unreachable`); }
+  if (seen.size !== subtreeIds(tree, tree.rootId).length) { fail('subtreeIds disagrees with a walk'); }
 
   const roll = rollup(tree);
   const total = roll.get(tree.rootId)!.hours;
@@ -87,17 +89,19 @@ function checkTree(tree: Tree, where: string): void {
       const m = node(tree, i);
       return m.type === 'element' && !!m.roughEffort;
     });
-    if (roll.get(id)!.rough !== below) fail(`rough flag of "${n.name}" is ${roll.get(id)!.rough}, expected ${below}`);
+    if (roll.get(id)!.rough !== below) {
+      fail(`rough flag of "${n.name}" is ${roll.get(id)!.rough}, expected ${below}`);
+    }
     if (n.type === 'element' && n.roughEffort
-      && roll.get(id)!.incomplete) fail(`"${n.name}" has a rough estimate yet is marked incomplete`);
+      && roll.get(id)!.incomplete) { fail(`"${n.name}" has a rough estimate yet is marked incomplete`); }
   }
   // progress: forecast = actual + remaining, percent in range and 100 only when done (INV-13, INV-15)
   for (const [id, q] of progressOf(tree)) {
-    if (Math.abs(q.forecast - (q.actual + q.remaining)) > 1e-9) fail(`forecast of ${id} is not actual + remaining`);
-    if (q.percent < 0 || q.percent > 100 || (q.percent === 100 && q.status !== 'done')) fail(`percent of ${id}`);
+    if (Math.abs(q.forecast - (q.actual + q.remaining)) > 1e-9) { fail(`forecast of ${id} is not actual + remaining`); }
+    if (q.percent < 0 || q.percent > 100 || (q.percent === 100 && q.status !== 'done')) { fail(`percent of ${id}`); }
   }
   const c = codes(tree);
-  if (c.size !== seen.size || new Set(c.values()).size !== seen.size) fail('codes are missing or not unique');
+  if (c.size !== seen.size || new Set(c.values()).size !== seen.size) { fail('codes are missing or not unique'); }
 
   const round = parseFile(toJson(tree));
   assert.deepEqual(serialize(round), serialize(tree), `${where}: save/open round trip`);
@@ -157,8 +161,12 @@ function run(seed: number, steps: number): Tree {
         case 'edit': editNode(history, id, { name: name(), effort: effort() }); break;
         // through the editor (silently ignores a node that takes none) and straight at the command (must refuse)
         case 'rough':
-          if (rnd() < 0.5) editNode(history, id, { rough: effort() });
-          else history.execute(setRough(id, effort()));
+          if (rnd() < 0.5) {
+            editNode(history, id, { rough: effort() }); 
+}
+ else {
+ history.execute(setRough(id, effort()));
+          }
           break;
         case 'progress': history.execute(setProgress(id, rnd() < 0.5 ? { actual: effort() }
           : { actual: effort(), remaining: effort() })); break;
@@ -171,7 +179,7 @@ function run(seed: number, steps: number): Tree {
         case 'reorder': reorder(history, id, pick([-1, 1])); break;
         case 'move': pasteAsChild(history, id, other); break;
         case 'cut': cut = id; break;
-        case 'paste': if (cut && tree.nodes[cut]) pasteAsChild(history, cut, id); break;
+        case 'paste': if (cut && tree.nodes[cut]) { pasteAsChild(history, cut, id); } break;
         case 'collapse': collapseOneLevel(tree); break;
         case 'expand': expandOneLevel(tree); break;
         case 'collapseNode': setCollapsed(tree, id, rnd() < 0.5); break;
@@ -184,20 +192,21 @@ function run(seed: number, steps: number): Tree {
           const wx = rnd() * (res.width + 300) - 150;
           const wy = rnd() * (res.height + 200) - 100;
           const t = dropTarget(tree, res, id, wx, wy); // must never throw, whatever is under the pointer
-          if (t?.ok && !t.noop) history.execute(moveFor(id, t));
+          if (t?.ok && !t.noop) { history.execute(moveFor(id, t)); }
           break;
         }
         case 'nav': {
           const res = layout(tree, { showActivities: rnd() < 0.8 });
-          if (!res.nodes.has(id)) break;
+          if (!res.nodes.has(id)) { break; }
           const r = navigate(tree, res, id, pick(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home']));
           const target = r && ('select' in r ? r.select : r.expand);
-          if (r) assert.ok(target && tree.nodes[target], `${label}: navigation led nowhere`);
+          if (r) { assert.ok(target && tree.nodes[target], `${label}: navigation led nowhere`); }
           break;
         }
         default: break;
       }
-    } catch (e) {
+    }
+ catch (e) {
       if (!(e instanceof ModelError)) {
         throw new Error(`${label}: unexpected ${(e as Error).stack ?? String(e)}`, { cause: e });
       }
@@ -212,19 +221,21 @@ function run(seed: number, steps: number): Tree {
       assert.equal(JSON.stringify(serialize(tree)), after, `${label}: redo did not repeat the step`);
     }
     // a refused action changes nothing
-    if (refused) assert.equal(JSON.stringify(serialize(tree)), before, `${label}: a refused action changed the tree`);
-    if (cut && !tree.nodes[cut]) cut = null;
+    if (refused) {
+      assert.equal(JSON.stringify(serialize(tree)), before, `${label}: a refused action changed the tree`);
+    }
+    if (cut && !tree.nodes[cut]) { cut = null; }
     checkTree(tree, label);
-    if (step % 6 === 0) checkLayout(tree, label);
+    if (step % 6 === 0) { checkLayout(tree, label); }
   }
 
   // undo everything: back to the empty project; redo everything: back to the newest state
-  while (history.canRedo) history.redo();
+  while (history.canRedo) { history.redo(); }
   const end = JSON.stringify(stripView(serialize(tree)));
-  while (history.canUndo) history.undo();
+  while (history.canUndo) { history.undo(); }
   checkTree(tree, `seed ${seed} after undoing everything`);
   assert.deepEqual(stripView(serialize(tree)), start, `seed ${seed}: undoing everything does not restore the start`);
-  while (history.canRedo) history.redo();
+  while (history.canRedo) { history.redo(); }
   assert.equal(JSON.stringify(stripView(serialize(tree))), end,
     `seed ${seed}: redoing everything does not restore the end`);
   return tree;
@@ -236,15 +247,17 @@ const seeds = process.env.MONKEY_SEED ? [Number(process.env.MONKEY_SEED)] : Arra
 
 test(`monkey: ${seeds.length} random sessions keep every invariant `
   + '(tree shape, roll-up, codes, save/open, undo/redo, layout)', () => {
-  for (const seed of seeds) run(seed, 150);
+  for (const seed of seeds) { run(seed, 150); }
 });
 
 test('monkey: the outline round trip survives random trees', () => {
   for (const seed of seeds) {
     const tree = run(seed, 60);
     // outline files cannot carry every character, so use trees whose names are safe in that format
-    for (const n of Object.values(tree.nodes)) n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
-      || 'n';
+    for (const n of Object.values(tree.nodes)) {
+ n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
+      || 'n'; 
+}
     const out = toOutline(tree);
     const { tree: back, errors } = parseOutline(out, tree.settings);
     assert.deepEqual(errors, [], `seed ${seed}: ${out}`);

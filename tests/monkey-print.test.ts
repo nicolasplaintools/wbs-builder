@@ -31,25 +31,31 @@ function randomTree(rnd: () => number): Tree {
     const id = pick(ids);
     const n = node(tree, id);
     try {
-      if (rnd() < 0.4) h.execute(addElement(id, pick(NAMES)));
-      else if (rnd() < 0.7) {
+      if (rnd() < 0.4) { h.execute(addElement(id, pick(NAMES))); }
+ else if (rnd() < 0.7) {
         const effort = rnd() < 0.2 ? null : { value: Math.round(rnd() * 40) / 4, unit: 'pd' as const };
         h.execute(addActivity(id, pick(NAMES), effort));
       }
-      else if (n.type === 'element' && canMove(tree, pick(ids), id).ok) h.execute(move(pick(ids), id));
-      if (rnd() < 0.1 && n.type === 'element') n.collapsed = true;
-    } catch { /* a refused edit is part of the monkey's day */ }
+ else if (n.type === 'element' && canMove(tree, pick(ids), id).ok) { h.execute(move(pick(ids), id)); }
+      if (rnd() < 0.1 && n.type === 'element') { n.collapsed = true; }
+    }
+ catch { /* a refused edit is part of the monkey's day */ }
   }
   // progress on some activities: spent, spent and re-estimated, or done
   for (const id of Object.keys(tree.nodes)) {
-    if (node(tree, id).type !== 'activity' || rnd() < 0.4) continue;
+    if (node(tree, id).type !== 'activity' || rnd() < 0.4) { continue; }
     const e = () => ({ value: Math.round(rnd() * 40) / 4, unit: 'pd' as const });
     const r = rnd();
     try {
-      if (r < 0.4) h.execute(setProgress(id, { actual: e() }));
-      else if (r < 0.7) h.execute(setProgress(id, { actual: e(), remaining: e() }));
-      else h.execute(markDone(id));
-    } catch { /* nothing to refuse here, but keep the monkey going */ }
+      if (r < 0.4) {
+        h.execute(setProgress(id, { actual: e() })); 
+}
+ else if (r < 0.7) { h.execute(setProgress(id, { actual: e(), remaining: e() })); }
+ else {
+ h.execute(markDone(id));
+      }
+    }
+ catch { /* nothing to refuse here, but keep the monkey going */ }
   }
   return tree;
 }
@@ -61,9 +67,13 @@ function assertWellFormed(svg: string, where: string): void {
   const stack: string[] = [];
   for (const m of svg.matchAll(/<(\/?)([a-z]+)([^<>]*?)(\/?)>/g)) {
     const [, close, name, , selfClose] = m;
-    if (selfClose) continue;
-    if (close) assert.equal(stack.pop(), name, `${where}: </${name}> closes the wrong tag`);
-    else stack.push(name);
+    if (selfClose) { continue; }
+    if (close) {
+      assert.equal(stack.pop(), name, `${where}: </${name}> closes the wrong tag`); 
+}
+ else {
+ stack.push(name);
+    }
   }
   assert.deepEqual(stack, [], `${where}: unclosed tags`);
   assert.ok(!/<[^a-z/]/.test(svg.replace(/<\/?[a-z]/g, '')), `${where}: a raw < in the text`);
@@ -94,7 +104,7 @@ function checkModel(tree: Tree, model: PrintModel, where: string, rnd: () => num
     const last = pl.tiles.at(-1)!.world;
     const covered = last.x + last.w >= model.bounds.width - 1e-6 && last.y + last.h >= model.bounds.height - 1e-6;
     assert.ok(covered, `${w}: uncovered`);
-    if (pl.count > 120) continue; // keep the run fast; the geometry above already held
+    if (pl.count > 120) { continue; } // keep the run fast; the geometry above already held
     const seenNode = new Set<string>();
     for (const tile of pl.tiles) {
       const svg = tileSvg(model, tile.world);
@@ -104,9 +114,9 @@ function checkModel(tree: Tree, model: PrintModel, where: string, rnd: () => num
       for (const n of model.nodes) {
         const inside = n.p.x >= tile.world.x && n.p.y >= tile.world.y
           && n.p.x + n.p.w <= tile.world.x + tile.world.w && n.p.y + n.p.h <= tile.world.y + tile.world.h;
-        if (!inside) continue;
+        if (!inside) { continue; }
         seenNode.add(n.p.id);
-        for (const line of n.lines) assert.ok(svg.includes(`>${esc(line)}</text>`), `${w}: line "${line}" missing`);
+        for (const line of n.lines) { assert.ok(svg.includes(`>${esc(line)}</text>`), `${w}: line "${line}" missing`); }
         assert.ok(svg.includes(`>${n.code}</text>`), `${w}: code ${n.code} missing`);
       }
     }
@@ -127,7 +137,7 @@ function run(seed: number): void {
     const sub = new Set(subtreeIds(tree, rootId));
     const flagged = unsupportedNames(tree, rootId);
     const expected = [...sub].map((id) => node(tree, id).name).filter(undrawable);
-    for (const name of expected) assert.ok(flagged.includes(name), `${where}: "${name}" is not flagged`);
+    for (const name of expected) { assert.ok(flagged.includes(name), `${where}: "${name}" is not flagged`); }
     assert.equal(new Set(flagged).size, flagged.length, `${where}: a name is flagged twice`);
     for (const name of flagged) {
       assert.ok(undrawable(name) || undrawableInTitle(name), `${where}: "${name}" is flagged but can be drawn`);
@@ -163,5 +173,5 @@ const seeds = process.env['PRINT_SEED']
   : Array.from({ length: 60 }, (_, i) => i + 1);
 
 test(`print monkey: ${seeds.length} random kanji trees tile, render and flag unprintable names consistently`, () => {
-  for (const seed of seeds) run(seed);
+  for (const seed of seeds) { run(seed); }
 });

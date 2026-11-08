@@ -116,7 +116,7 @@ test('EFF-04 negative effort is refused by the model', () => {
 
 test('EFF-11 three thirds make 1.0, not 0.9', () => {
   const { tree, h, first } = fresh();
-  for (let i = 0; i < 3; i++) h.execute(addActivity(first, `A${i}`, ph(8 / 3)));
+  for (let i = 0; i < 3; i++) { h.execute(addActivity(first, `A${i}`, ph(8 / 3))); }
   assert.equal(total(tree, first), 1);
 });
 
@@ -129,7 +129,7 @@ test('EFF-12 0.1 + 0.2 pd shows 0.3 without noise', () => {
 
 test('EFF-13 eight activities of 1 ph', () => {
   const { tree, h, first } = fresh();
-  for (let i = 0; i < 8; i++) h.execute(addActivity(first, `A${i}`, ph(1)));
+  for (let i = 0; i < 8; i++) { h.execute(addActivity(first, `A${i}`, ph(1))); }
   assert.equal(total(tree, first), 1);
   assert.equal(toUnit(1, 'pd', 8), 0.13); // 0.125 rounds half up
 });
@@ -173,7 +173,7 @@ test('INV-07 no -0 and no noise in shown numbers', () => {
 // ---- numbering ----
 test('NUM-04 twelve siblings number numerically', () => {
   const { tree, h } = fresh();
-  for (let i = 0; i < 11; i++) h.execute(addElement(tree.rootId, `E${i}`));
+  for (let i = 0; i < 11; i++) { h.execute(addElement(tree.rootId, `E${i}`)); }
   const c = codes(tree);
   assert.deepEqual(asEl(tree, tree.rootId).children.map((id) => c.get(id)).slice(8), ['1.9', '1.10', '1.11', '1.12']);
 });
@@ -194,7 +194,7 @@ test('NUM-07/09/10 moves renumber and undo restores', () => {
 test('NUM-06 deep chain of 50 levels', () => {
   const { tree, h, first } = fresh();
   let p = first;
-  for (let i = 0; i < 49; i++) p = h.execute(addElement(p, `L${i}`)).id!;
+  for (let i = 0; i < 49; i++) { p = h.execute(addElement(p, `L${i}`)).id!; }
   assert.equal(codes(tree).get(p)!.split('.').length, 51);
   assert.equal(maxDepth(tree), 51);
 });
@@ -202,9 +202,9 @@ test('NUM-06 deep chain of 50 levels', () => {
 // ---- undo ----
 test('UND-03 201 edits: 200 undos, the 201st does nothing', () => {
   const { tree, h } = fresh();
-  for (let i = 0; i < 201; i++) h.execute(addElement(tree.rootId, `E${i}`));
+  for (let i = 0; i < 201; i++) { h.execute(addElement(tree.rootId, `E${i}`)); }
   let n = 0;
-  while (h.undo()) n++;
+  while (h.undo()) { n++; }
   assert.equal(n, 200);
   assert.equal(h.undo(), false);
 });
@@ -233,7 +233,7 @@ test('UND-02/INV-10 undo of a subtree delete restores IDs, order and collapsed s
 const chain = (depth: number) => {
   const { tree, h, first } = fresh();
   let p = first;
-  for (let i = 3; i <= depth; i++) p = h.execute(addElement(p, `L${i}`)).id!;
+  for (let i = 3; i <= depth; i++) { p = h.execute(addElement(p, `L${i}`)).id!; }
   return tree;
 };
 
@@ -246,7 +246,7 @@ test('LVL-01/02 five levels: three collapses reach Levels 2 of 5, then nothing',
   assert.equal(visibleDepth(tree), 2);
   assert.equal(collapseOneLevel(tree), false);
   let n = 0;
-  while (expandOneLevel(tree)) n++;
+  while (expandOneLevel(tree)) { n++; }
   assert.equal(visibleDepth(tree), 5);
   assert.equal(n, 3);
 });

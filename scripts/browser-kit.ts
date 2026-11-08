@@ -13,7 +13,7 @@ export function serveDist(): { server: Server; url: string } {
   const dist = resolve(new URL('../dist', import.meta.url).pathname);
   const server = createServer((q, r) => {
     let p = join(dist, (q.url ?? '/').split('?')[0]);
-    if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+    if (existsSync(p) && statSync(p).isDirectory()) { p = join(p, 'index.html'); }
     if (!existsSync(p)) { r.writeHead(404); r.end(); return; }
     r.writeHead(200, { 'content-type': TYPES[extname(p)] ?? 'application/octet-stream' });
     r.end(readFileSync(p));

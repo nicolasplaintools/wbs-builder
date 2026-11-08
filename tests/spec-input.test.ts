@@ -27,7 +27,9 @@ test('EFF-04..09 effort field parsing', () => {
   assert.match(v('-1').error!, /0 or more/);
   assert.match(v('1.234').error!, /two decimals/);
   assert.ok(Object.is(v('-0').value ?? 0, 0) || v('-0').error);
-  for (const bad of ['1e3', '0x10', '3pd', 'three', '1e15', '3\n4', 'NaN', 'Infinity']) assert.ok(v(bad).error, bad);
+  for (const bad of ['1e3', '0x10', '3pd', 'three', '1e15', '3\n4', 'NaN', 'Infinity']) {
+    assert.ok(v(bad).error, bad);
+  }
   assert.ok(v('999999999').error);
   assert.deepEqual(v('100000'), { value: 100000 });
 });

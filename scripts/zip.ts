@@ -4,20 +4,20 @@ import { join, relative, sep } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 
 const TABLE = Array.from({ length: 256 }, (_, n) => {
-  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  for (let k = 0; k < 8; k++) { n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; }
   return n >>> 0;
 });
 const crc32 = (buf: Uint8Array): number => {
   let c = 0xffffffff;
-  for (const b of buf) c = TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  for (const b of buf) { c = TABLE[(c ^ b) & 0xff] ^ (c >>> 8); }
   return (c ^ 0xffffffff) >>> 0;
 };
 
 function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) yield* walk(p);
-    else yield p;
+    if (statSync(p).isDirectory()) { yield* walk(p); }
+ else { yield p; }
   }
 }
 
@@ -34,7 +34,7 @@ export function zipDirectory(dir: string, outFile: string,
 
   for (const file of walk(dir)) {
     const name = relative(dir, file).split(sep).join('/');
-    if (exclude(name)) continue;
+    if (exclude(name)) { continue; }
     const data = readFileSync(file);
     const packed = deflateRawSync(data, { level: 9 });
     const method = packed.length < data.length ? 8 : 0;

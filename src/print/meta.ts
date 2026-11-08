@@ -17,9 +17,9 @@ export const pdfFileName = (projectName: string, date = new Date(), view: View =
 export function printHeading(tree: Tree, rootId: string): string {
   const code = codes(tree);
   const label = (id: string) => `${code.get(id)} ${node(tree, id).name}`;
-  if (rootId === tree.rootId) return node(tree, rootId).name;
+  if (rootId === tree.rootId) { return node(tree, rootId).name; }
   const path: string[] = [];
-  for (let p = parentOf(tree, rootId); p; p = parentOf(tree, p)) path.unshift(label(p));
+  for (let p = parentOf(tree, rootId); p; p = parentOf(tree, p)) { path.unshift(label(p)); }
   return `${label(rootId)}, in ${path.join(' › ')}`;
 }
 
@@ -30,9 +30,9 @@ const covers = (ranges: [number, number][], cp: number): boolean => {
   let hi = ranges.length - 1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (cp < ranges[mid][0]) hi = mid - 1;
-    else if (cp > ranges[mid][1]) lo = mid + 1;
-    else return true;
+    if (cp < ranges[mid][0]) { hi = mid - 1; }
+ else if (cp > ranges[mid][1]) { lo = mid + 1; }
+ else { return true; }
   }
   return false;
 };
@@ -41,14 +41,16 @@ const missing = (text: string, ranges: [number, number][]): boolean => [...text]
 
 export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
   const out: string[] = [];
-  const flag = (n: WbsNode) => { if (!out.includes(n.name)) out.push(n.name); };
+  const flag = (n: WbsNode) => { if (!out.includes(n.name)) { out.push(n.name); } };
   const walk = (id: string): void => {
     const n = node(tree, id);
-    if (missing(n.name, GLYPHS.node)) flag(n);
-    if (n.type === 'element') n.children.forEach(walk);
+    if (missing(n.name, GLYPHS.node)) { flag(n); }
+    if (n.type === 'element') { n.children.forEach(walk); }
   };
   walk(rootId);
-  for (let p: string | null = rootId; p; p = parentOf(tree, p)) if (missing(node(tree, p).name,
-    GLYPHS.title)) flag(node(tree, p)); // the header spells these
+  for (let p: string | null = rootId; p; p = parentOf(tree, p)) {
+ if (missing(node(tree, p).name,
+    GLYPHS.title)) { flag(node(tree, p)); } 
+} // the header spells these
   return out;
 }

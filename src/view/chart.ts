@@ -6,6 +6,7 @@ import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult } from '../layout/layout.js';
 import { ariaFor, div, drawNode, el, indicatorShape, nodeInfo, nodeSignature } from './chart-node.js';
 import { dropTarget, type DropTarget } from './drop.js';
+import { createEdgeSync } from './edge-sync.js';
 import type { ChartOptions, DragState, Preview } from './chart-types.js';
 import { fit, gestureOf, panBy, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
 
@@ -40,7 +41,7 @@ export function createChart(container: HTMLElement,
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((fn) => fn());
   const nodeViews = new Map<string, { g: SVGGElement; sig: string }>();
-  const edgeViews = new Map<string, { path: SVGPathElement; sig: string }>();
+  const syncEdges = createEdgeSync(edgeLayer);
 
   const size = (): { w: number; h: number } => {
     const r = svg.getBoundingClientRect();
@@ -58,7 +59,7 @@ export function createChart(container: HTMLElement,
 
   function nodeViewFor(id: string): { g: SVGGElement; sig: string } {
     const existing = nodeViews.get(id);
-    if (existing) return existing;
+    if (existing) { return existing; }
     const g = el('g', { 'data-id': id, id: `node-${id}`, role: 'treeitem' });
     nodeLayer.append(g);
     const view = { g, sig: '' };
@@ -78,13 +79,13 @@ export function createChart(container: HTMLElement,
       const dim = p.id === cutId || p.id === dragId;
       const sig = nodeSignature(p, n, info, aria, p.id === selected, dim);
       const view = nodeViewFor(p.id);
-      if (view.sig === sig) continue;
+      if (view.sig === sig) { continue; }
       view.sig = sig;
       view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
       view.g.setAttribute('class', `node k-${p.kind}${p.id === selected ? ' sel' : ''}${dim ? ' dim' : ''}`);
       view.g.setAttribute('aria-selected', String(p.id === selected));
       view.g.removeAttribute('aria-expanded');
-      for (const [k, v] of Object.entries(aria)) view.g.setAttribute(k, String(v));
+      for (const [k, v] of Object.entries(aria)) { view.g.setAttribute(k, String(v)); }
       drawNode(view.g, p, n, info, measureText);
     }
     for (const [id, view] of nodeViews) {
@@ -92,39 +93,24 @@ export function createChart(container: HTMLElement,
     }
   }
 
-  function syncEdges(res: LayoutResult): void {
-    const live = new Set<string>();
-    for (const e of res.edges) {
-      const key = `${e.from}>${e.to}`;
-      live.add(key);
-      const d = 'M' + e.points.map((q) => q.join(' ')).join(' L');
-      let view = edgeViews.get(key);
-      if (!view) {
-        view = { path: el('path', { class: 'edge' }), sig: '' };
-        edgeLayer.append(view.path);
-        edgeViews.set(key, view);
-      }
-      if (view.sig !== d) { view.sig = d; view.path.setAttribute('d', d); }
-    }
-    for (const [key, view] of edgeViews) {
-      if (!live.has(key)) { view.path.remove(); edgeViews.delete(key); }
-    }
-  }
-
   function refresh(): void {
-    if (!tree) return;
+    if (!tree) { return; }
     result = layout(tree,
       { rootId: viewRoot && tree.nodes[viewRoot] ? viewRoot : tree.rootId, showActivities: options.showActivities,
         measureText });
     syncNodes(tree, result);
-    syncEdges(result);
+    syncEdges(result.edges);
     notify();
   }
 
   function setSelected(id: string | null): void {
     selected = id;
-    if (id) svg.setAttribute('aria-activedescendant', `node-${id}`);
-    else svg.removeAttribute('aria-activedescendant');
+    if (id) {
+      svg.setAttribute('aria-activedescendant', `node-${id}`); 
+}
+ else {
+ svg.removeAttribute('aria-activedescendant');
+    }
   }
 
   // ---- public api ----
@@ -134,14 +120,14 @@ export function createChart(container: HTMLElement,
     setTree(t: Tree, o = options) {
       tree = t;
       options = o;
-      if (selected && !t.nodes[selected]) setSelected(null);
-      if (cutId && !t.nodes[cutId]) cutId = null;
+      if (selected && !t.nodes[selected]) { setSelected(null); }
+      if (cutId && !t.nodes[cutId]) { cutId = null; }
       refresh();
     },
     refresh,
     // show one branch alone (null: everything); true when the view changed
     setViewRoot(id: string | null): boolean {
-      if (id === viewRoot) return false;
+      if (id === viewRoot) { return false; }
       viewRoot = id;
       refresh();
       return true;
@@ -157,14 +143,14 @@ export function createChart(container: HTMLElement,
     select(id: string | null, { scrollIntoView = true }: { scrollIntoView?: boolean } = {}) {
       setSelected(id);
       refresh();
-      if (id && scrollIntoView && result?.nodes.has(id)) applyViewport(reveal(vp, result.nodes.get(id)!, size()));
+      if (id && scrollIntoView && result?.nodes.has(id)) { applyViewport(reveal(vp, result.nodes.get(id)!, size())); }
       onSelect?.(id);
     },
     get selected() { return selected; },
     // sheet grid of the print panel: { tiles: [{ x, y, w, h, label }], dx, dy } in chart pixels, or null
     setPreview(preview: Preview | null) {
       previewLayer.replaceChildren();
-      if (!preview) return;
+      if (!preview) { return; }
       const g = el('g', { transform: `translate(${preview.dx} ${preview.dy})` });
       for (const t of preview.tiles) {
         g.append(el('rect', { class: 'preview-tile', x: t.x, y: t.y, width: t.w, height: t.h }));
@@ -203,7 +189,8 @@ export function createChart(container: HTMLElement,
       const [x, y] = local(e);
       // a mouse notch reports +-100, a pinch many small deltas: clamp so a notch is about 1.3x
       applyViewport(zoomAt(vp, Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.006), x, y));
-    } else { // two-finger scroll pans
+    }
+ else { // two-finger scroll pans
       applyViewport(panBy(vp, e.shiftKey ? -e.deltaY : -e.deltaX, e.shiftKey ? 0 : -e.deltaY));
     }
   }, { passive: false });
@@ -223,7 +210,8 @@ export function createChart(container: HTMLElement,
   const capture = (id: number): void => {
     try {
       svg.setPointerCapture(id);
-    } catch {
+    }
+ catch {
       /* the pointer is gone: nothing to capture */
     }
   };
@@ -246,7 +234,7 @@ export function createChart(container: HTMLElement,
   }
 
   function updateDrag(): void {
-    if (!drag) return;
+    if (!drag) { return; }
     const [lx, ly] = drag.pos;
     ghost.style.transform = `translate(${lx + 14}px, ${ly + 14}px)`;
     drag.target = dropTarget(tree!, result!, drag.id, ...toWorld(drag.pos));
@@ -261,7 +249,7 @@ export function createChart(container: HTMLElement,
 
   // while dragging near an edge the chart scrolls on its own, so far-away targets stay reachable
   function autoPan(): void {
-    if (!drag?.active) return;
+    if (!drag?.active) { return; }
     const { w, h } = size();
     const [x, y] = drag.pos;
     const edge = 48;
@@ -272,7 +260,7 @@ export function createChart(container: HTMLElement,
   }
 
   function activateDrag(): void {
-    if (!drag || drag.active) return;
+    if (!drag || drag.active) { return; }
     if (drag.id === tree!.rootId) { drag = null; return; } // the project root cannot move
     drag.active = true;
     capture(downId);
@@ -287,12 +275,12 @@ export function createChart(container: HTMLElement,
   }
 
   function endDrag({ drop }: { drop: boolean }): void {
-    if (!drag) return;
+    if (!drag) { return; }
     clearTimeout(drag.timer);
     cancelAnimationFrame(drag.raf!);
     const { active, id, target } = drag;
     drag = null;
-    if (!active) return;
+    if (!active) { return; }
     justDragged = true;
     dragId = null;
     ghost.hidden = true;
@@ -300,9 +288,9 @@ export function createChart(container: HTMLElement,
     indicatorLayer.replaceChildren();
     svg.classList.remove('dragging');
     refresh();
-    if (!drop || !target) return;
-    if (target.ok) { if (!target.noop) onDrop?.(id, target); }
-    else onRefused?.(target.reason ?? '');
+    if (!drop || !target) { return; }
+    if (target.ok) { if (!target.noop) { onDrop?.(id, target); } }
+ else { onRefused?.(target.reason ?? ''); }
   }
 
   svg.addEventListener('pointerdown', (e) => {
@@ -310,10 +298,10 @@ export function createChart(container: HTMLElement,
     downId = e.pointerId;
     moved = false;
     if (justDragged) { justDragged = false; notify(); }
-    if (drag) endDrag({ drop: false }); // a second finger cancels a drag
+    if (drag) { endDrag({ drop: false }); } // a second finger cancels a drag
     const onNode = (e.target as Element).closest<SVGElement>('[data-id]');
     if (e.pointerType === 'mouse') {
-      if (e.button !== 0) return;
+      if (e.button !== 0) { return; }
       mouseHeld = true;
       if (onNode && !spaceDown) { // a press on a node may become a drag; a plain click selects it
         drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: false,
@@ -321,11 +309,13 @@ export function createChart(container: HTMLElement,
         return; // no pointer capture yet: a plain click must still reach the node
       }
       startPan(e);
-    } else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
+    }
+ else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
       drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: true, active: false,
         pos: local(e) };
       drag.timer = setTimeout(activateDrag, LONG_PRESS);
-    } else {
+    }
+ else {
       startPan(e);
     }
   });
@@ -338,31 +328,31 @@ export function createChart(container: HTMLElement,
       if (!drag.touch && dist > DRAG_THRESHOLD) {
         // the project root cannot move: grabbing it pans the view
         if (drag.id === tree!.rootId) { drag = null; startPan(e); }
-        else activateDrag();
+ else { activateDrag(); }
       }
-      else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
+ else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
         clearTimeout(drag.timer);
         drag = null;
         startPan(e);
       }
       return;
     }
-    if (!pointers.has(key(e))) return;
+    if (!pointers.has(key(e))) { return; }
     pointers.set(key(e), local(e));
     const g = gesture();
     let next = panBy(vp, g.mx - last!.mx, g.my - last!.my);
-    if (pointers.size > 1 && last!.d > 0) next = zoomAt(next, g.d / last!.d, g.mx, g.my);
+    if (pointers.size > 1 && last!.d > 0) { next = zoomAt(next, g.d / last!.d, g.mx, g.my); }
     if (Math.abs(g.mx - last!.mx) + Math.abs(g.my - last!.my) > 0) { moved = true; touched = true; }
     last = g;
     applyViewport(next);
   });
 
   const endPointer = (e: PointerEvent, cancelled: boolean): void => {
-    if (e.pointerType === 'mouse') mouseHeld = false;
+    if (e.pointerType === 'mouse') { mouseHeld = false; }
     if (drag && drag.pointerId === key(e)) { endDrag({ drop: !cancelled }); return; }
-    if (!pointers.delete(key(e))) return;
+    if (!pointers.delete(key(e))) { return; }
     last = pointers.size ? gesture() : null;
-    if (!pointers.size) svg.classList.remove('panning');
+    if (!pointers.size) { svg.classList.remove('panning'); }
   };
   svg.addEventListener('pointerup', (e) => endPointer(e, false));
   svg.addEventListener('pointercancel', (e) => endPointer(e, true));
@@ -377,13 +367,13 @@ export function createChart(container: HTMLElement,
 
   svg.addEventListener('dblclick', (e) => {
     const n = (e.target as Element).closest<SVGElement>('[data-id]');
-    if (n) onActivate?.(n.dataset['id']!);
+    if (n) { onActivate?.(n.dataset['id']!); }
   });
 
   svg.addEventListener('keydown', (e) => {
     if (e.key === ' ') { spaceDown = true; svg.classList.add('space'); e.preventDefault(); return; }
     if (e.key === 'Escape' && drag?.active) { endDrag({ drop: false }); return; }
-    if (selected) return; // with a selection the arrows belong to node navigation
+    if (selected) { return; } // with a selection the arrows belong to node navigation
     const step = 60;
     const d = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step],
       ArrowDown: [0, -step] } as Record<string, [number, number] | undefined>)[e.key];

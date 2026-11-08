@@ -14,7 +14,7 @@ export const eq = (a: unknown, b: unknown, msg = ''): void => {
     throw new Error(`${msg} expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
   }
 };
-export const ok = (v: unknown, msg: string): void => { if (!v) throw new Error(msg); };
+export const ok = (v: unknown, msg: string): void => { if (!v) { throw new Error(msg); } };
 
 export interface OpenOptions {
   viewport?: { width: number; height: number };
@@ -30,11 +30,11 @@ async function open(
   const context = await browser.newContext({ viewport, acceptDownloads: true,
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(storageState ? { storageState } : {}) });
-  if (init) await context.addInitScript(init);
+  if (init) { await context.addInitScript(init); }
   const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); } });
   await page.goto(url);
   await page.waitForSelector('.node');
   await page.waitForTimeout(400);
@@ -61,16 +61,18 @@ async function open(
 }
 
 export async function t(id: string, fn: (go: Go) => Promise<void>): Promise<void> {
-  if (only.length && !only.some((p) => id.startsWith(p))) return;
+  if (only.length && !only.some((p) => id.startsWith(p))) { return; }
   let app: App | undefined;
   try {
     await fn(async (o) => (app = await open(o)));
-    if (app?.errors.length) throw new Error(`console/page errors: ${app.errors.join(' | ')}`);
+    if (app?.errors.length) { throw new Error(`console/page errors: ${app.errors.join(' | ')}`); }
     results.push([id, 'pass']);
-  } catch (e) {
+  }
+ catch (e) {
     results.push([id, 'FAIL',
       String((e as Error).message).split('\n').slice(0, process.env['VERBOSE'] ? 12 : 1).join(' / ')]);
-  } finally {
+  }
+ finally {
     await app?.close().catch(() => {});
   }
 }

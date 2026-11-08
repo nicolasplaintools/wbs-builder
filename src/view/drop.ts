@@ -19,7 +19,7 @@ const REACH = 60; // world px beside a package that still count as aiming at it
 
 function boxUnder(result: LayoutResult, wx: number, wy: number): Placed | null {
   for (const p of result.nodes.values()) {
-    if (wx >= p.x && wx <= p.x + p.w && wy >= p.y && wy <= p.y + p.h) return p;
+    if (wx >= p.x && wx <= p.x + p.w && wy >= p.y && wy <= p.y + p.h) { return p; }
   }
   return null;
 }
@@ -30,7 +30,7 @@ function packageBeside(tree: Tree, result: LayoutResult, wx: number, wy: number)
   let hit: Placed | null = null;
   let best = Infinity;
   for (const p of result.nodes.values()) {
-    if (p.kind === 'activity' || p.id === tree.rootId || wy < p.y || wy > p.y + p.h) continue;
+    if (p.kind === 'activity' || p.id === tree.rootId || wy < p.y || wy > p.y + p.h) { continue; }
     const d = Math.max(p.x - wx, wx - (p.x + p.w), 0);
     if (d <= REACH && d < best) { best = d; hit = { ...p, side: wx < p.x + p.w / 2 ? 'before' : 'after' }; }
   }
@@ -40,7 +40,7 @@ function packageBeside(tree: Tree, result: LayoutResult, wx: number, wy: number)
 // Anything under the pointer is a drop INTO that package (as its last child). Only activities reorder among
 // themselves, by the half of the box the pointer is in, and only the gap beside a package means "next to it".
 function dropMode(hit: Placed, dragged: WbsNode, ry: number): DropTarget['mode'] {
-  if (hit.kind === 'activity') return dragged.type === 'activity' ? (ry < 0.5 ? 'before' : 'after') : 'into';
+  if (hit.kind === 'activity') { return dragged.type === 'activity' ? (ry < 0.5 ? 'before' : 'after') : 'into'; }
   return hit.side ?? 'into';
 }
 
@@ -56,8 +56,10 @@ function dropSlot(tree: Tree, hit: Placed, mode: DropTarget['mode'], draggedId: 
 }
 
 function indicatorFor(hit: Placed, mode: DropTarget['mode'], ry: number): Indicator {
-  if (mode === 'into') return { type: 'box', x: hit.x, y: hit.y, w: hit.w, h: hit.h };
-  if (hit.kind === 'activity') return { type: 'hbar', x: hit.x, y: ry < 0.5 ? hit.y - 5 : hit.y + hit.h + 5, w: hit.w };
+  if (mode === 'into') { return { type: 'box', x: hit.x, y: hit.y, w: hit.w, h: hit.h }; }
+  if (hit.kind === 'activity') {
+    return { type: 'hbar', x: hit.x, y: ry < 0.5 ? hit.y - 5 : hit.y + hit.h + 5, w: hit.w };
+  }
   return { type: 'vbar', x: mode === 'before' ? hit.x - 12 : hit.x + hit.w + 12, y: hit.y, h: hit.h };
 }
 
@@ -65,7 +67,7 @@ export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, 
   wy: number): DropTarget | null {
   const dragged = node(tree, draggedId);
   const hit = boxUnder(result, wx, wy) ?? (dragged.type === 'element' ? packageBeside(tree, result, wx, wy) : null);
-  if (!hit || hit.id === draggedId) return null;
+  if (!hit || hit.id === draggedId) { return null; }
 
   const ry = (wy - hit.y) / hit.h;
   const mode = dropMode(hit, dragged, ry);

@@ -12,7 +12,8 @@ export function initShell(): void {
     root.dataset['theme'] = next;
     try {
       localStorage.setItem('npt-theme', next === 'dark' ? 'kon' : 'seiji'); // shared with the other tools
-    } catch {
+    }
+ catch {
       /* storage blocked: the toggle still works */
     }
   });
@@ -26,6 +27,6 @@ export function initShell(): void {
   more.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
     const closing = ['new', 'open', 'save', 'print', 'settings', 'fit', 'view-plan', 'view-progress'];
-    if (b && closing.includes(b.id)) setMenu(false);
+    if (b && closing.includes(b.id)) { setMenu(false); }
   });
 }

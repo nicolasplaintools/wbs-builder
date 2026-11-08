@@ -133,7 +133,7 @@ test('invalid moves are refused and leave the tree unchanged', () => {
     move(a1, b),   // activity onto a summary element
     move(a1, root), // activity onto the project
   ];
-  for (const cmd of bad) assert.throws(() => h.execute(cmd), ModelError);
+  for (const cmd of bad) { assert.throws(() => h.execute(cmd), ModelError); }
   assert.equal(snapshot(tree), before);
   assert.equal(h.undoStack.length, 4); // refused commands are not recorded
 });
@@ -179,11 +179,11 @@ test('history: undo/redo restore exact state, new edits clear redo, limit is enf
   assert.equal(h.canRedo, false);
 
   const small = new History(tree, { limit: 3 });
-  for (let i = 0; i < 10; i++) small.execute(addElement(root, `E${i}`));
+  for (let i = 0; i < 10; i++) { small.execute(addElement(root, `E${i}`)); }
   assert.equal(small.undoStack.length, 3);
   const big = new History(tree);
-  for (let i = 0; i < 120; i++) big.execute(addElement(root, `F${i}`));
+  for (let i = 0; i < 120; i++) { big.execute(addElement(root, `F${i}`)); }
   let n = 0;
-  while (big.undo()) n++;
+  while (big.undo()) { n++; }
   assert.ok(n >= 100);
 });
