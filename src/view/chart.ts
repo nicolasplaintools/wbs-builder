@@ -386,7 +386,7 @@ export function createChart(container: HTMLElement,
     if (selected) return; // with a selection the arrows belong to node navigation
     const step = 60;
     const d = ({ ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step],
-      ArrowDown: [0, -step] } as Record<string, [number, number]>)[e.key];
+      ArrowDown: [0, -step] } as Record<string, [number, number] | undefined>)[e.key];
     if (d) { e.preventDefault(); applyViewport(panBy(vp, ...d)); }
   });
   svg.addEventListener('keyup', (e) => {

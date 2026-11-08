@@ -30,6 +30,9 @@ export default tseslint.config(
       '@typescript-eslint/no-dynamic-delete': 'warn',
       // too stylistic for this code base
       'sonarjs/no-nested-conditional': 'off',
+      // `x?: T | undefined` states the intent, and is the same type while exactOptionalPropertyTypes is off
+      'sonarjs/no-redundant-optional': 'off',
+      'sonarjs/no-alphabetical-sort': 'off', // used for equality checks on ids and names
       'sonarjs/deprecation': 'off', // same check as @typescript-eslint/no-deprecated
     },
   },

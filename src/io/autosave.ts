@@ -49,8 +49,12 @@ export function memoryStore(): Store {
   };
 }
 
+// localStorage can be missing (no DOM) or blocked, so the default backup may be undefined
+const defaultBackup = (): Backup | undefined => globalThis.localStorage;
+
 export function createAutosave(store: Store,
-  { delay = 1000, onSaved = () => {}, onError = () => {}, backup = globalThis.localStorage }: AutosaveOptions = {}) {
+  { delay = 1000, onSaved = () => {}, onError = () => {}, backup: backupOption }: AutosaveOptions = {}) {
+  const backup = backupOption ?? defaultBackup();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: Tree | null = null;
 

@@ -168,7 +168,7 @@ export const isUnit = (v: unknown): v is Unit => UNITS.includes(v as Unit);
 // null is "no estimate"; an object must carry a finite value of 0 or more and a known unit
 export function validEffort(effort: unknown): effort is Effort | null {
   if (effort === null) return true;
-  if (typeof effort !== 'object' || effort === undefined) return false;
+  if (typeof effort !== 'object') return false;
   const { value, unit } = effort as Partial<Effort>;
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && isUnit(unit);
 }

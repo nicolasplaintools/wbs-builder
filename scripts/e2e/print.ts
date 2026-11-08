@@ -151,5 +151,5 @@ await t('PRT-02 branch PDF has the header path', async (go) => {
   await a.page.getByRole('button', { name: 'Print branch' }).click();
   const [dl] = await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
     a.page.click('.print-panel button[type=submit]')]);
-  ok((await dl.path()) !== null, 'no file');
+  ok(/wbs-\d{4}-\d{2}-\d{2}\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 });
