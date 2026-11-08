@@ -97,28 +97,28 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     const t = getTree();
     const els: HTMLElement[] = [];
     if (canAddElement(t, id)) {
- els.push(button('+ Package', () => onAddElement(id),
-      { title: 'Add child package (Insert)' })); 
-}
+      els.push(button('+ Package', () => onAddElement(id),
+        { title: 'Add child package (Insert)' }));
+    }
     if (canAddActivity(t, id)) {
- els.push(button('+ Activity', () => onAddActivity(id),
-      { title: 'Add activity (Shift+Insert)' })); 
-}
+      els.push(button('+ Activity', () => onAddActivity(id),
+        { title: 'Add activity (Shift+Insert)' }));
+    }
     els.push(button('Edit', () => openForm(id), { title: 'Rename and edit effort (F2)' }));
     if (t.view === 'progress') {
       const n = node(t, id);
       if (n.type === 'activity' && isDone(n)) {
         els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
       }
- else if (hasActivities(t, id)) {
+      else if (hasActivities(t, id)) {
         els.push(button('Mark done', () => openMarkDone(id), { title: 'Mark done (D)' }));
       }
     }
     if (id !== t.rootId
       && node(t, id).type === 'element') {
- els.push(button('Print branch', () => onPrintBranch(id),
-        { title: 'Print this branch to PDF' })); 
-}
+      els.push(button('Print branch', () => onPrintBranch(id),
+        { title: 'Print this branch to PDF' }));
+    }
     if (id !== t.rootId) {
       els.push(button('Delete', () => openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
     }
@@ -204,7 +204,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
         parts.rows.push(...parts.progress.rows);
       }
     }
- else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
+    else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
       parts.rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
       parts.rows.push(parts.rough.row);
     }
@@ -304,7 +304,7 @@ export function createOverlays(container: HTMLElement, chart: Chart,
     if (container.contains(target)) {
       if (dismissed) { dismissed = false; update(); } // back on the chart: the bar returns
     }
- else if (!bar.contains(target) && !pop.contains(target)) { // the toolbar, the settings panel, the page
+    else if (!bar.contains(target) && !pop.contains(target)) { // the toolbar, the settings panel, the page
       if (mode === 'confirm') { mode = 'actions'; barSig = ''; }
       dismissed = true;
       update();

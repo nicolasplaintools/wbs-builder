@@ -17,7 +17,7 @@ function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) { yield* walk(p); }
- else { yield p; }
+    else { yield p; }
   }
 }
 

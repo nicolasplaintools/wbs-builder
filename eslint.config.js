@@ -20,15 +20,15 @@ const maxImports = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist/', 'node_modules/', 'spike/', 'public/', 'src/print/glyphs.ts'] },
+  { ignores: ['.dependency-cruiser.cjs', 'dist/', 'node_modules/', 'spike/', 'public/', 'src/print/glyphs.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   sonarjs.configs.recommended,
   {
     // sonarjs findings are leads to review, not build failures
     rules: Object.fromEntries(Object.entries(sonarjs.configs.recommended.rules ?? {})
-        .filter(([, level]) => level !== 'off' && level !== 0)
-        .map(([r]) => [r, 'warn'])),
+      .filter(([, level]) => level !== 'off' && level !== 0)
+      .map(([r]) => [r, 'warn'])),
   },
   {
     plugins: { local: { rules: { 'max-imports': maxImports } } },
@@ -39,6 +39,8 @@ export default tseslint.config(
       'max-classes-per-file': ['error', 1],
       curly: ['error', 'all'], // a branch body always has braces
       'block-spacing': ['error', 'always'],
+      indent: ['error', 2, { SwitchCase: 1, ignoredNodes: ['TemplateLiteral *'] }],
+      'no-trailing-spaces': 'error',
       'brace-style': ['error', 'stroustrup', { allowSingleLine: true }],
       // code-smell checks: warnings, so they show up without failing the build
       complexity: ['warn', 10],

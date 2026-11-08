@@ -78,7 +78,7 @@ async function session(seed: number): Promise<void> {
     async key() {
       await page.keyboard.press(pick(['Insert', 'Shift+Insert', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
         'Home', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+ArrowUp', 'Alt+ArrowDown', 'Control+x', 'Control+v',
-          'Control+z', 'Control+Shift+z', 'Control+y', 'Escape', 'Enter', 'Delete']));
+        'Control+z', 'Control+Shift+z', 'Control+y', 'Escape', 'Enter', 'Delete']));
     },
     async type() {
       await page.keyboard.press('F2');
@@ -91,9 +91,9 @@ async function session(seed: number): Promise<void> {
       await page.keyboard.press('F2');
       const f = page.locator('.popover input[aria-label="Rough estimate value"]');
       if (await f.isVisible().catch(() => false)) {
- await f.fill(pick(['10', '2,5', '0', '', '0.125', '-1', '1e3', 'abc',
-        '100001', '7.25'])); 
-}
+        await f.fill(pick(['10', '2,5', '0', '', '0.125', '-1', '1e3', 'abc',
+          '100001', '7.25']));
+      }
       await page.keyboard.press(pick(['Enter', 'Enter', 'Escape']));
     },
     // aimed at a planning package, so the estimate is set often enough to meet adds, moves, deletes and undo
@@ -138,20 +138,20 @@ async function session(seed: number): Promise<void> {
       if (rnd() < 0.2) { await page.click('#show-activities'); }
       const r = rnd();
       if (r < 0.35) {
-        await page.fill('#set-hours', String(pick([4, 6, 8, 10]))); 
-}
- else if (r < 0.6) { await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', ''])); }
- else {
- await page.selectOption('#set-unit', pick(['pd', 'ph']));
+        await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
+      }
+      else if (r < 0.6) { await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', ''])); }
+      else {
+        await page.selectOption('#set-unit', pick(['pd', 'ph']));
       }
       if (r < 0.6) { await page.keyboard.press('Enter'); }
       const close = rnd();
       if (close < 0.3) {
-        await page.click('.side-close'); 
-}
- else if (close < 0.5) { await page.click('#settings'); }
- else if (close < 0.7) {
- await page.keyboard.press('Escape');
+        await page.click('.side-close');
+      }
+      else if (close < 0.5) { await page.click('#settings'); }
+      else if (close < 0.7) {
+        await page.keyboard.press('Escape');
       }
     },
     async printPanel() {
@@ -192,12 +192,12 @@ async function session(seed: number): Promise<void> {
       const r = [...document.querySelectorAll('.node .n-rect')].map((e) => ({ b: e.getBoundingClientRect(),
         id: (e.closest('.node') as SVGElement).dataset['id'] }));
       for (let i = 0; i < r.length; i++) {
- for (let j = i + 1; j < r.length; j++) {
-        const p = r[i].b; const q = r[j].b;
-        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1
+        for (let j = i + 1; j < r.length; j++) {
+          const p = r[i].b; const q = r[j].b;
+          if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1
           && q.top < p.bottom - 1) { return `${r[i].id} overlaps ${r[j].id}`; }
-      } 
-}
+        }
+      }
       return '';
     });
     if (overlap) { throw new Error(`${label}: ${overlap}`); }
@@ -268,7 +268,7 @@ async function session(seed: number): Promise<void> {
     try {
       await actions[name]();
     }
- catch (e) {
+    catch (e) {
       if (!/Timeout|detached|Target closed|not visible|intercepts/.test(String(e))) {
         throw new Error(`${label}: ${String(e)}`, { cause: e });
       }
@@ -286,7 +286,7 @@ for (let s = seed0; s < seed0 + (process.argv[4] ? Number(process.argv[4]) : 1);
     await session(s);
     console.log(`seed ${s}: ok (${steps} steps)`);
   }
- catch (e) {
+  catch (e) {
     failed = true;
     console.error(`seed ${s}: FAILED\n  ${(e as Error).message}\n  replay: npm run monkey -- ${s} ${steps}`);
   }

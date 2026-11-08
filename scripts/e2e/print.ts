@@ -57,18 +57,18 @@ await t('PRT-06 dragging the dialog off every edge keeps its heading reachable',
 
 await t('PRT-07 keyboard: focus inside, Tab stays inside, Escape closes, focus back on the Print button',
   async (go) => {
-  const a = await go();
-  await a.page.focus('#print');
-  await a.page.keyboard.press('Enter');
-  ok(await a.page.evaluate(() => !!document.activeElement!.closest('.print-panel')), 'focus not inside');
-  for (let i = 0; i < 25; i++) {
-    await a.page.keyboard.press('Tab');
-    ok(await a.page.evaluate(() => !!document.activeElement!.closest('.print-panel')),
+    const a = await go();
+    await a.page.focus('#print');
+    await a.page.keyboard.press('Enter');
+    ok(await a.page.evaluate(() => !!document.activeElement!.closest('.print-panel')), 'focus not inside');
+    for (let i = 0; i < 25; i++) {
+      await a.page.keyboard.press('Tab');
+      ok(await a.page.evaluate(() => !!document.activeElement!.closest('.print-panel')),
       `Tab left the dialog after ${i + 1} presses`);
-  }
-  await a.page.keyboard.press('Escape');
-  eq(await a.page.evaluate(() => document.activeElement?.id), 'print', 'focus after close');
-});
+    }
+    await a.page.keyboard.press('Escape');
+    eq(await a.page.evaluate(() => document.activeElement?.id), 'print', 'focus after close');
+  });
 
 await t('PRT-08 300-character branch name is truncated in the dialog, full name on hover', async (go) => {
   const a = await go();
@@ -103,30 +103,30 @@ await t('PRT/TIL-02 PDF sheet count equals the preview', async (go) => {
 
 await t('TIL-08 a very large sheet count is warned about with the count, and generation can be cancelled',
   async (go) => {
-  const a = await go();
-  const lines = ['Big'];
-  for (let i = 0; i < 40; i++) {
-    lines.push(`  Part ${i}`);
-    for (let j = 0; j < 4; j++) { lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`); }
-  }
-  await a.page.setInputFiles('#file',
-    { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
-  await a.page.waitForSelector('.node:has-text("Pack 39.3")', { state: 'attached' });
-  await a.page.click('#print');
-  await a.page.click('input[name=scaleMode][value=fixed]');
-  await a.page.fill('input[name=percent]', '200');
-  const n = Number(/^(\d+) sheet/.exec((await a.page.textContent('.print-summary'))!)![1]);
-  ok(n > 50, `only ${n} sheets`);
-  ok((await a.page.textContent('.print-warnings'))!.includes(`${n} sheets`), 'no warning with the count');
-  ok((await a.page.textContent('.print-panel button[type=submit]'))!.includes(String(n)),
-    'button does not show the count');
-  await a.page.click('.print-panel button[type=submit]');
-  await a.page.click('.print-panel button:has-text("Cancel")');
-  await a.page.waitForFunction(() => /Cancelled/.test(document.querySelector('.print-status')!.textContent), null,
-    { timeout: 30000 });
-  ok(!(await a.page.locator('.print-panel button:has-text("Cancel")').isVisible()), 'Cancel still visible');
-  ok(await a.page.locator('.print-panel button[type=submit]').isEnabled(), 'Create PDF stays disabled');
-});
+    const a = await go();
+    const lines = ['Big'];
+    for (let i = 0; i < 40; i++) {
+      lines.push(`  Part ${i}`);
+      for (let j = 0; j < 4; j++) { lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`); }
+    }
+    await a.page.setInputFiles('#file',
+      { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
+    await a.page.waitForSelector('.node:has-text("Pack 39.3")', { state: 'attached' });
+    await a.page.click('#print');
+    await a.page.click('input[name=scaleMode][value=fixed]');
+    await a.page.fill('input[name=percent]', '200');
+    const n = Number(/^(\d+) sheet/.exec((await a.page.textContent('.print-summary'))!)![1]);
+    ok(n > 50, `only ${n} sheets`);
+    ok((await a.page.textContent('.print-warnings'))!.includes(`${n} sheets`), 'no warning with the count');
+    ok((await a.page.textContent('.print-panel button[type=submit]'))!.includes(String(n)),
+      'button does not show the count');
+    await a.page.click('.print-panel button[type=submit]');
+    await a.page.click('.print-panel button:has-text("Cancel")');
+    await a.page.waitForFunction(() => /Cancelled/.test(document.querySelector('.print-status')!.textContent), null,
+      { timeout: 30000 });
+    ok(!(await a.page.locator('.print-panel button:has-text("Cancel")').isVisible()), 'Cancel still visible');
+    ok(await a.page.locator('.print-panel button[type=submit]').isEnabled(), 'Create PDF stays disabled');
+  });
 
 await t('PDF-06 kanji names: the dialog warns, the PDF is still made with every sheet', async (go) => {
   const a = await go();

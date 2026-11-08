@@ -28,7 +28,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         setTree(read.tree);
         warnings = read.warnings;
       }
- else {
+      else {
         const { tree: parsed, errors } = parseOutline(text);
         if (!parsed) {
           const shown = errors.slice(0, 8).map((e) => `Line ${e.line}: ${e.message}`);
@@ -42,7 +42,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
       if (warnings.length) { bar.message(warnings.join('\n')); }
       return true;
     }
- catch (e) {
+    catch (e) {
       if (!(e instanceof FileError)) { throw e; }
       bar.message(e.message, true);
       return false;
@@ -77,7 +77,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         if (loadText(await file.text(), file.name)) { fileHandle = /\.json$/i.test(file.name) ? handle : null; }
         return;
       }
- catch (e) {
+      catch (e) {
         if ((e as Error).name === 'AbortError') { return; }
       }
     }
@@ -104,7 +104,7 @@ export function createFileActions({ bar, getTree, setTree, isDirty, setDirty }: 
         setDirty(false);
         return;
       }
- catch (e) {
+      catch (e) {
         if ((e as Error).name === 'AbortError') { return; }
         fileHandle = null; // fall back to a download
       }

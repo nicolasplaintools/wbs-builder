@@ -175,7 +175,7 @@ export function composite(label: string, cmds: Command[]): Command {
       try {
         for (const c of cmds) { c.do(t); done.push(c); }
       }
- catch (e) {
+      catch (e) {
         done.reverse().forEach((c) => c.undo(t));
         throw e;
       }

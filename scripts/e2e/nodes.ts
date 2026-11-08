@@ -71,11 +71,11 @@ await t('EDT-01 four ways to open the popover', async (go) => {
   for (const how of ['dbl', 'F2', 'Enter', 'button']) {
     await a.click('Back end');
     if (how === 'dbl') {
-      await a.node('Back end').locator('.n-rect').dblclick({ force: true }); 
-}
- else if (how === 'button') { await a.page.getByRole('button', { name: 'Edit', exact: true }).click(); }
- else {
- await a.page.keyboard.press(how);
+      await a.node('Back end').locator('.n-rect').dblclick({ force: true });
+    }
+    else if (how === 'button') { await a.page.getByRole('button', { name: 'Edit', exact: true }).click(); }
+    else {
+      await a.page.keyboard.press(how);
     }
     ok(await a.popover().isVisible(), `${how}: no popover`);
     eq(await a.page.evaluate(() => document.activeElement?.getAttribute('name')), 'name', `${how} focus`);

@@ -53,7 +53,7 @@ function progressOf(n: Rec, id: string, dropped: string[]): { actual?: Effort; r
     const v = n[key] ?? null;
     if (v === null) { continue; }
     if (validEffort(v)) { out[key] = v; }
- else { bad = true; }
+    else { bad = true; }
   }
   if (bad) { dropped.push(id); }
   return out;
@@ -88,11 +88,11 @@ function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   if (typeof typed !== 'string' || !cleanName(typed)) { fail(`Node ${id} has no name.`); }
   const name = cleanName(typed as string); // names are cut at NAME_MAX characters, like typed ones
   if (n['type'] === 'element') {
-    tree.nodes[id] = parseElement(id, name, n); 
-}
- else if (n['type'] === 'activity') { tree.nodes[id] = parseActivity(id, name, n, dropped); }
- else {
- fail(`Node ${id} has an unknown type.`);
+    tree.nodes[id] = parseElement(id, name, n);
+  }
+  else if (n['type'] === 'activity') { tree.nodes[id] = parseActivity(id, name, n, dropped); }
+  else {
+    fail(`Node ${id} has an unknown type.`);
   }
 }
 
@@ -104,7 +104,7 @@ function readJson(input: unknown): unknown {
   try {
     return JSON.parse(input.replace(/^\uFEFF/, ''));
   }
- catch {
+  catch {
     return fail('This is not a WBS file: it is not valid JSON.');
   }
 }

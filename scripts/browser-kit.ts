@@ -27,4 +27,4 @@ export function serveDist(): { server: Server; url: string } {
 // BROWSER=firefox or webkit runs Playwright's Firefox or WebKit (npx playwright install firefox webkit).
 export const launchBrowser = (): Promise<Browser> => process.env['BROWSER'] === 'firefox' ? firefox.launch()
   : process.env['BROWSER'] === 'webkit' ? webkit.launch() :
-  chromium.launch({ executablePath: process.env['CHROME_PATH'] ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+    chromium.launch({ executablePath: process.env['CHROME_PATH'] ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });

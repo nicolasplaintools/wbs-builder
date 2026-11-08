@@ -32,11 +32,11 @@ export function parseOutline(text: string,
     }
     let depth: number;
     if (indent.includes('\t')) {
-      depth = indent.length; 
-}
- else if (indent.length % 2) { return err(line, 'Indentation must be a multiple of 2 spaces (or use tabs).'); }
- else {
- depth = indent.length / 2;
+      depth = indent.length;
+    }
+    else if (indent.length % 2) { return err(line, 'Indentation must be a multiple of 2 spaces (or use tabs).'); }
+    else {
+      depth = indent.length / 2;
     }
 
     let body = raw.slice(indent.length).trimEnd();
@@ -74,18 +74,18 @@ export function parseOutline(text: string,
     if (isActivity) {
       if (parentId === tree.rootId) { return err(line, 'Activities cannot sit directly under the project.'); }
       if (mode === 'elements') {
- return err(line,
-        `"${parent.name}" already holds child packages, so it cannot take activities.`); 
-}
+        return err(line,
+        `"${parent.name}" already holds child packages, so it cannot take activities.`);
+      }
       const a = makeActivity(tree, name, effort);
       attach(tree, parentId, a);
       stack[depth] = { id: a.id, line };
     }
- else {
+    else {
       if (mode === 'activities') {
- return err(line,
-        `"${parent.name}" already holds activities, so it cannot take child packages.`); 
-}
+        return err(line,
+        `"${parent.name}" already holds activities, so it cannot take child packages.`);
+      }
       const e = makeElement(tree, name);
       if (effort) { e.roughEffort = effort; roughLine.set(e.id, line); }
       attach(tree, parentId, e);
@@ -114,7 +114,7 @@ export function toOutline(tree: Tree): string {
     const n = node(tree, id);
     const pad = '  '.repeat(depth);
     if (n.type === 'activity') { lines.push(`${pad}- ${n.name}${fmt(n.effort)}`); }
- else {
+    else {
       lines.push(`${pad}${n.name}${n.children.length === 0 ? fmt(n.roughEffort) : ''}`);
       n.children.forEach((c) => walk(c, depth + 1));
     }

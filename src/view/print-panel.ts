@@ -178,7 +178,7 @@ export function createPrintPanel(container: HTMLElement,
     if (o.scope === 'branch' && !savedView) { savedView = chart.viewport; }
     if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
       if (o.scope === 'branch') { chart.fit(); }
- else { restoreView(); }
+      else { restoreView(); }
     }
   }
 
@@ -192,7 +192,7 @@ export function createPrintPanel(container: HTMLElement,
       b.addEventListener('click', () => { o.scaleMode = 'fit'; o.sheetsWide = n; update(); });
       warn.append('More sheets keep it readable: ', b);
     }
- else { warn.append('Use a larger paper, or print one branch.'); }
+    else { warn.append('Use a larger paper, or print one branch.'); }
     return warn;
   }
 
@@ -248,10 +248,10 @@ export function createPrintPanel(container: HTMLElement,
     const first = items[0];
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault(); last.focus(); 
-}
- else if (!e.shiftKey && document.activeElement === last) {
- e.preventDefault(); first.focus();
+      e.preventDefault(); last.focus();
+    }
+    else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
     }
   });
   close.addEventListener('click', () => api.close());
@@ -298,12 +298,12 @@ export function createPrintPanel(container: HTMLElement,
       console.debug('pdf timings (ms)',
         Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
     }
- catch (err) {
+    catch (err) {
       if ((err as Error).name === 'AbortError') { status.textContent = 'Cancelled. No file was created.'; return; }
       status.className = 'print-status error';
       status.textContent = `Could not create the PDF: ${(err as Error).message}`;
     }
- finally {
+    finally {
       busy = false;
       abort = null;
       cancel.hidden = true;
@@ -327,7 +327,7 @@ export function createPrintPanel(container: HTMLElement,
           overlapMm: o.overlap });
         o.scaleMode = d.mode;
         if (d.mode === 'fit') { o.sheetsWide = d.sheetsWide; }
- else { o.percent = d.percent; }
+        else { o.percent = d.percent; }
       }
       status.textContent = '';
       update();

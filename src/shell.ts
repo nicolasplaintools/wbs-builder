@@ -13,7 +13,7 @@ export function initShell(): void {
     try {
       localStorage.setItem('npt-theme', next === 'dark' ? 'kon' : 'seiji'); // shared with the other tools
     }
- catch {
+    catch {
       /* storage blocked: the toggle still works */
     }
   });

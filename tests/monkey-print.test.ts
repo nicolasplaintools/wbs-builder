@@ -32,14 +32,14 @@ function randomTree(rnd: () => number): Tree {
     const n = node(tree, id);
     try {
       if (rnd() < 0.4) { h.execute(addElement(id, pick(NAMES))); }
- else if (rnd() < 0.7) {
+      else if (rnd() < 0.7) {
         const effort = rnd() < 0.2 ? null : { value: Math.round(rnd() * 40) / 4, unit: 'pd' as const };
         h.execute(addActivity(id, pick(NAMES), effort));
       }
- else if (n.type === 'element' && canMove(tree, pick(ids), id).ok) { h.execute(move(pick(ids), id)); }
+      else if (n.type === 'element' && canMove(tree, pick(ids), id).ok) { h.execute(move(pick(ids), id)); }
       if (rnd() < 0.1 && n.type === 'element') { n.collapsed = true; }
     }
- catch { /* a refused edit is part of the monkey's day */ }
+    catch { /* a refused edit is part of the monkey's day */ }
   }
   // progress on some activities: spent, spent and re-estimated, or done
   for (const id of Object.keys(tree.nodes)) {
@@ -48,14 +48,14 @@ function randomTree(rnd: () => number): Tree {
     const r = rnd();
     try {
       if (r < 0.4) {
-        h.execute(setProgress(id, { actual: e() })); 
-}
- else if (r < 0.7) { h.execute(setProgress(id, { actual: e(), remaining: e() })); }
- else {
- h.execute(markDone(id));
+        h.execute(setProgress(id, { actual: e() }));
+      }
+      else if (r < 0.7) { h.execute(setProgress(id, { actual: e(), remaining: e() })); }
+      else {
+        h.execute(markDone(id));
       }
     }
- catch { /* nothing to refuse here, but keep the monkey going */ }
+    catch { /* nothing to refuse here, but keep the monkey going */ }
   }
   return tree;
 }
@@ -69,10 +69,10 @@ function assertWellFormed(svg: string, where: string): void {
     const [, close, name, , selfClose] = m;
     if (selfClose) { continue; }
     if (close) {
-      assert.equal(stack.pop(), name, `${where}: </${name}> closes the wrong tag`); 
-}
- else {
- stack.push(name);
+      assert.equal(stack.pop(), name, `${where}: </${name}> closes the wrong tag`);
+    }
+    else {
+      stack.push(name);
     }
   }
   assert.deepEqual(stack, [], `${where}: unclosed tags`);

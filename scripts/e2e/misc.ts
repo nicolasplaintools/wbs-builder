@@ -31,9 +31,9 @@ await t('THM-02 theme choice survives a reload', async (go) => {
 
 await t('THM-04 localStorage blocked: toggle still works', async (go) => {
   const a = await go({ init: () => {
- Object.defineProperty(window, 'localStorage',
-    { get() { throw new Error('blocked'); } }); 
-} });
+    Object.defineProperty(window, 'localStorage',
+      { get() { throw new Error('blocked'); } });
+  } });
   await a.page.click('#theme-toggle');
 });
 

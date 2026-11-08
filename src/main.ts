@@ -42,7 +42,7 @@ const autosave = (() => {
       onError: () => { $('saved').textContent = 'Not saved in this browser — save to a file'; },
     });
   }
- catch {
+  catch {
     return null;
   }
 })();
@@ -129,7 +129,7 @@ function attempt<T>(fn: () => T): T | undefined {
     bar.clear();
     return fn();
   }
- catch (e) {
+  catch (e) {
     if (!(e instanceof ModelError)) { throw e; }
     bar.message(e.message, true);
   }
@@ -187,12 +187,12 @@ function addAndEdit(add: (h: History, parentId: string) => string, parentId: str
 chart.svg.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) { return; }
   if (e.key === '+' || e.key === '=') {
-    chart.zoomBy(1.25); 
-}
- else if (e.key === '-' || e.key === '_') { chart.zoomBy(0.8); }
- else if (e.key === '0') { chart.zoomTo(1); }
- else {
- return;
+    chart.zoomBy(1.25);
+  }
+  else if (e.key === '-' || e.key === '_') { chart.zoomBy(0.8); }
+  else if (e.key === '0') { chart.zoomTo(1); }
+  else {
+    return;
   }
   e.preventDefault();
 });
@@ -223,11 +223,11 @@ function onModKey(key: string, id: string): boolean {
 // Alt+arrows reorder the node among its siblings
 function onAltKey(key: string, id: string): boolean {
   if (/^Arrow(Up|Left)$/.test(key)) {
-    attempt(() => reorder(history, id, -1)); 
-}
- else if (/^Arrow(Down|Right)$/.test(key)) { attempt(() => reorder(history, id, 1)); }
- else {
- return false;
+    attempt(() => reorder(history, id, -1));
+  }
+  else if (/^Arrow(Down|Right)$/.test(key)) { attempt(() => reorder(history, id, 1)); }
+  else {
+    return false;
   }
   return true;
 }
@@ -236,16 +236,16 @@ function onInsertKey(shift: boolean, id: string): void {
   if (shift ? canAddActivity(tree, id) : canAddElement(tree, id)) {
     addAndEdit(shift ? addChildActivity : addChildElement, id);
   }
- else if (!shift && canAddActivity(tree, id)) { addAndEdit(addChildActivity, id); }
+  else if (!shift && canAddActivity(tree, id)) { addAndEdit(addChildActivity, id); }
 }
 
 function onMarkDoneKey(id: string): void {
   const n = node(tree, id);
   if (n.type === 'activity' && isDone(n)) {
-    attempt(() => history.execute(reopen(id))); 
-}
- else {
- overlays.openMarkDone(id);
+    attempt(() => history.execute(reopen(id)));
+  }
+  else {
+    overlays.openMarkDone(id);
   }
 }
 
@@ -254,21 +254,21 @@ function onPlainKey(e: KeyboardEvent, id: string): boolean {
   if (SELECTION_KEY.test(key)) { // move the selection through the tree
     const step = navigate(tree, chart.layout!, id, key);
     if (step && 'select' in step) {
-      chart.select(step.select); 
-}
- else if (step) {
- setCollapsed(tree, step.expand, false); changed();
+      chart.select(step.select);
+    }
+    else if (step) {
+      setCollapsed(tree, step.expand, false); changed();
     }
   }
- else if (key === 'F2' || key === 'Enter') { overlays.openForm(id); }
- else if ((key === 'd' || key === 'D') && tree.view === 'progress') { onMarkDoneKey(id); }
- else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) { overlays.openConfirm(id); }
- else if (key === 'Insert') { onInsertKey(e.shiftKey, id); }
- else if (key === 'Escape') {
+  else if (key === 'F2' || key === 'Enter') { overlays.openForm(id); }
+  else if ((key === 'd' || key === 'D') && tree.view === 'progress') { onMarkDoneKey(id); }
+  else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) { overlays.openConfirm(id); }
+  else if (key === 'Insert') { onInsertKey(e.shiftKey, id); }
+  else if (key === 'Escape') {
     if (chart.cutId) { chart.setCut(null); bar.clear(); }
- else { chart.select(null); }
+    else { chart.select(null); }
   }
- else { return false; }
+  else { return false; }
   return true;
 }
 
@@ -281,11 +281,11 @@ chart.svg.addEventListener('keydown', (e) => {
 
   let handled: boolean;
   if (mod) {
-    handled = !e.altKey && onModKey(e.key, id); 
-}
- else if (e.altKey) { handled = onAltKey(e.key, id); }
- else {
- handled = onPlainKey(e, id);
+    handled = !e.altKey && onModKey(e.key, id);
+  }
+  else if (e.altKey) { handled = onAltKey(e.key, id); }
+  else {
+    handled = onPlainKey(e, id);
   }
   if (handled) { e.preventDefault(); }
 });
@@ -301,9 +301,9 @@ document.addEventListener('keydown', (e) => {
   if (key === 'z') {
     e.preventDefault();
     if (e.shiftKey) { redo(); }
- else { undo(); }
+    else { undo(); }
   }
- else if (key === 'y') {
+  else if (key === 'y') {
     e.preventDefault();
     redo();
   }
@@ -365,7 +365,7 @@ void (async () => {
     '600'].map((w) => document.fonts.load(`${w} 13px "IBM Plex Sans Condensed"`))).catch(() => {});
   const demo = Number(new URLSearchParams(location.search).get('demo'));
   if (demo > 0) { setTree(demoTree(demo)); }
- else {
+  else {
     const restoring = autosave?.restore().catch(() => null);
     const restored = await within(restoring, 3000);
     const show = (r: NonNullable<typeof restored>): void => {
@@ -373,7 +373,7 @@ void (async () => {
       $('saved').textContent = `Restored from this browser ${r.savedAt.toTimeString().slice(0, 5)}`;
     };
     if (restored) { show(restored); }
- else {
+    else {
       files.loadText(SAMPLE_OUTLINE);
       // a slow store (a busy or throttled machine) must not cost the saved project: when it answers late and nothing
       // was edited meanwhile, it replaces the sample

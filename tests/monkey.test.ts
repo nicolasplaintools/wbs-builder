@@ -146,7 +146,7 @@ function run(seed: number, steps: number): Tree {
     const other = pick(ids());
     const action = pick([
       'addEl', 'addEl', 'addAct', 'addAct', 'addAct', 'edit', 'edit', 'rough', 'rough', 'roughClear', 'delete',
-        'reorder', 'move', 'move',
+      'reorder', 'move', 'move',
       'progress', 'progress', 'done', 'reopen', 'clearProgress', 'view',
       'cut', 'paste', 'collapse', 'expand', 'collapseNode', 'settings', 'undo', 'redo', 'drop', 'nav',
     ]);
@@ -162,10 +162,10 @@ function run(seed: number, steps: number): Tree {
         // through the editor (silently ignores a node that takes none) and straight at the command (must refuse)
         case 'rough':
           if (rnd() < 0.5) {
-            editNode(history, id, { rough: effort() }); 
-}
- else {
- history.execute(setRough(id, effort()));
+            editNode(history, id, { rough: effort() });
+          }
+          else {
+            history.execute(setRough(id, effort()));
           }
           break;
         case 'progress': history.execute(setProgress(id, rnd() < 0.5 ? { actual: effort() }
@@ -206,7 +206,7 @@ function run(seed: number, steps: number): Tree {
         default: break;
       }
     }
- catch (e) {
+    catch (e) {
       if (!(e instanceof ModelError)) {
         throw new Error(`${label}: unexpected ${(e as Error).stack ?? String(e)}`, { cause: e });
       }
@@ -255,9 +255,9 @@ test('monkey: the outline round trip survives random trees', () => {
     const tree = run(seed, 60);
     // outline files cannot carry every character, so use trees whose names are safe in that format
     for (const n of Object.values(tree.nodes)) {
- n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
-      || 'n'; 
-}
+      n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
+      || 'n';
+    }
     const out = toOutline(tree);
     const { tree: back, errors } = parseOutline(out, tree.settings);
     assert.deepEqual(errors, [], `seed ${seed}: ${out}`);

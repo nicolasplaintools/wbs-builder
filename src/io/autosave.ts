@@ -69,7 +69,7 @@ export function createAutosave(store: Store,
       await store.put(KEY, { savedAt: savedAt.toISOString(), project: serialize(tree) });
       onSaved(savedAt);
     }
- catch (e) {
+    catch (e) {
       onError(e);
     }
   }
@@ -80,11 +80,11 @@ export function createAutosave(store: Store,
     parkSync() {
       if (!pending) { return; }
       try {
- backup?.setItem(PENDING,
-        JSON.stringify({ savedAt: new Date().toISOString(),
-          project: serialize(pending) })); 
-}
- catch { /* storage full or blocked */ }
+        backup?.setItem(PENDING,
+          JSON.stringify({ savedAt: new Date().toISOString(),
+            project: serialize(pending) }));
+      }
+      catch { /* storage full or blocked */ }
     },
     schedule(tree: Tree) {
       pending = tree;
@@ -99,12 +99,12 @@ export function createAutosave(store: Store,
         backup?.removeItem(PENDING);
         if (parked && (!rec || parked.savedAt >= rec.savedAt)) { rec = parked; }
       }
- catch { /* an unreadable parked copy is dropped */ }
+      catch { /* an unreadable parked copy is dropped */ }
       if (!rec) { return null; }
       try {
         return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
       }
- catch {
+      catch {
         return null; // a corrupt record must never block starting fresh
       }
     },

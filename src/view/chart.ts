@@ -106,10 +106,10 @@ export function createChart(container: HTMLElement,
   function setSelected(id: string | null): void {
     selected = id;
     if (id) {
-      svg.setAttribute('aria-activedescendant', `node-${id}`); 
-}
- else {
- svg.removeAttribute('aria-activedescendant');
+      svg.setAttribute('aria-activedescendant', `node-${id}`);
+    }
+    else {
+      svg.removeAttribute('aria-activedescendant');
     }
   }
 
@@ -190,7 +190,7 @@ export function createChart(container: HTMLElement,
       // a mouse notch reports +-100, a pinch many small deltas: clamp so a notch is about 1.3x
       applyViewport(zoomAt(vp, Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) * 0.006), x, y));
     }
- else { // two-finger scroll pans
+    else { // two-finger scroll pans
       applyViewport(panBy(vp, e.shiftKey ? -e.deltaY : -e.deltaX, e.shiftKey ? 0 : -e.deltaY));
     }
   }, { passive: false });
@@ -211,7 +211,7 @@ export function createChart(container: HTMLElement,
     try {
       svg.setPointerCapture(id);
     }
- catch {
+    catch {
       /* the pointer is gone: nothing to capture */
     }
   };
@@ -290,7 +290,7 @@ export function createChart(container: HTMLElement,
     refresh();
     if (!drop || !target) { return; }
     if (target.ok) { if (!target.noop) { onDrop?.(id, target); } }
- else { onRefused?.(target.reason ?? ''); }
+    else { onRefused?.(target.reason ?? ''); }
   }
 
   svg.addEventListener('pointerdown', (e) => {
@@ -310,12 +310,12 @@ export function createChart(container: HTMLElement,
       }
       startPan(e);
     }
- else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
+    else if (onNode && !pointers.size) { // touch: rest on a node to drag it, move at once to pan
       drag = { id: onNode.dataset['id']!, pointerId: key(e), x0: e.clientX, y0: e.clientY, touch: true, active: false,
         pos: local(e) };
       drag.timer = setTimeout(activateDrag, LONG_PRESS);
     }
- else {
+    else {
       startPan(e);
     }
   });
@@ -328,9 +328,9 @@ export function createChart(container: HTMLElement,
       if (!drag.touch && dist > DRAG_THRESHOLD) {
         // the project root cannot move: grabbing it pans the view
         if (drag.id === tree!.rootId) { drag = null; startPan(e); }
- else { activateDrag(); }
+        else { activateDrag(); }
       }
- else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
+      else if (drag.touch && dist > 8) { // finger moved before the long press: it is a pan
         clearTimeout(drag.timer);
         drag = null;
         startPan(e);

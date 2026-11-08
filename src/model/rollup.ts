@@ -20,11 +20,11 @@ export function rollup(tree: Tree): Map<string, Roll> {
     if (n.type === 'activity') {
       r = { hours: hoursOf(n.effort, hoursPerDay), incomplete: n.effort === null, rough: false };
     }
- else if (n.children.length === 0) {
+    else if (n.children.length === 0) {
       const rough = !!n.roughEffort && id !== tree.rootId;
       r = { hours: rough ? hoursOf(n.roughEffort, hoursPerDay) : 0, incomplete: id !== tree.rootId && !rough, rough };
     }
- else {
+    else {
       r = { hours: 0, incomplete: false, rough: false };
       for (const c of n.children) {
         const cr = walk(c);

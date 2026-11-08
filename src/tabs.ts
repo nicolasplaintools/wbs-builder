@@ -15,11 +15,11 @@ export function watchOtherTabs({ onUse }: { onUse: () => void }): { readonly act
     setTimeout(() => { starting = false; }, 600);
     tabs.onmessage = (e) => {
       if (e.data === 'hello' && active) {
-        tabs.postMessage('here'); 
-}
- else if (e.data === 'here' && starting) { setActive(false); }
- else if (e.data === 'claim') {
- setActive(false);
+        tabs.postMessage('here');
+      }
+      else if (e.data === 'here' && starting) { setActive(false); }
+      else if (e.data === 'claim') {
+        setActive(false);
       }
     };
     byId('use-tab').addEventListener('click', () => {

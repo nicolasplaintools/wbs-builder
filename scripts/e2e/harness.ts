@@ -68,11 +68,11 @@ export async function t(id: string, fn: (go: Go) => Promise<void>): Promise<void
     if (app?.errors.length) { throw new Error(`console/page errors: ${app.errors.join(' | ')}`); }
     results.push([id, 'pass']);
   }
- catch (e) {
+  catch (e) {
     results.push([id, 'FAIL',
       String((e as Error).message).split('\n').slice(0, process.env['VERBOSE'] ? 12 : 1).join(' / ')]);
   }
- finally {
+  finally {
     await app?.close().catch(() => {});
   }
 }

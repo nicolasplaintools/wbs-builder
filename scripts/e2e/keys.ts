@@ -59,9 +59,9 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
 
 await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
   const a = await go({ init: () => {
- Object.defineProperty(window, 'indexedDB',
-    { value: undefined, configurable: true }); 
-} });
+    Object.defineProperty(window, 'indexedDB',
+      { value: undefined, configurable: true });
+  } });
   await a.click('Back end');
   await a.page.keyboard.press('F2');
   await a.page.keyboard.type('x');
@@ -109,24 +109,24 @@ await t('AUT-08 a second tab shows "Open in another tab"; Use this tab hands ove
 
 await t('ADD-02 Escape on a just-added node removes it without an undo entry; Enter keeps the default name',
   async (go) => {
-  const a = await go();
-  const before = await a.count();
-  await a.click('Back end');
-  await a.page.getByRole('button', { name: '+ Activity' }).click();
-  eq(await a.page.inputValue('.popover input[name=name]'), 'New activity');
-  await a.page.keyboard.press('Escape');
-  eq(await a.count(), before, 'node left behind');
-  await a.page.locator('.chart').focus();
-  await a.page.keyboard.press('Control+z');
-  ok(!(await a.page.isDisabled('#redo')) === false, 'a redo entry exists');
-  await a.click('Back end');
-  await a.page.getByRole('button', { name: '+ Activity' }).click();
-  await a.page.keyboard.press('Control+a');
-  await a.page.keyboard.press('Backspace');
-  await a.page.keyboard.press('Enter');
-  eq(await a.count(), before + 1, 'Enter did not keep the node');
-  ok((await a.names()).includes('New activity'), 'default name lost');
-});
+    const a = await go();
+    const before = await a.count();
+    await a.click('Back end');
+    await a.page.getByRole('button', { name: '+ Activity' }).click();
+    eq(await a.page.inputValue('.popover input[name=name]'), 'New activity');
+    await a.page.keyboard.press('Escape');
+    eq(await a.count(), before, 'node left behind');
+    await a.page.locator('.chart').focus();
+    await a.page.keyboard.press('Control+z');
+    ok(!(await a.page.isDisabled('#redo')) === false, 'a redo entry exists');
+    await a.click('Back end');
+    await a.page.getByRole('button', { name: '+ Activity' }).click();
+    await a.page.keyboard.press('Control+a');
+    await a.page.keyboard.press('Backspace');
+    await a.page.keyboard.press('Enter');
+    eq(await a.count(), before + 1, 'Enter did not keep the node');
+    ok((await a.names()).includes('New activity'), 'default name lost');
+  });
 
 await t('NAV-05 Ctrl + / - / 0 zoom the chart while it has focus', async (go) => {
   const a = await go();

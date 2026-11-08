@@ -26,9 +26,9 @@ test('OPN-02/03 wrong format, and versions', () => {
   const t = JSON.parse(toJson(sampleTree()));
   assert.throws(() => parseFile({ ...t, version: 2 }), /newer|unsupported/i);
   for (const v of [0, '1', undefined]) {
- assert.throws(() => parseFile({ ...t, version: v }),
-    /invalid|unsupported|version/i); 
-}
+    assert.throws(() => parseFile({ ...t, version: v }),
+      /invalid|unsupported|version/i);
+  }
 });
 
 test('OPN-04/05 structure errors are refused', () => {
@@ -69,11 +69,11 @@ test('OPN-09 __proto__ / constructor ids and keys cannot pollute', () => {
   const t = JSON.parse(toJson(sampleTree()));
   const raw = toJson(sampleTree()).replace(/"n_2"/g, '"__proto__"');
   try { parseFile(raw); }
- catch { /* refusing is fine */ }
+  catch { /* refusing is fine */ }
   const withProto = JSON.parse(toJson(sampleTree()));
   withProto.nodes[0].__proto__ = { polluted: 1 };
   try { parseFile(JSON.stringify(withProto)); }
- catch { /* fine */ }
+  catch { /* fine */ }
   for (const id of ['__proto__', 'constructor', 'prototype']) {
     const x = structuredClone(t);
     const old = x.nodes[1].id;
@@ -82,7 +82,7 @@ test('OPN-09 __proto__ / constructor ids and keys cannot pollute', () => {
     });
     x.nodes[1].id = id;
     try { parseFile(JSON.stringify(x)); }
- catch { /* fine */ }
+    catch { /* fine */ }
     assert.equal(({} as Record<string, unknown>)['polluted'], undefined);
     assert.equal(Object.getPrototypeOf({}), Object.prototype);
   }

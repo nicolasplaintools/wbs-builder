@@ -52,11 +52,11 @@ function statusMark(status: Status, description: string): SVGGElement | null {
   const g = el('g', { class: `status-mark ${status}`, transform: 'translate(0 0)' });
   g.append(el('title', {}, description), el('circle', { r: 7 }));
   if (status === 'inProgress') {
-    g.append(el('path', { class: 'fill', d: 'M0 -4.5 A4.5 4.5 0 0 1 0 4.5 Z' })); 
-}
- else if (status === 'done') { g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' })); }
- else {
- g.append(el('text', { y: 3.5, 'text-anchor': 'middle' }, '?'));
+    g.append(el('path', { class: 'fill', d: 'M0 -4.5 A4.5 4.5 0 0 1 0 4.5 Z' }));
+  }
+  else if (status === 'done') { g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' })); }
+  else {
+    g.append(el('text', { y: 3.5, 'text-anchor': 'middle' }, '?'));
   }
   return g;
 }
@@ -110,7 +110,7 @@ function appendProgressBar({ g, p, pad, unit, info }: NodeCtx, pr: Progress): vo
     const beyond = !q.thin && pieces.length > 1; // the part beyond the plan has a yellow track
     g.append(el('rect', { class: beyond ? 'p-track over' : 'p-track', x: pad + q.x, y, width: q.w, height: h,
       rx: h / 2 }),
-      el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
+    el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
   }
   const over = overrunToken(pr, unit, info.hoursPerDay);
   if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name

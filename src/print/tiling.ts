@@ -72,7 +72,7 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
     // fit fills the full width of N sheets; a small chart is enlarged for it, up to the largest fixed scale
     mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
   }
- else {
+  else {
     mmPerPx = (Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, scale.percent)) / 100) * MM_PER_PX;
   }
 

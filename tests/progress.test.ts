@@ -131,27 +131,27 @@ function randomTree(seed: number): Tree {
     const parent = pick(els);
     try {
       if (rnd() < 0.4) { els.push(h.execute(addElement(parent, `e${i}`)).id!); }
- else {
+      else {
         const planned = rnd() < 0.15 ? null : { value: Math.round(rnd() * 40) / 4, unit: pick(['pd', 'ph'] as const) };
         const id = h.execute(addActivity(parent, `a${i}`, planned)).id!;
         const r = rnd();
         const eff = (): Effort => ({ value: Math.round(rnd() * 40) / 4, unit: pick(['pd', 'ph'] as const) });
         if (r < 0.3) {
-          h.execute(setProgress(id, { actual: eff() })); 
-}
- else if (r < 0.5) { h.execute(setProgress(id, { actual: eff(), remaining: eff() })); }
- else if (r < 0.65) { h.execute(markDone(id)); }
- else if (r < 0.75) {
- h.execute(setProgress(id, { remaining: eff() }));
+          h.execute(setProgress(id, { actual: eff() }));
+        }
+        else if (r < 0.5) { h.execute(setProgress(id, { actual: eff(), remaining: eff() })); }
+        else if (r < 0.65) { h.execute(markDone(id)); }
+        else if (r < 0.75) {
+          h.execute(setProgress(id, { remaining: eff() }));
         }
       }
     }
- catch { /* a refused add (mixing rule) is part of the game */ }
+    catch { /* a refused add (mixing rule) is part of the game */ }
   }
   for (const id of els) {
     if (id !== tree.rootId && rnd() < 0.2) {
       try { h.execute(setRough(id, { value: Math.round(rnd() * 20) / 4, unit: 'pd' })); }
- catch { /* has children */ }
+      catch { /* has children */ }
     }
   }
   return tree;

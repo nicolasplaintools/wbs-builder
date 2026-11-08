@@ -16,11 +16,11 @@ export function wrapText(text: string, maxWidth: number, measure: (s: string) =>
     }
     if (!word) { continue; }
     if (!cur) {
-      cur = word; 
-}
- else if (measure(cur + ' ' + word) <= maxWidth) { cur += ' ' + word; }
- else {
- lines.push(cur); cur = word;
+      cur = word;
+    }
+    else if (measure(cur + ' ' + word) <= maxWidth) { cur += ' ' + word; }
+    else {
+      lines.push(cur); cur = word;
     }
   }
   if (cur) { lines.push(cur); }

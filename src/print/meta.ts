@@ -31,8 +31,8 @@ const covers = (ranges: [number, number][], cp: number): boolean => {
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (cp < ranges[mid][0]) { hi = mid - 1; }
- else if (cp > ranges[mid][1]) { lo = mid + 1; }
- else { return true; }
+    else if (cp > ranges[mid][1]) { lo = mid + 1; }
+    else { return true; }
   }
   return false;
 };
@@ -49,8 +49,8 @@ export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
   };
   walk(rootId);
   for (let p: string | null = rootId; p; p = parentOf(tree, p)) {
- if (missing(node(tree, p).name,
-    GLYPHS.title)) { flag(node(tree, p)); } 
-} // the header spells these
+    if (missing(node(tree, p).name,
+      GLYPHS.title)) { flag(node(tree, p)); }
+  } // the header spells these
   return out;
 }
