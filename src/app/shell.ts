@@ -1,5 +1,5 @@
 // Page chrome that does not touch the project: the light/dark toggle and the phone menu.
-import { byId } from './view/dom.js';
+import { byId } from '../view/dom.js';
 
 export function initShell(): void {
   const root = document.documentElement;

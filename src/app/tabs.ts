@@ -1,7 +1,7 @@
 // Two tabs on one stored project: the last write wins, nothing is merged. A tab that finds the project open
 // elsewhere shows a banner and does not autosave until "Use this tab" is pressed; that tab then asks the others to step
 // aside.
-import { byId } from './view/dom.js';
+import { byId } from '../view/dom.js';
 
 export function watchOtherTabs({ onUse }: { onUse: () => void }): { readonly active: boolean } {
   const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;

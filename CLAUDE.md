@@ -1,0 +1,27 @@
+# WBS builder: working conventions
+
+## Checks (run before saying a change is done)
+- `npm run typecheck`, `npm run lint` (must have 0 errors), `npm test`, `npm run deps` (layer rules).
+- `npm run knip` finds unused exports and files; run it after removing or moving code.
+- Browser tests: `npm run build && npm run e2e`. The runner serves `dist/` and does NOT rebuild, so a stale build tests
+  old code. `npm run e2e -- ID-prefix` runs only matching cases.
+- `AUT-02`, `PRG-view` and `MOV-08` are timing-sensitive and have failed intermittently under CPU load, on code that
+  did not touch them. Rerun alone before blaming a change; do not call a flake "pre-existing" without a comparison.
+
+## Layers (enforced by `.dependency-cruiser.cjs`)
+`model` (imports nothing else) < `layout`, `io` (model only) < `print` (model, layout, view/format*) <
+`view` (model, layout, print) < `app` (everything; only `src/main.ts` imports it).
+- `src/main.ts` only builds the `App` and attaches handlers. Keep it a few lines.
+- `src/app/app.ts` holds project state and the operations on it; keyboard, toolbar, startup and readouts are separate
+  modules that take the `App`. New behaviour goes in the module for its concern, not into `main.ts`.
+
+## Code style (enforced by ESLint)
+- Every `if`/`else`/`for`/`while` body has braces (`curly: all`); `else` goes on its own line after `}` (Stroustrup).
+- Files at most 400 lines, lines at most 120 characters, at most 15 imports per module in `src/`.
+- Complexity limits are warnings: `complexity` 10, `max-depth` 3, `max-params` 4, `max-lines-per-function` 50,
+  sonarjs cognitive complexity 15. Do not add new warnings; split the function instead.
+- Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
+  `noUncheckedIndexedAccess` is off (for example `tree.nodes[id]`) are real; keep them.
+
+## Commits
+Small, one concern each. Run the checks above first.

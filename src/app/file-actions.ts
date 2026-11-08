@@ -1,9 +1,9 @@
 // Opening, creating, saving and dropping project files; replacing the project asks first when it has unsaved changes.
-import { FileError, parseFileChecked, toJson } from './io/file.js';
-import { parseOutline } from './io/outline.js';
-import { createTree, node, type Tree } from './model/tree.js';
-import type { createBar } from './view/bar.js';
-import { byId } from './view/dom.js';
+import { FileError, parseFileChecked, toJson } from '../io/file.js';
+import { parseOutline } from '../io/outline.js';
+import { createTree, node, type Tree } from '../model/tree.js';
+import type { createBar } from '../view/bar.js';
+import { byId } from '../view/dom.js';
 
 const $ = byId;
 
