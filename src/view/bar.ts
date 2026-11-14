@@ -2,7 +2,7 @@
 
 import { h } from './dom.js';
 
-export interface BarField {
+interface BarField {
   name: string;
   label: string;
   type?: string;
@@ -11,7 +11,7 @@ export interface BarField {
   step?: number | string;
   options?: (string | [string, string])[];
 }
-export interface BarAction { label: string; run?: (values: Record<string, string>) => void }
+interface BarAction { label: string; run?: (values: Record<string, string>) => void }
 
 type Input = HTMLInputElement | HTMLSelectElement;
 
@@ -40,45 +40,48 @@ function actionButtons(actions: BarAction[], close: () => void): HTMLButtonEleme
   });
 }
 
+interface AskSpec { text?: string; fields?: BarField[]; actions: BarAction[] }
+
+function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefined,
+  { text, fields = [], actions }: AskSpec): void {
+  const form = h('form', { class: 'bar-form' });
+  if (text) {
+    form.append(h('span', { class: 'bar-text' }, text));
+  }
+  const inputs: Record<string, Input> = {};
+  for (const f of fields) {
+    const input = fieldInput(f);
+    inputs[f.name] = input;
+    form.append(h('label', {}, f.label + ' ', input));
+  }
+  const close = () => {
+    clear();
+    onClose?.();
+  };
+  form.append(...actionButtons(actions, close));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
+    close();
+    actions[0].run?.(values);
+  });
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      close();
+    }
+  });
+  el.replaceChildren(form);
+  el.hidden = false;
+  el.classList.remove('error');
+  (Object.values(inputs)[0] ?? form.querySelector('button'))?.focus();
+}
+
 export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void } = {}) {
   const clear = () => {
     el.hidden = true;
     el.replaceChildren();
     el.classList.remove('error');
   };
-
-  function ask({ text, fields = [], actions }: { text?: string; fields?: BarField[]; actions: BarAction[] }): void {
-    const form = h('form', { class: 'bar-form' });
-    if (text) {
-      form.append(h('span', { class: 'bar-text' }, text));
-    }
-    const inputs: Record<string, Input> = {};
-    for (const f of fields) {
-      const input = fieldInput(f);
-      inputs[f.name] = input;
-      form.append(h('label', {}, f.label + ' ', input));
-    }
-    const close = () => {
-      clear();
-      onClose?.();
-    };
-    form.append(...actionButtons(actions, close));
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
-      close();
-      actions[0].run?.(values);
-    });
-    form.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        close();
-      }
-    });
-    el.replaceChildren(form);
-    el.hidden = false;
-    el.classList.remove('error');
-    (Object.values(inputs)[0] ?? form.querySelector('button'))?.focus();
-  }
 
   return {
     clear,
@@ -92,6 +95,6 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
     },
     // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +
     // actions [{ label, primary, run(values) }]
-    ask,
+    ask: (spec: AskSpec): void => ask(el, clear, onClose, spec),
   };
 }

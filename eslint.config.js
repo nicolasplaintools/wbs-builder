@@ -46,11 +46,11 @@ export default tseslint.config(
       indent: ['error', 2, { SwitchCase: 1, ignoredNodes: ['TemplateLiteral *'] }],
       'no-trailing-spaces': 'error',
       'brace-style': ['error', 'stroustrup'], // a block's statements always sit on their own indented lines
-      // code-smell checks: warnings, so they show up without failing the build
+      // code-smell checks: function length fails the build, the rest are warnings so they show up without failing it
       complexity: ['warn', 10],
       'max-depth': ['warn', 3],
       'max-params': ['warn', 4],
-      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
       '@typescript-eslint/no-unnecessary-condition': 'warn',
       '@typescript-eslint/no-deprecated': 'warn',
       '@typescript-eslint/no-dynamic-delete': 'warn',
