@@ -88,7 +88,9 @@ test('rough estimates: kept on a planning package, refused anywhere else, old fi
     assert.throws(() => parseFile(JSON.stringify(bad)), /rough estimate/);
   }
   const old = JSON.parse(toJson(tree));
-  for (const n of old.nodes) { delete n.roughEffort; }
+  for (const n of old.nodes) {
+    delete n.roughEffort;
+  }
   assert.equal(asEl(parseFile(JSON.stringify(old)), b1).roughEffort, null);
 });
 

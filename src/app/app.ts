@@ -30,10 +30,18 @@ export class App {
   readonly autosave = openAutosave();
   readonly chart: Chart = createChart($('canvas'), {
     measureText: this.measureText,
-    onViewport: (vp) => { $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp); },
-    onToggleCollapse: (id) => { setCollapsed(this.tree, id, !element(this.tree, id).collapsed); this.changed(); },
+    onViewport: (vp) => {
+      $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp);
+    },
+    onToggleCollapse: (id) => {
+      setCollapsed(this.tree, id, !element(this.tree, id).collapsed); this.changed();
+    },
     // the print dialog is the only thing to act on
-    onActivate: (id) => { if (!this.printPanel.isOpen) { this.overlays.openForm(id); } },
+    onActivate: (id) => {
+      if (!this.printPanel.isOpen) {
+        this.overlays.openForm(id);
+      }
+    },
     onDrop: (id, target) => this.attempt(() => {
       this.history.execute(move(id, target.parentId, target.index));
       // dropped into a collapsed node it is hidden: the selection stays on that node
@@ -49,7 +57,9 @@ export class App {
     onAddActivity: (id) => this.addAndEdit(addChildActivity, id),
     onApply: (id, fields) => this.attempt(() => editNode(this.history, id, fields)),
     onMarkDone: (id) => this.markNodeDone(id),
-    onReopen: (id) => { this.attempt(() => this.history.execute(reopen(id))); this.chart.focus(); },
+    onReopen: (id) => {
+      this.attempt(() => this.history.execute(reopen(id))); this.chart.focus();
+    },
     onClearProgress: (id) => this.attempt(() => this.history.execute(clearProgress(id))),
     onDiscardNew: (id) => this.discardNew(id),
     onDelete: (id) => this.attempt(() => this.chart.select(deleteNode(this.history, id))),
@@ -89,27 +99,41 @@ export class App {
     // a selection hidden by a collapse (or by Show activities off) moves to its nearest visible ancestor
     if (chart.selected && !chart.layout?.nodes.has(chart.selected)) {
       let p = parentOf(tree, chart.selected);
-      while (p && !chart.layout!.nodes.has(p)) { p = parentOf(tree, p); }
+      while (p && !chart.layout!.nodes.has(p)) {
+        p = parentOf(tree, p);
+      }
       chart.select(p ?? null, { scrollIntoView: false });
     }
     this.readouts.update(this);
-    if (this.printPanel.isOpen) { this.printPanel.refresh(); }
-    if (this.settingsPanel.isOpen) { this.settingsPanel.refresh(); }
+    if (this.printPanel.isOpen) {
+      this.printPanel.refresh();
+    }
+    if (this.settingsPanel.isOpen) {
+      this.settingsPanel.refresh();
+    }
   }
 
   // the project changed: redraw and schedule the autosave
   changed(): void {
     this.render();
-    if (this.otherTabs.active) { this.autosave?.schedule(this.tree); }
+    if (this.otherTabs.active) {
+      this.autosave?.schedule(this.tree);
+    }
   }
 
   setTree(next: Tree, { fit = true, clean = true } = {}): void {
     this.tree = next;
     this.history = new History(next);
-    this.history.onChange(() => { this.setDirty(true); this.changed(); });
-    if (clean) { this.setDirty(false); }
+    this.history.onChange(() => {
+      this.setDirty(true); this.changed();
+    });
+    if (clean) {
+      this.setDirty(false);
+    }
     this.render();
-    if (fit) { this.chart.fit(); }
+    if (fit) {
+      this.chart.fit();
+    }
   }
 
   // runs an edit; a refused edit shows its reason in the bar and changes nothing
@@ -119,7 +143,9 @@ export class App {
       return fn();
     }
     catch (e) {
-      if (!(e instanceof ModelError)) { throw e; }
+      if (!(e instanceof ModelError)) {
+        throw e;
+      }
       this.bar.message(e.message, true);
     }
   }
@@ -127,7 +153,9 @@ export class App {
   // add a child and open its form with the default name selected, so typing replaces it
   addAndEdit(add: (h: History, parentId: string) => string, parentId: string): void {
     const id = this.attempt(() => add(this.history, parentId));
-    if (!id) { return; }
+    if (!id) {
+      return;
+    }
     if (add === addChildActivity && !this.showActivities) { // never an invisible new node
       this.showActivities = true;
       $<HTMLInputElement>('show-activities').checked = true;
@@ -140,8 +168,12 @@ export class App {
   // a node added and then cancelled leaves nothing behind, not even an undo step
   private discardNew(id: string): void {
     const parent = parentOf(this.tree, id);
-    if (this.history.undoStack.at(-1)?.id !== id || !this.history.discardLast()) { return; }
-    if (parent) { this.chart.select(parent); }
+    if (this.history.undoStack.at(-1)?.id !== id || !this.history.discardLast()) {
+      return;
+    }
+    if (parent) {
+      this.chart.select(parent);
+    }
   }
 
   // an activity with nothing recorded takes its planned effort as actual: said in one line, with a way back
@@ -150,16 +182,22 @@ export class App {
     const assumed = n.type === 'activity' && !n.actual && n.remaining?.value !== 0 ? n.effort : null;
     if (this.attempt(() => this.history.execute(markDone(id))) && assumed) {
       this.bar.ask({ text: `Actual set to planned ${fmtEffort(assumed)}.`,
-        actions: [{ label: 'Undo', run: () => { this.history.undo(); } }, { label: 'Dismiss' }] });
+        actions: [{ label: 'Undo', run: () => {
+          this.history.undo();
+        } }, { label: 'Dismiss' }] });
     }
     this.chart.focus();
   }
 
   undo(): void {
-    if (!this.printPanel.isOpen && this.history.undo()) { this.bar.clear(); }
+    if (!this.printPanel.isOpen && this.history.undo()) {
+      this.bar.clear();
+    }
   }
 
   redo(): void {
-    if (!this.printPanel.isOpen && this.history.redo()) { this.bar.clear(); }
+    if (!this.printPanel.isOpen && this.history.redo()) {
+      this.bar.clear();
+    }
   }
 }

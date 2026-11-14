@@ -27,6 +27,8 @@ export function initShell(): void {
   more.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
     const closing = ['new', 'open', 'save', 'print', 'settings', 'fit', 'view-plan', 'view-progress'];
-    if (b && closing.includes(b.id)) { setMenu(false); }
+    if (b && closing.includes(b.id)) {
+      setMenu(false);
+    }
   });
 }

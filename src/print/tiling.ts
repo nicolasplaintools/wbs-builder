@@ -50,7 +50,9 @@ export const minTextPt = (mmPerPx: number): number => SMALLEST_TEXT_PX * mmPerPx
 // "A", "B", … "Z", "AA"
 export function rowLetter(row: number): string {
   let s = '';
-  for (let n = row + 1; n > 0; n = Math.floor((n - 1) / 26)) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; }
+  for (let n = row + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  }
   return s;
 }
 
@@ -104,7 +106,9 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
 // the narrowest "fit to N sheets wide" whose text stays readable, or null if even 10 is too small
 export function suggestSheetsWide(opts: Omit<PlanOptions, 'scale'>): number | null {
   for (let n = 1; n <= MAX_SHEETS_WIDE; n++) {
-    if (!plan({ ...opts, scale: { mode: 'fit', sheetsWide: n } }).tooSmall) { return n; }
+    if (!plan({ ...opts, scale: { mode: 'fit', sheetsWide: n } }).tooSmall) {
+      return n;
+    }
   }
   return null;
 }

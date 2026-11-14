@@ -48,13 +48,17 @@ const unitFor = (n: WbsNode, info: NodeInfo): Unit => progressUnit(n, info.unit)
 
 // status mark: a badge on the top-left corner of the box
 function statusMark(status: Status, description: string): SVGGElement | null {
-  if (status === 'notStarted') { return null; }
+  if (status === 'notStarted') {
+    return null;
+  }
   const g = el('g', { class: `status-mark ${status}`, transform: 'translate(0 0)' });
   g.append(el('title', {}, description), el('circle', { r: 7 }));
   if (status === 'inProgress') {
     g.append(el('path', { class: 'fill', d: 'M0 -4.5 A4.5 4.5 0 0 1 0 4.5 Z' }));
   }
-  else if (status === 'done') { g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' })); }
+  else if (status === 'done') {
+    g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' }));
+  }
   else {
     g.append(el('text', { y: 3.5, 'text-anchor': 'middle' }, '?'));
   }
@@ -67,8 +71,12 @@ export function el<K extends keyof SVGElementTagNameMap>(
   text?: string,
 ): SVGElementTagNameMap[K] {
   const e = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) { e.setAttribute(k, String(v)); }
-  if (text !== undefined) { e.textContent = text; }
+  for (const [k, v] of Object.entries(attrs)) {
+    e.setAttribute(k, String(v));
+  }
+  if (text !== undefined) {
+    e.textContent = text;
+  }
   return e;
 }
 
@@ -97,7 +105,9 @@ function totalTextFor({ p, n, info, pad, unit }: NodeCtx): string {
   if (pr) {
     return effortLine(pr, unit, info.hoursPerDay, p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR);
   }
-  if (p.kind === 'activity') { return fmtEffort(n.type === 'activity' ? n.effort : null); }
+  if (p.kind === 'activity') {
+    return fmtEffort(n.type === 'activity' ? n.effort : null);
+  }
   return fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
 }
 
@@ -162,23 +172,35 @@ export function drawNode(
   const lines = wrapText(n.name, textW, measureText ?? ((s) => s.length * 6), MAX_LINES);
 
   g.append(el('rect', { class: 'n-rect', width: p.w, height: p.h, rx: isAct ? 4 : 6 }));
-  if (isAct) { g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 })); }
+  if (isAct) {
+    g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
+  }
   g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
 
   const totalText = totalTextFor(ctx);
   const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
-  if (pr) { total.append(el('title', {}, progressDescription(pr, ctx.unit, info.hoursPerDay))); }
+  if (pr) {
+    total.append(el('title', {}, progressDescription(pr, ctx.unit, info.hoursPerDay)));
+  }
   g.append(total);
   g.classList.toggle('done', !!pr && isAct && pr.status === 'done');
-  if (pr && !pr.empty) { appendProgressBar(ctx, pr); }
+  if (pr && !pr.empty) {
+    appendProgressBar(ctx, pr);
+  }
   const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
     progressDescription(pr, ctx.unit, info.hoursPerDay));
-  if (badge) { g.append(badge); }
-  if (info.incomplete && !isAct && !pr) { appendIncompleteMark(g, p, totalText); }
+  if (badge) {
+    g.append(badge);
+  }
+  if (info.incomplete && !isAct && !pr) {
+    appendIncompleteMark(g, p, totalText);
+  }
   lines.forEach((line, i) => {
     g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
   });
-  if (info.chevron) { appendChevron(g, p, n); }
+  if (info.chevron) {
+    appendChevron(g, p, n);
+  }
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size

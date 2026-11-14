@@ -18,21 +18,34 @@ await t('AUT-02 an edit made just before a reload is not lost', async (go) => {
   await a.page.keyboard.press('Control+a');
   await a.page.keyboard.type('Just before reload');
   await a.page.keyboard.press('Enter');
+  const state = (): Promise<string> => a.page.evaluate(() => JSON.stringify({
+    otherTabBanner: !document.getElementById('tab-banner')!.hidden,
+    saved: document.getElementById('saved')!.textContent,
+    dirty: document.getElementById('dirty')!.textContent,
+    parked: Object.keys(localStorage),
+  }));
+  const before = await state();
   await a.page.reload();
   await a.page.waitForSelector('.node');
-  ok((await a.names()).includes('Just before reload'), 'edit lost');
+  ok((await a.names()).includes('Just before reload'),
+    `edit lost; before reload ${before}; after reload ${await state()}; `
+    + `names ${JSON.stringify((await a.names()).slice(0, 4))}`);
 });
 
 await t('AUT-02b a slow database at start still brings the saved project back (busy machine)', async (go) => {
   // from the second page load on, the first open of IndexedDB answers only after 3.5 s, past the start-up wait
   const a = await go({ init: () => {
     (window as unknown as Record<string, unknown>)['__name'] = (f: unknown) => f; // tsx adds __name to arrow functions
-    if (!localStorage.getItem('slow-idb')) { return; }
+    if (!localStorage.getItem('slow-idb')) {
+      return;
+    }
     const open = indexedDB.open.bind(indexedDB);
     let first = true;
     indexedDB.open = (name: string, version?: number) => {
       const req = open(name, version);
-      if (!first) { return req; }
+      if (!first) {
+        return req;
+      }
       first = false;
       let handler: ((e: Event) => void) | null = null;
       const set = (f: (e: Event) => void): void => {
@@ -72,7 +85,9 @@ await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
 });
 
 await t('AUT-09/10 leaving needs no confirmation, except while an edit is open in the popover', async (go) => {
-  const a = await go({ init: () => { delete window.showSaveFilePicker; } });
+  const a = await go({ init: () => {
+    delete window.showSaveFilePicker;
+  } });
   const prompted = () => a.page.evaluate(() => {
     const e = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(e);

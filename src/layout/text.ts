@@ -8,27 +8,41 @@ export function wrapText(text: string, maxWidth: number, measure: (s: string) =>
   let cur = '';
   for (let word of text.split(/\s+/).filter(Boolean)) {
     while (measure(word) > maxWidth) {
-      if (cur) { lines.push(cur); cur = ''; }
+      if (cur) {
+        lines.push(cur); cur = '';
+      }
       let n = 1;
-      while (n < word.length && measure(word.slice(0, n + 1)) <= maxWidth) { n++; }
+      while (n < word.length && measure(word.slice(0, n + 1)) <= maxWidth) {
+        n++;
+      }
       lines.push(word.slice(0, n));
       word = word.slice(n);
     }
-    if (!word) { continue; }
+    if (!word) {
+      continue;
+    }
     if (!cur) {
       cur = word;
     }
-    else if (measure(cur + ' ' + word) <= maxWidth) { cur += ' ' + word; }
+    else if (measure(cur + ' ' + word) <= maxWidth) {
+      cur += ' ' + word;
+    }
     else {
       lines.push(cur); cur = word;
     }
   }
-  if (cur) { lines.push(cur); }
-  if (!lines.length) { lines.push(''); }
+  if (cur) {
+    lines.push(cur);
+  }
+  if (!lines.length) {
+    lines.push('');
+  }
   if (lines.length > maxLines) {
     lines.length = maxLines;
     let last = lines[maxLines - 1];
-    while (last && measure(last + '…') > maxWidth) { last = last.slice(0, -1).trimEnd(); }
+    while (last && measure(last + '…') > maxWidth) {
+      last = last.slice(0, -1).trimEnd();
+    }
     lines[maxLines - 1] = last + '…';
   }
   return lines;

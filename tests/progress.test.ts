@@ -81,7 +81,9 @@ test('PRG-02 an activity that needs an estimate marks every ancestor', () => {
   const x = h.execute(addActivity(a, 'x', pd(5))).id!;
   h.execute(setProgress(x, { actual: pd(6) }));
   const p = progressOf(tree);
-  for (const id of [x, a, tree.rootId]) { assert.equal(p.get(id)!.needsEstimate, true, id); }
+  for (const id of [x, a, tree.rootId]) {
+    assert.equal(p.get(id)!.needsEstimate, true, id);
+  }
   assert.equal(p.get(tree.rootId)!.status, 'inProgress');
   assert.equal(p.get(a)!.percent, 99);
 });
@@ -130,7 +132,9 @@ function randomTree(seed: number): Tree {
   for (let i = 0; i < 12; i++) {
     const parent = pick(els);
     try {
-      if (rnd() < 0.4) { els.push(h.execute(addElement(parent, `e${i}`)).id!); }
+      if (rnd() < 0.4) {
+        els.push(h.execute(addElement(parent, `e${i}`)).id!);
+      }
       else {
         const planned = rnd() < 0.15 ? null : { value: Math.round(rnd() * 40) / 4, unit: pick(['pd', 'ph'] as const) };
         const id = h.execute(addActivity(parent, `a${i}`, planned)).id!;
@@ -139,8 +143,12 @@ function randomTree(seed: number): Tree {
         if (r < 0.3) {
           h.execute(setProgress(id, { actual: eff() }));
         }
-        else if (r < 0.5) { h.execute(setProgress(id, { actual: eff(), remaining: eff() })); }
-        else if (r < 0.65) { h.execute(markDone(id)); }
+        else if (r < 0.5) {
+          h.execute(setProgress(id, { actual: eff(), remaining: eff() }));
+        }
+        else if (r < 0.65) {
+          h.execute(markDone(id));
+        }
         else if (r < 0.75) {
           h.execute(setProgress(id, { remaining: eff() }));
         }
@@ -150,7 +158,9 @@ function randomTree(seed: number): Tree {
   }
   for (const id of els) {
     if (id !== tree.rootId && rnd() < 0.2) {
-      try { h.execute(setRough(id, { value: Math.round(rnd() * 20) / 4, unit: 'pd' })); }
+      try {
+        h.execute(setRough(id, { value: Math.round(rnd() * 20) / 4, unit: 'pd' }));
+      }
       catch { /* has children */ }
     }
   }
@@ -166,7 +176,9 @@ test('INV-13..16 on 200 random trees: forecast, sums, percent range, and when an
       const where = `seed ${seed} ${id}`;
       assert.ok(Math.abs(q.forecast - (q.actual + q.remaining)) < 1e-9, `INV-13 ${where}`);
       assert.ok(q.percent >= 0 && q.percent <= 100, `INV-15 ${where}`);
-      if (q.percent === 100) { assert.equal(q.status, 'done', `INV-15 ${where}`); }
+      if (q.percent === 100) {
+        assert.equal(q.status, 'done', `INV-15 ${where}`);
+      }
       const n = node(tree, id);
       if (n.type === 'element') {
         const below = subtreeIds(tree, id).filter((i) => i !== id);

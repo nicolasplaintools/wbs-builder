@@ -3,7 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
 export function woffToTtf(buf: Buffer): Buffer {
-  if (buf.toString('latin1', 0, 4) !== 'wOFF') { throw new Error('not a WOFF 1.0 file'); }
+  if (buf.toString('latin1', 0, 4) !== 'wOFF') {
+    throw new Error('not a WOFF 1.0 file');
+  }
   const flavor = buf.readUInt32BE(4);
   const numTables = buf.readUInt16BE(12);
   const dirLen = 12 + numTables * 16;

@@ -107,7 +107,9 @@ await t('TIL-08 a very large sheet count is warned about with the count, and gen
     const lines = ['Big'];
     for (let i = 0; i < 40; i++) {
       lines.push(`  Part ${i}`);
-      for (let j = 0; j < 4; j++) { lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`); }
+      for (let j = 0; j < 4; j++) {
+        lines.push(`    Pack ${i}.${j}`, `      - act | 1pd`);
+      }
     }
     await a.page.setInputFiles('#file',
       { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });

@@ -11,9 +11,13 @@ const maxImports = {
     const max = context.options[0]?.max ?? 15;
     const sources = new Set();
     return {
-      ImportDeclaration(node) { sources.add(node.source.value); },
+      ImportDeclaration(node) {
+        sources.add(node.source.value);
+      },
       'Program:exit'(node) {
-        if (sources.size > max) { context.report({ node, messageId: 'many', data: { count: sources.size, max } }); }
+        if (sources.size > max) {
+          context.report({ node, messageId: 'many', data: { count: sources.size, max } });
+        }
       },
     };
   },
@@ -34,14 +38,14 @@ export default tseslint.config(
     plugins: { local: { rules: { 'max-imports': maxImports } } },
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
-      'max-lines': ['error', { max: 400 }],
+      // code lines: blank lines and comments do not count, and one-statement-per-line braces make files longer
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
       'max-len': ['error', { code: 120, ignoreUrls: true }],
       'max-classes-per-file': ['error', 1],
       curly: ['error', 'all'], // a branch body always has braces
-      'block-spacing': ['error', 'always'],
       indent: ['error', 2, { SwitchCase: 1, ignoredNodes: ['TemplateLiteral *'] }],
       'no-trailing-spaces': 'error',
-      'brace-style': ['error', 'stroustrup', { allowSingleLine: true }],
+      'brace-style': ['error', 'stroustrup'], // a block's statements always sit on their own indented lines
       // code-smell checks: warnings, so they show up without failing the build
       complexity: ['warn', 10],
       'max-depth': ['warn', 3],
@@ -59,6 +63,11 @@ export default tseslint.config(
     },
   },
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
+  // the pointer handling in one place; a candidate to split
+  {
+    files: ['src/view/chart.ts'],
+    rules: { 'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }] },
+  },
   {
     // throwaway drivers and randomised generators are long and branchy by nature
     files: ['tests/**/*.ts', 'scripts/**/*.ts'],

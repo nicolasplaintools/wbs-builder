@@ -28,17 +28,31 @@ export function createSettingsPanel(el: HTMLElement, toggle: HTMLElement, deps: 
     hours.value = String(s.hoursPerDay);
     unit.value = s.displayUnit;
   }
-  hours.addEventListener('change', () => { deps.apply({ hoursPerDay: Number(hours.value) }); refresh(); });
-  unit.addEventListener('change', () => { deps.apply({ displayUnit: unit.value as Unit }); refresh(); });
+  hours.addEventListener('change', () => {
+    deps.apply({ hoursPerDay: Number(hours.value) }); refresh();
+  });
+  unit.addEventListener('change', () => {
+    deps.apply({ displayUnit: unit.value as Unit }); refresh();
+  });
 
   function setOpen(open: boolean): void {
     el.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    if (open) { refresh(); hours.focus(); }
+    if (open) {
+      refresh(); hours.focus();
+    }
   }
   toggle.addEventListener('click', () => setOpen(!!el.hidden));
-  close.addEventListener('click', () => { setOpen(false); toggle.focus(); });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setOpen(false); toggle.focus(); } });
+  close.addEventListener('click', () => {
+    setOpen(false); toggle.focus();
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setOpen(false); toggle.focus();
+    }
+  });
 
-  return { refresh, get isOpen() { return !el.hidden; } };
+  return { refresh, get isOpen() {
+    return !el.hidden;
+  } };
 }

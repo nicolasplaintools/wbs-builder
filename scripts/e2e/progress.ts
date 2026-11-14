@@ -12,7 +12,9 @@ async function withProgress(a: App): Promise<void> {
     'Design API': { actual: { value: 3, unit: 'pd' } }, // as much as planned and no remaining: needs an estimate
     'Build API': { actual: { value: 1, unit: 'pd' } },
   };
-  for (const n of file.nodes) { Object.assign(n, progress[n['name'] as string] ?? {}); }
+  for (const n of file.nodes) {
+    Object.assign(n, progress[n['name'] as string] ?? {});
+  }
   await a.page.evaluate((text) => {
     const dt = new DataTransfer();
     dt.items.add(new File([text], 'progress.wbs.json', { type: 'application/json' }));
@@ -21,7 +23,9 @@ async function withProgress(a: App): Promise<void> {
   }, JSON.stringify(file));
   await a.page.waitForTimeout(300);
 }
-const noPicker = () => { delete window.showSaveFilePicker; };
+const noPicker = () => {
+  delete window.showSaveFilePicker;
+};
 const label = (a: App, name: string) => a.node(name).getAttribute('aria-label');
 
 await t('PRG-view the Progress view shows bars, effort lines, status marks and the project summary', async (go) => {
@@ -90,7 +94,9 @@ await t('PRG-view the chosen view is saved with the project and restored after a
 // ---------------------------------------------------------------- editing (step 5)
 const figures = async (a: App, name: string): Promise<[number, number]> => {
   const m = /([\d.]+) of ([\d.]+) person-day/.exec((await label(a, name))!);
-  if (!m) { throw new Error(`no progress figures in "${await label(a, name)}"`); }
+  if (!m) {
+    throw new Error(`no progress figures in "${await label(a, name)}"`);
+  }
   return [Number(m[1]), Number(m[2])];
 };
 const progressView = async (go: Go): Promise<App> => {

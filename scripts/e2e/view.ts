@@ -3,9 +3,13 @@ import { t, eq, ok } from './harness.js';
 
 await t('NAV-01/03 zoom clamps at 10% and 400%; click % resets to 100%', async (go) => {
   const a = await go();
-  for (let i = 0; i < 40; i++) { await a.page.click('#zoom-out'); }
+  for (let i = 0; i < 40; i++) {
+    await a.page.click('#zoom-out');
+  }
   eq(await a.page.textContent('#zoom-reset'), '10%');
-  for (let i = 0; i < 60; i++) { await a.page.click('#zoom-in'); }
+  for (let i = 0; i < 60; i++) {
+    await a.page.click('#zoom-in');
+  }
   eq(await a.page.textContent('#zoom-reset'), '400%');
   await a.page.click('#zoom-reset');
   eq(await a.page.textContent('#zoom-reset'), '100%');

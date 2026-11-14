@@ -11,7 +11,9 @@ test('PRT-09 branch heading one and four levels deep', () => {
   const { tree, h, first } = fresh('Project Alpha');
   assert.equal(printHeading(tree, first), '1.1 New element, in 1 Project Alpha');
   let p = first;
-  for (let i = 0; i < 3; i++) { p = h.execute(addElement(p, `L${i}`)).id!; }
+  for (let i = 0; i < 3; i++) {
+    p = h.execute(addElement(p, `L${i}`)).id!;
+  }
   assert.equal(printHeading(tree, p), '1.1.1.1.1 L2, in 1 Project Alpha › 1.1 New element › 1.1.1 L0 › 1.1.1.1 L1');
 });
 

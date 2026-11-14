@@ -4,7 +4,9 @@ import { t, eq, ok } from './harness.js';
 await t('TXT-01/02 hostile names are plain text everywhere', async (go) => {
   const a = await go();
   let alerts = 0;
-  a.page.on('dialog', (d) => { alerts++; void d.dismiss(); });
+  a.page.on('dialog', (d) => {
+    alerts++; void d.dismiss();
+  });
   const names = ['<img src=x onerror=alert(1)>', '<script>alert(1)</script>', '"><svg onload=alert(1)>',
     '& < > " \' ]]>'];
   for (const [i, name] of names.entries()) {
@@ -101,18 +103,26 @@ await t('EFF-04..08 effort field parsing', async (go) => {
     await a.page.keyboard.press('F2');
     const f = a.page.locator('.popover input[name=value]');
     await f.fill('');
-    await f.evaluate((el, v) => { (el as HTMLInputElement).value = v; }, text);
+    await f.evaluate((el, v) => {
+      (el as HTMLInputElement).value = v;
+    }, text);
     await a.page.keyboard.press('Enter');
     const open = await a.popover().isVisible();
-    if (open) { await a.page.keyboard.press('Escape'); }
+    if (open) {
+      await a.page.keyboard.press('Escape');
+    }
     return { open, label: await a.node('Design API').getAttribute('aria-label') };
   };
   const bad = [];
   const before = await a.node('Design API').getAttribute('aria-label');
   for (const text of ['-1', '1e3', '0x10', 'three', '1e15', '999999999']) {
     const r = await tryEffort(text);
-    if (!r.open && r.label !== before) { bad.push(text); }
-    if (r.label !== before) { await a.page.keyboard.press('Control+z'); }
+    if (!r.open && r.label !== before) {
+      bad.push(text);
+    }
+    if (r.label !== before) {
+      await a.page.keyboard.press('Control+z');
+    }
   }
   eq(bad, [], 'accepted but should be refused');
 });

@@ -13,8 +13,12 @@ import type { App } from './app.js';
 export function openAutosave(): ReturnType<typeof createAutosave> | null {
   try {
     return createAutosave(idbStore(), {
-      onSaved: (d) => { $('saved').textContent = `Saved in this browser ${d.toTimeString().slice(0, 5)}`; },
-      onError: () => { $('saved').textContent = 'Not saved in this browser — save to a file'; },
+      onSaved: (d) => {
+        $('saved').textContent = `Saved in this browser ${d.toTimeString().slice(0, 5)}`;
+      },
+      onError: () => {
+        $('saved').textContent = 'Not saved in this browser — save to a file';
+      },
     });
   }
   catch {

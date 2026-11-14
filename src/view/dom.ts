@@ -4,7 +4,11 @@ export type Attrs = Record<string, string | number | undefined>;
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {},
   ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) { if (v !== undefined) { e.setAttribute(k, String(v)); } }
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined) {
+      e.setAttribute(k, String(v));
+    }
+  }
   e.append(...kids);
   return e;
 }

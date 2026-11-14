@@ -18,8 +18,12 @@ export interface Progress {
 
 // % complete: A / F rounded down, never 100 unless the work is done; 0 when there is nothing to complete
 function percentOf(actual: number, forecast: number, done: boolean): number {
-  if (done) { return 100; }
-  if (forecast <= 0) { return 0; }
+  if (done) {
+    return 100;
+  }
+  if (forecast <= 0) {
+    return 0;
+  }
   return Math.min(Math.floor((actual * 100) / forecast + 1e-9), 99);
 }
 
@@ -65,7 +69,9 @@ export function progressOf(tree: Tree): Map<string, Progress> {
     const s: Sums = { planned: 0, actual: 0, remaining: 0, activities: 0, done: 0, planning: 0, needsEstimate: false,
       rough: false };
     if (n.children.length === 0) {
-      if (id !== tree.rootId) { s.planning = 1; }
+      if (id !== tree.rootId) {
+        s.planning = 1;
+      }
       if (n.roughEffort && id !== tree.rootId) { // a rough estimate is all plan and all remaining
         s.planned = hoursOf(n.roughEffort, hoursPerDay);
         s.remaining = s.planned;

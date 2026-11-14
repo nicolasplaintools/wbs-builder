@@ -11,7 +11,9 @@ export function installToolbar(app: App): void {
   // the view is saved with the project but is not an undo step
   for (const view of ['plan', 'progress'] as const) {
     $(`view-${view}`).addEventListener('click', () => {
-      if (app.tree.view === view) { return; }
+      if (app.tree.view === view) {
+        return;
+      }
       setView(app.tree, view);
       app.setDirty(true);
       app.changed();
@@ -21,8 +23,12 @@ export function installToolbar(app: App): void {
   $('zoom-out').addEventListener('click', () => app.chart.zoomBy(0.8));
   $('zoom-reset').addEventListener('click', () => app.chart.zoomTo(1));
   $('fit').addEventListener('click', () => app.chart.fit());
-  $('collapse').addEventListener('click', () => { collapseOneLevel(app.tree); app.changed(); });
-  $('expand').addEventListener('click', () => { expandOneLevel(app.tree); app.changed(); });
+  $('collapse').addEventListener('click', () => {
+    collapseOneLevel(app.tree); app.changed();
+  });
+  $('expand').addEventListener('click', () => {
+    expandOneLevel(app.tree); app.changed();
+  });
   $('show-activities').addEventListener('change', (e) => {
     app.showActivities = (e.target as HTMLInputElement).checked;
     app.render();

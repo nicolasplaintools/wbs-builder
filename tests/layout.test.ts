@@ -24,8 +24,12 @@ function deepTree(levels: number) {
   const tree = createTree('P');
   const h = new History(tree);
   const grow = (id: string, l: number): void => {
-    if (l >= levels) { return; }
-    for (let i = 0; i < 2; i++) { grow(h.execute(addElement(id, `E${l}${i}`)).id!, l + 1); }
+    if (l >= levels) {
+      return;
+    }
+    for (let i = 0; i < 2; i++) {
+      grow(h.execute(addElement(id, `E${l}${i}`)).id!, l + 1);
+    }
   };
   grow(tree.rootId, 1);
   return { tree, h };
@@ -94,7 +98,9 @@ test('layout: 500 nodes in under 50 ms, no overlaps', () => {
   const tree = createTree('P');
   const h = new History(tree);
   const parents = [tree.rootId];
-  for (let i = 0; i < 80; i++) { parents.push(h.execute(addElement(parents[Math.floor(i / 4)], `E${i}`)).id!); }
+  for (let i = 0; i < 80; i++) {
+    parents.push(h.execute(addElement(parents[Math.floor(i / 4)], `E${i}`)).id!);
+  }
   for (const p of parents.slice(21)) {
     for (let j = 0; j < 8; j++) {
       h.execute(addActivity(p, `act ${j}`,
@@ -121,7 +127,9 @@ test('levels: 5-level tree, 3 collapses leave root + children, expand returns th
   assert.equal(visibleDepth(tree), 2);
   assert.equal(collapseOneLevel(tree), false); // stops at root + direct children
   assert.equal(visibleDepth(tree), 2);
-  for (let i = 0; i < 3; i++) { assert.equal(expandOneLevel(tree), true); }
+  for (let i = 0; i < 3; i++) {
+    assert.equal(expandOneLevel(tree), true);
+  }
   assert.equal(visibleDepth(tree), 5);
   assert.equal(expandOneLevel(tree), false);
   assert.ok(Object.values(tree.nodes).every((n) => n.type === 'activity' || !n.collapsed));

@@ -5,7 +5,9 @@ await t('PATH-01 everything, fonts for the PDF included, is requested from under
   const a = await go();
   const urls: string[] = [];
   a.page.on('request', (r) => {
-    if (!r.url().startsWith('data:') && !r.url().startsWith('blob:')) { urls.push(r.url()); }
+    if (!r.url().startsWith('data:') && !r.url().startsWith('blob:')) {
+      urls.push(r.url());
+    }
   });
   await a.page.reload();
   await a.page.waitForSelector('.node');
@@ -32,7 +34,9 @@ await t('THM-02 theme choice survives a reload', async (go) => {
 await t('THM-04 localStorage blocked: toggle still works', async (go) => {
   const a = await go({ init: () => {
     Object.defineProperty(window, 'localStorage',
-      { get() { throw new Error('blocked'); } });
+      { get() {
+        throw new Error('blocked');
+      } });
   } });
   await a.page.click('#theme-toggle');
 });
@@ -64,7 +68,9 @@ await t('MKY-01 clicking every toolbar button for a while keeps things consisten
 
 await t('MKY-05 collapse/expand 100 times ends matching the label', async (go) => {
   const a = await go();
-  for (let i = 0; i < 100; i++) { await a.page.click(i % 2 ? '#expand' : '#collapse'); }
+  for (let i = 0; i < 100; i++) {
+    await a.page.click(i % 2 ? '#expand' : '#collapse');
+  }
   await a.page.click('#expand');
   await a.page.click('#expand');
   ok(/Levels 3 of 3/.test((await a.page.textContent('#levels'))!), 'levels label');

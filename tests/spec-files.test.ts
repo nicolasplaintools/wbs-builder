@@ -68,20 +68,28 @@ test('OPN-08 empty name refused, very long name accepted or cut', () => {
 test('OPN-09 __proto__ / constructor ids and keys cannot pollute', () => {
   const t = JSON.parse(toJson(sampleTree()));
   const raw = toJson(sampleTree()).replace(/"n_2"/g, '"__proto__"');
-  try { parseFile(raw); }
+  try {
+    parseFile(raw);
+  }
   catch { /* refusing is fine */ }
   const withProto = JSON.parse(toJson(sampleTree()));
   withProto.nodes[0].__proto__ = { polluted: 1 };
-  try { parseFile(JSON.stringify(withProto)); }
+  try {
+    parseFile(JSON.stringify(withProto));
+  }
   catch { /* fine */ }
   for (const id of ['__proto__', 'constructor', 'prototype']) {
     const x = structuredClone(t);
     const old = x.nodes[1].id;
     x.nodes.forEach((n: Raw) => {
-      if (n.children) { n.children = n.children.map((c: string) => (c === old ? id : c)); }
+      if (n.children) {
+        n.children = n.children.map((c: string) => (c === old ? id : c));
+      }
     });
     x.nodes[1].id = id;
-    try { parseFile(JSON.stringify(x)); }
+    try {
+      parseFile(JSON.stringify(x));
+    }
     catch { /* fine */ }
     assert.equal(({} as Record<string, unknown>)['polluted'], undefined);
     assert.equal(Object.getPrototypeOf({}), Object.prototype);
@@ -137,7 +145,9 @@ test('OUT-12/13 effort formats', () => {
     assert.equal(r.errors.length, 0, String(s));
     assert.deepEqual(asAct(r.tree!, Object.keys(r.tree!.nodes).at(-1)!).effort, { value: v, unit: u });
   }
-  for (const s of ['-1pd', 'abc', '3', '3 md']) { assert.ok(parseOutline(`P\n  A\n    - X | ${s}`).errors.length, s); }
+  for (const s of ['-1pd', 'abc', '3', '3 md']) {
+    assert.ok(parseOutline(`P\n  A\n    - X | ${s}`).errors.length, s);
+  }
 });
 
 test('OUT-14 a pipe inside the name: the last | is the effort', () => {
@@ -156,7 +166,9 @@ test('OUT-19 5,000 lines import within 2 s', () => {
   const lines = ['Root'];
   for (let i = 0; i < 500; i++) {
     lines.push(`  E${i}`);
-    for (let j = 0; j < 9; j++) { lines.push(`    - A${i}.${j} | 1pd`); }
+    for (let j = 0; j < 9; j++) {
+      lines.push(`    - A${i}.${j} | 1pd`);
+    }
   }
   const t0 = performance.now();
   const r = parseOutline(lines.join('\n'));

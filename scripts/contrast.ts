@@ -26,7 +26,9 @@ for (const [name, t] of [['light', light], ['dark', dark]] as [string, Record<st
   for (const [f, b] of pairs) {
     const r = ratio(t[f], t[b]);
     const ok = r >= 4.5;
-    if (!ok) { bad++; }
+    if (!ok) {
+      bad++;
+    }
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${f} on ${b}: ${r.toFixed(2)}`);
   }
 }

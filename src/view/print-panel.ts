@@ -34,7 +34,9 @@ export function createPrintPanel(container: HTMLElement,
   let busy = false;
   let savedView: Viewport | null = null; // zoom and pan from before a branch was shown alone
   const restoreView = () => {
-    if (savedView) { chart.setViewport(savedView); }
+    if (savedView) {
+      chart.setViewport(savedView);
+    }
     savedView = null; // always cleared, whether or not there was a view to restore
   };
   let opener: HTMLElement | null = null; // what had focus before the dialog opened
@@ -101,7 +103,9 @@ export function createPrintPanel(container: HTMLElement,
   };
   let grab: { dx: number; dy: number; cx: number; cy: number } | null = null;
   heading.addEventListener('pointerdown', (e) => {
-    if (phone() || e.button !== 0) { return; }
+    if (phone() || e.button !== 0) {
+      return;
+    }
     const p = panel.getBoundingClientRect();
     const c = container.getBoundingClientRect();
     grab = { dx: e.clientX - p.left, dy: e.clientY - p.top, cx: c.left, cy: c.top };
@@ -109,13 +113,19 @@ export function createPrintPanel(container: HTMLElement,
     e.preventDefault();
   });
   heading.addEventListener('pointermove', (e) => {
-    if (grab) { placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy); }
+    if (grab) {
+      placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy);
+    }
   });
-  const drop = () => { grab = null; };
+  const drop = () => {
+    grab = null;
+  };
   heading.addEventListener('pointerup', drop);
   heading.addEventListener('pointercancel', drop);
   window.addEventListener('resize', () => {
-    if (open && panel.style.left && !phone()) { placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top)); }
+    if (open && panel.style.left && !phone()) {
+      placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top));
+    }
   });
 
   const selectedElement = () => {
@@ -169,16 +179,24 @@ export function createPrintPanel(container: HTMLElement,
     scopeBranch.disabled = !sel;
     branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
     branchLabel.title = branchLabel.textContent;
-    if (o.scope === 'branch' && !sel) { o.scope = 'whole'; }
+    if (o.scope === 'branch' && !sel) {
+      o.scope = 'whole';
+    }
     writeControls();
   }
 
   // a branch is shown fitted; the view you had before comes back with the whole chart
   function showScope(root: string): void {
-    if (o.scope === 'branch' && !savedView) { savedView = chart.viewport; }
+    if (o.scope === 'branch' && !savedView) {
+      savedView = chart.viewport;
+    }
     if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
-      if (o.scope === 'branch') { chart.fit(); }
-      else { restoreView(); }
+      if (o.scope === 'branch') {
+        chart.fit();
+      }
+      else {
+        restoreView();
+      }
     }
   }
 
@@ -189,19 +207,27 @@ export function createPrintPanel(container: HTMLElement,
       overlapMm: o.overlap });
     if (n) {
       const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
-      b.addEventListener('click', () => { o.scaleMode = 'fit'; o.sheetsWide = n; update(); });
+      b.addEventListener('click', () => {
+        o.scaleMode = 'fit'; o.sheetsWide = n; update();
+      });
       warn.append('More sheets keep it readable: ', b);
     }
-    else { warn.append('Use a larger paper, or print one branch.'); }
+    else {
+      warn.append('Use a larger paper, or print one branch.');
+    }
     return warn;
   }
 
   function renderWarnings(pl: Plan, model: PrintModel, ctx: PrintContext, root: string): void {
     warnings.replaceChildren();
-    if (pl.tooSmall) { warnings.append(tooSmallWarning(pl, model)); }
+    if (pl.tooSmall) {
+      warnings.append(tooSmallWarning(pl, model));
+    }
     // only when it changed: replacing the label's text node between a press and its release cancels the click in WebKit
     const label = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
-    if (create.textContent !== label) { create.textContent = label; }
+    if (create.textContent !== label) {
+      create.textContent = label;
+    }
     if (pl.count > LARGE_SHEETS) {
       warnings.append(h('p', { class: 'warn' },
         `This will create ${pl.count} sheets, which takes a while and makes a large file. `
@@ -217,7 +243,9 @@ export function createPrintPanel(container: HTMLElement,
 
   // recompute the plan, the summary, the warnings and the preview over the chart
   function update() {
-    if (!open) { return; }
+    if (!open) {
+      return;
+    }
     const ctx = getContext();
     syncScope(ctx);
     const root = rootId();
@@ -233,18 +261,32 @@ export function createPrintPanel(container: HTMLElement,
   }
 
   // selecting a package enables "This branch" and moves the branch preview
-  chart.subscribe(() => { if (open) { update(); } });
-  panel.addEventListener('input', () => { readControls(); update(); });
-  panel.addEventListener('change', () => { readControls(); update(); });
+  chart.subscribe(() => {
+    if (open) {
+      update();
+    }
+  });
+  panel.addEventListener('input', () => {
+    readControls(); update();
+  });
+  panel.addEventListener('change', () => {
+    readControls(); update();
+  });
   // Tab cycles inside the dialog; Escape closes it and focus goes back to where it was opened from
   panel.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.stopPropagation(); api.close(); return; }
-    if (e.key !== 'Tab') { return; }
+    if (e.key === 'Escape') {
+      e.stopPropagation(); api.close(); return;
+    }
+    if (e.key !== 'Tab') {
+      return;
+    }
     const controls = panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
       'input, select, button',
     );
     const items = [...controls].filter((x) => !x.disabled && x.offsetParent !== null);
-    if (!items.length) { return; }
+    if (!items.length) {
+      return;
+    }
     const first = items[0];
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) {
@@ -259,7 +301,9 @@ export function createPrintPanel(container: HTMLElement,
 
   panel.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!busy) { void createPdf(); }
+    if (!busy) {
+      void createPdf();
+    }
   });
 
   async function createPdf(): Promise<void> {
@@ -288,7 +332,9 @@ export function createPrintPanel(container: HTMLElement,
         title: printHeading(ctx.tree, root),
         date: isoDate(date),
         signal: abort.signal,
-        onProgress: (i, n) => { status.textContent = `Sheet ${i} of ${n}…`; },
+        onProgress: (i, n) => {
+          status.textContent = `Sheet ${i} of ${n}…`;
+        },
       });
       const a = Object.assign(h('a'),
         { href: URL.createObjectURL(blob), download: pdfFileName(ctx.projectName, date, effectiveView()) });
@@ -299,7 +345,9 @@ export function createPrintPanel(container: HTMLElement,
         Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
     }
     catch (err) {
-      if ((err as Error).name === 'AbortError') { status.textContent = 'Cancelled. No file was created.'; return; }
+      if ((err as Error).name === 'AbortError') {
+        status.textContent = 'Cancelled. No file was created.'; return;
+      }
       status.className = 'print-status error';
       status.textContent = `Could not create the PDF: ${(err as Error).message}`;
     }
@@ -316,7 +364,9 @@ export function createPrintPanel(container: HTMLElement,
     open({ scope = 'whole' } = {}) {
       const ctx = getContext();
       const wasOpen = open;
-      if (!wasOpen) { opener = document.activeElement as HTMLElement | null; }
+      if (!wasOpen) {
+        opener = document.activeElement as HTMLElement | null;
+      }
       open = true;
       panel.hidden = false;
       o.scope = scope === 'branch' && selectedElement() ? 'branch' : 'whole';
@@ -326,8 +376,12 @@ export function createPrintPanel(container: HTMLElement,
         const d = defaultScale({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
           overlapMm: o.overlap });
         o.scaleMode = d.mode;
-        if (d.mode === 'fit') { o.sheetsWide = d.sheetsWide; }
-        else { o.percent = d.percent; }
+        if (d.mode === 'fit') {
+          o.sheetsWide = d.sheetsWide;
+        }
+        else {
+          o.percent = d.percent;
+        }
       }
       status.textContent = '';
       update();
@@ -338,15 +392,21 @@ export function createPrintPanel(container: HTMLElement,
       open = false;
       panel.hidden = true;
       chart.setPreview(null);
-      if (chart.setViewRoot(null)) { restoreView(); }
+      if (chart.setViewRoot(null)) {
+        restoreView();
+      }
       chart.refresh(); // the action bar returns
       (opener?.isConnected && opener.offsetParent !== null && opener !== document.body
         && !opener.closest('.ctx') ? opener : chart).focus();
       opener = null;
     },
     // the chart or the selection changed while the panel is open
-    refresh() { update(); },
-    get isOpen() { return open; },
+    refresh() {
+      update();
+    },
+    get isOpen() {
+      return open;
+    },
   };
   return api;
 }

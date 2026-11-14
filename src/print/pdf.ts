@@ -24,16 +24,22 @@ let fontCache: Promise<LoadedFont[]> | null = null;
 function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) { s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); }
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
   return btoa(s);
 }
 
 function loadFonts(base: string): Promise<LoadedFont[]> {
   fontCache ??= Promise.all(FONT_FILES.map(async (f) => {
     const res = await fetch(new URL(base + f.file, document.baseURI));
-    if (!res.ok) { throw new Error(`Could not load the font ${f.file} (${res.status}).`); }
+    if (!res.ok) {
+      throw new Error(`Could not load the font ${f.file} (${res.status}).`);
+    }
     return { ...f, data: toBase64(await res.arrayBuffer()) };
-  })).catch((e) => { fontCache = null; throw e; });
+  })).catch((e) => {
+    fontCache = null; throw e;
+  });
   return fontCache;
 }
 
@@ -49,12 +55,16 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
   doc.setFontSize(9);
   const room = size.w - 2 * M - 62;
   let title = meta.title;
-  while (title.length > 4 && doc.getTextWidth(title) > room) { title = title.slice(0, -2); }
+  while (title.length > 4 && doc.getTextWidth(title) > room) {
+    title = title.slice(0, -2);
+  }
   doc.text(title === meta.title ? title : title.trimEnd() + '…', M, 6.5);
   doc.setFont(SANS, 'normal');
   doc.setFontSize(8);
   doc.text(`Sheet ${t.label} · ${meta.date}`, size.w - M, 6.5, { align: 'right' });
-  if (meta.progress) { doc.text(meta.progress, M + 3, 10.4); } // clear of the crop mark at the corner
+  if (meta.progress) {
+    doc.text(meta.progress, M + 3, 10.4);
+  } // clear of the crop mark at the corner
 
   doc.setLineWidth(0.2);
   for (const [cx, cy] of [[M, M], [M + pw, M], [M, M + ph], [M + pw, M + ph]]) {
@@ -66,10 +76,18 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
 
   doc.setFontSize(7);
   const lab = (row: number, col: number) => `${rowLetter(row)}${col + 1}`;
-  if (t.col > 0) { doc.text(`< ${lab(t.row, t.col - 1)}`, M - 5, M + ph / 2, { align: 'right' }); }
-  if (t.col < pl.cols - 1) { doc.text(`${lab(t.row, t.col + 1)} >`, M + pw + 5, M + ph / 2); }
-  if (t.row > 0) { doc.text(`^ ${lab(t.row - 1, t.col)}`, M + pw / 2, M - 2.5, { align: 'center' }); }
-  if (t.row < pl.rows - 1) { doc.text(`v ${lab(t.row + 1, t.col)}`, M + pw / 2, M + ph + 5.5, { align: 'center' }); }
+  if (t.col > 0) {
+    doc.text(`< ${lab(t.row, t.col - 1)}`, M - 5, M + ph / 2, { align: 'right' });
+  }
+  if (t.col < pl.cols - 1) {
+    doc.text(`${lab(t.row, t.col + 1)} >`, M + pw + 5, M + ph / 2);
+  }
+  if (t.row > 0) {
+    doc.text(`^ ${lab(t.row - 1, t.col)}`, M + pw / 2, M - 2.5, { align: 'center' });
+  }
+  if (t.row < pl.rows - 1) {
+    doc.text(`v ${lab(t.row + 1, t.col)}`, M + pw / 2, M + ph + 5.5, { align: 'center' });
+  }
 }
 
 // the status marks of the Progress view, in black and white, on the first sheet below the printable area
@@ -82,7 +100,9 @@ function drawLegend(doc: jsPDF, size: Size): void {
   doc.setTextColor(0);
   doc.setDrawColor(0);
   doc.setLineWidth(0.25);
-  const label = (text: string) => { doc.text(text, x + r + 1.5, y + 0.8); x += r + 1.5 + doc.getTextWidth(text) + 6; };
+  const label = (text: string) => {
+    doc.text(text, x + r + 1.5, y + 0.8); x += r + 1.5 + doc.getTextWidth(text) + 6;
+  };
   doc.circle(x, y, r, 'S'); // in progress: a half disc
   const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i * Math.PI) / 12);
   const pts = half.map((a) => [x + r * 0.7 * Math.cos(a), y + r * 0.7 * Math.sin(a)] as const);
@@ -104,7 +124,9 @@ function drawLegend(doc: jsPDF, size: Size): void {
 // svg2pdf resolves fonts and styles for every <text> (about 1.5 ms each), so the shapes go through it
 // and the texts are placed with jsPDF directly, clipped to the printable area like the shapes are
 function drawTexts(doc: jsPDF, texts: PrintText[], world: Rect, pl: Plan): void {
-  if (!texts.length) { return; }
+  if (!texts.length) {
+    return;
+  }
   const k = pl.mmPerPx;
   doc.saveGraphicsState();
   doc.rect(MARGIN_MM, MARGIN_MM, pl.printable.w, pl.printable.h, null);
@@ -114,8 +136,12 @@ function drawTexts(doc: jsPDF, texts: PrintText[], world: Rect, pl: Plan): void 
   let lastSize = 0;
   let lastFill = '';
   for (const t of texts) {
-    if (t.size !== lastSize) { doc.setFontSize(t.size * k * (72 / 25.4)); lastSize = t.size; }
-    if (t.fill !== lastFill) { doc.setTextColor(t.fill); lastFill = t.fill; }
+    if (t.size !== lastSize) {
+      doc.setFontSize(t.size * k * (72 / 25.4)); lastSize = t.size;
+    }
+    if (t.fill !== lastFill) {
+      doc.setTextColor(t.fill); lastFill = t.fill;
+    }
     const x = MARGIN_MM + (t.x - world.x) * k;
     const y = MARGIN_MM + (t.y - world.y) * k;
     doc.text(t.str, x, y, t.anchor === 'start' ? undefined : { align: t.anchor === 'end' ? 'right' : 'center' });
@@ -150,9 +176,13 @@ interface SheetCtx {
 async function drawSheet(c: SheetCtx, i: number, clock: (key: string, t0: number) => void): Promise<void> {
   const { doc, model, pl, size } = c;
   const tile = pl.tiles[i];
-  if (i > 0) { doc.addPage([size.w, size.h], c.orientation); }
+  if (i > 0) {
+    doc.addPage([size.w, size.h], c.orientation);
+  }
   drawFurniture(doc, tile, pl, size, { title: c.title, date: c.date, progress: c.heading });
-  if (c.heading && i === 0) { drawLegend(doc, size); }
+  if (c.heading && i === 0) {
+    drawLegend(doc, size);
+  }
   let t0 = performance.now();
   const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
     'image/svg+xml').documentElement;
@@ -181,7 +211,9 @@ export async function exportPdf({
   measureText, title, date, fontBase = 'fonts/', onProgress, signal,
 }: ExportOptions): Promise<{ blob: Blob; sheets: number; timings: Record<string, number> }> {
   const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
-  const clock = (key: string, t0: number): void => { t[key] += performance.now() - t0; };
+  const clock = (key: string, t0: number): void => {
+    t[key] += performance.now() - t0;
+  };
   let t0 = performance.now();
   const fonts = await loadFonts(fontBase);
   clock('fonts', t0);
@@ -198,7 +230,9 @@ export async function exportPdf({
   const sheet: SheetCtx = { doc, model, pl, size, orientation: o, title, date, heading };
 
   for (let i = 0; i < pl.tiles.length; i++) {
-    if (signal?.aborted) { throw new DOMException('Cancelled', 'AbortError'); }
+    if (signal?.aborted) {
+      throw new DOMException('Cancelled', 'AbortError');
+    }
     await drawSheet(sheet, i, clock);
     onProgress?.(i + 1, pl.count);
     await new Promise<void>((r) => setTimeout(r)); // let the page repaint between sheets

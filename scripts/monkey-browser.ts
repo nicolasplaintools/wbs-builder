@@ -25,7 +25,11 @@ async function session(seed: number): Promise<void> {
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); } });
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text());
+    }
+  });
   await page.goto(url);
   await page.waitForSelector('.node');
   await page.waitForTimeout(600);
@@ -41,23 +45,33 @@ async function session(seed: number): Promise<void> {
     async click() {
       const n = await randomNode();
       const b = await box(n);
-      if (b) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); }
+      if (b) {
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      }
     },
-    async clickEmpty() { await page.mouse.click(30 + rnd() * 1300, 700); },
+    async clickEmpty() {
+      await page.mouse.click(30 + rnd() * 1300, 700);
+    },
     async dragToNode() {
       const a = await box(await randomNode());
       const t = await box(await randomNode());
-      if (!a || !t) { return; }
+      if (!a || !t) {
+        return;
+      }
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
       await page.mouse.down();
       await page.mouse.move(a.x + a.width / 2 + 12, a.y + 8, { steps: 3 });
       await page.mouse.move(t.x + t.width * rnd(), t.y + t.height * rnd(), { steps: 8 });
-      if (rnd() < 0.1) { await page.keyboard.press('Escape'); }
+      if (rnd() < 0.1) {
+        await page.keyboard.press('Escape');
+      }
       await page.mouse.up();
     },
     async dragToPoint() {
       const a = await box(await randomNode());
-      if (!a) { return; }
+      if (!a) {
+        return;
+      }
       await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
       await page.mouse.down();
       await page.mouse.move(rnd() * 1400, 60 + rnd() * 700, { steps: 8 });
@@ -100,9 +114,13 @@ async function session(seed: number): Promise<void> {
     async roughOnPlanning() {
       const n = page.locator('.node[aria-label*="planning package"]');
       const c = await n.count();
-      if (!c) { return; }
+      if (!c) {
+        return;
+      }
       const b = await n.nth(Math.floor(rnd() * c)).locator('.n-rect').boundingBox();
-      if (b) { await page.mouse.click(b.x + b.width / 2, b.y + b.height - 4); }
+      if (b) {
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height - 4);
+      }
       await actions.rough();
     },
     // progress: in the Progress view, pick a node and record actual / remaining (valid or not), mark done or reopen
@@ -110,20 +128,28 @@ async function session(seed: number): Promise<void> {
       await page.click('#view-progress', { timeout: 2000 }).catch(() => {});
       const n = await randomNode();
       const b = await box(n);
-      if (b) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); }
-      if (rnd() < 0.4) { await page.keyboard.press('d'); return; }
+      if (b) {
+        await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      }
+      if (rnd() < 0.4) {
+        await page.keyboard.press('d'); return;
+      }
       await page.keyboard.press('F2');
       const val = () => pick(['0', '1', '2,5', '4', '0.125', '-1', 'abc', '', '1e3', '100001', '7.25']);
       for (const name of ['Actual', 'Remaining']) {
         const f = page.locator(`.popover input.progress-input[aria-label*="${name}"]`);
-        if (await f.isVisible().catch(() => false)) { await f.fill(val()); }
+        if (await f.isVisible().catch(() => false)) {
+          await f.fill(val());
+        }
       }
       await page.keyboard.press(pick(['Enter', 'Enter', 'Escape']));
     },
     async confirmDelete() {
       await page.keyboard.press('Delete');
       const yes = page.locator('.ctx button.danger').last();
-      if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) { await yes.click(); }
+      if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) {
+        await yes.click();
+      }
     },
     async toolbar() {
       await page.click(pick(['#zoom-in', '#zoom-out', '#zoom-reset', '#fit', '#collapse', '#expand',
@@ -133,23 +159,35 @@ async function session(seed: number): Promise<void> {
     // Escape, or left open while the monkey carries on (undo, redo, new and open must refresh it)
     async settings() {
       const side = page.locator('#side');
-      if (!await side.isVisible()) { await page.click('#settings'); }
-      if (!await side.isVisible()) { return; }
-      if (rnd() < 0.2) { await page.click('#show-activities'); }
+      if (!await side.isVisible()) {
+        await page.click('#settings');
+      }
+      if (!await side.isVisible()) {
+        return;
+      }
+      if (rnd() < 0.2) {
+        await page.click('#show-activities');
+      }
       const r = rnd();
       if (r < 0.35) {
         await page.fill('#set-hours', String(pick([4, 6, 8, 10])));
       }
-      else if (r < 0.6) { await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', ''])); }
+      else if (r < 0.6) {
+        await page.fill('#set-hours', pick(['0', '25', '100', '-3', '1e2', '']));
+      }
       else {
         await page.selectOption('#set-unit', pick(['pd', 'ph']));
       }
-      if (r < 0.6) { await page.keyboard.press('Enter'); }
+      if (r < 0.6) {
+        await page.keyboard.press('Enter');
+      }
       const close = rnd();
       if (close < 0.3) {
         await page.click('.side-close');
       }
-      else if (close < 0.5) { await page.click('#settings'); }
+      else if (close < 0.5) {
+        await page.click('#settings');
+      }
       else if (close < 0.7) {
         await page.keyboard.press('Escape');
       }
@@ -168,15 +206,21 @@ async function session(seed: number): Promise<void> {
       await page.click('.print-panel button[type=submit]');
       await page.waitForFunction(() => /^(Created|Could not|Cancelled)/.test(
         document.querySelector('.print-status')?.textContent ?? ''), null, { timeout: 20000 })
-        .catch((cause: unknown) => { throw new Error('the PDF never finished', { cause }); });
+        .catch((cause: unknown) => {
+          throw new Error('the PDF never finished', { cause });
+        });
       const status = (await page.textContent('.print-status')) ?? '';
       await page.click('.print-panel button[type=button]:has-text("Close")').catch(() => {});
-      if (status.startsWith('Could not')) { throw new Error(`the PDF failed: ${status}`); }
+      if (status.startsWith('Could not')) {
+        throw new Error(`the PDF failed: ${status}`);
+      }
     },
     async ctxButton() {
       const b = page.locator('.ctx button:not(.danger)');
       const n = await b.count();
-      if (n) { await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {}); }
+      if (n) {
+        await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {});
+      }
     },
   };
   const weights = { click: 6, clickEmpty: 1, dragToNode: 8, dragToPoint: 3, pan: 2, wheelZoom: 2, key: 8, type: 3,
@@ -186,7 +230,9 @@ async function session(seed: number): Promise<void> {
     w]) => Array<keyof typeof actions>(w).fill(k as keyof typeof actions));
 
   const check = async (label: string): Promise<void> => {
-    if (errors.length) { throw new Error(`${label}: page error: ${errors[0]}`); }
+    if (errors.length) {
+      throw new Error(`${label}: page error: ${errors[0]}`);
+    }
     // dismiss anything modal-ish so the next step starts clean
     const overlap = await page.evaluate(() => {
       const r = [...document.querySelectorAll('.node .n-rect')].map((e) => ({ b: e.getBoundingClientRect(),
@@ -195,19 +241,25 @@ async function session(seed: number): Promise<void> {
         for (let j = i + 1; j < r.length; j++) {
           const p = r[i].b; const q = r[j].b;
           if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1
-          && q.top < p.bottom - 1) { return `${r[i].id} overlaps ${r[j].id}`; }
+          && q.top < p.bottom - 1) {
+            return `${r[i].id} overlaps ${r[j].id}`;
+          }
         }
       }
       return '';
     });
-    if (overlap) { throw new Error(`${label}: ${overlap}`); }
+    if (overlap) {
+      throw new Error(`${label}: ${overlap}`);
+    }
     const ok = await page.evaluate(() => {
       const svg = document.querySelector('svg.chart')!;
       const items = svg.querySelectorAll('[role=treeitem]');
       const roots = [...items].filter((i) => i.getAttribute('aria-level') === '1').length;
       return items.length > 0 && roots === 1 && document.querySelectorAll('.node').length === items.length;
     });
-    if (!ok) { throw new Error(`${label}: the accessible tree is broken`); }
+    if (!ok) {
+      throw new Error(`${label}: the accessible tree is broken`);
+    }
     // rough estimates: only a planning package reads "(rough estimate)"; the project then says its total includes
     // rough figures; a package with a rough estimate has no "incomplete" mark and its total starts with "rough "
     // (no named helper functions in the body below: it is serialized into the page, where tsx's __name does not exist)
@@ -221,18 +273,28 @@ async function session(seed: number): Promise<void> {
         const progressView = document.getElementById('view-progress')!.getAttribute('aria-pressed') === 'true';
         // in the Progress view the effort line is the first child of .total (the second is its tooltip)
         const tot = n.querySelector('.total')?.childNodes[0]?.textContent ?? '';
-        if (/^1 /.test(lab)) { rootLabel = lab; }
+        if (/^1 /.test(lab)) {
+          rootLabel = lab;
+        }
         if (lab.includes('(rough estimate)')) {
           own++;
-          if (!/, planning package,/.test(lab)) { return `a non-planning node says rough: ${lab}`; }
-          if (n.querySelector('.incomplete')) { return `a rough package is marked incomplete: ${lab}`; }
-          if (!progressView && !/^rough /.test(tot)) { return `a rough package does not show "rough": ${lab}`; }
+          if (!/, planning package,/.test(lab)) {
+            return `a non-planning node says rough: ${lab}`;
+          }
+          if (n.querySelector('.incomplete')) {
+            return `a rough package is marked incomplete: ${lab}`;
+          }
+          if (!progressView && !/^rough /.test(tot)) {
+            return `a rough package does not show "rough": ${lab}`;
+          }
         }
         if (lab.includes(includes) && /, (planning package|activity),/.test(lab)) {
           return `wrong kind says includes rough: ${lab}`;
         }
         const roughLabel = lab.includes(includes) || (progressView && lab.includes('(rough estimate)'));
-        if (/^~/.test(tot) !== roughLabel) { return `the ~ mark and the label disagree: ${lab}`; }
+        if (/^~/.test(tot) !== roughLabel) {
+          return `the ~ mark and the label disagree: ${lab}`;
+        }
       }
       // the print dialog can show one branch alone: then there is no project box to look at
       if (rootLabel && own && !rootLabel.includes(includes)) {
@@ -240,7 +302,9 @@ async function session(seed: number): Promise<void> {
       }
       return '';
     });
-    if (rough) { throw new Error(`${label}: ${rough}`); }
+    if (rough) {
+      throw new Error(`${label}: ${rough}`);
+    }
     // an open settings panel shows the project's values: hours in (0, 24] and the unit the totals are shown in
     const panel = await page.evaluate(() => {
       const side = document.getElementById('side') as HTMLElement;
@@ -249,9 +313,13 @@ async function session(seed: number): Promise<void> {
       if (toggle.getAttribute('aria-expanded') !== String(open)) {
         return 'the settings button disagrees with the panel';
       }
-      if (!open) { return ''; }
+      if (!open) {
+        return '';
+      }
       const hours = Number((document.getElementById('set-hours') as HTMLInputElement).value);
-      if (!(hours > 0 && hours <= 24)) { return `the panel shows ${hours} hours per day`; }
+      if (!(hours > 0 && hours <= 24)) {
+        return `the panel shows ${hours} hours per day`;
+      }
       const unit = (document.getElementById('set-unit') as HTMLSelectElement).value;
       const total = document.querySelector('.node .total')?.textContent ?? '';
       if (total && !total.startsWith('–') && !total.includes(unit === 'pd' ? 'person-day' : 'person-hour')) {
@@ -259,7 +327,9 @@ async function session(seed: number): Promise<void> {
       }
       return '';
     });
-    if (panel) { throw new Error(`${label}: ${panel}`); }
+    if (panel) {
+      throw new Error(`${label}: ${panel}`);
+    }
   };
 
   for (let i = 0; i < steps; i++) {

@@ -39,8 +39,12 @@ type Activity = Extract<WbsNode, { type: 'activity' }>;
 // the progress command for the recorded values that actually differ, if any
 function progressEdit(n: Activity, { actual, remaining }: NodeFields): Command | null {
   const patch: { actual?: Effort | null; remaining?: Effort | null } = {};
-  if (actual !== undefined && !same(actual, n.actual)) { patch.actual = actual; }
-  if (remaining !== undefined && !same(remaining, n.remaining)) { patch.remaining = remaining; }
+  if (actual !== undefined && !same(actual, n.actual)) {
+    patch.actual = actual;
+  }
+  if (remaining !== undefined && !same(remaining, n.remaining)) {
+    patch.remaining = remaining;
+  }
   return Object.keys(patch).length ? setProgress(n.id, patch) : null;
 }
 
@@ -54,7 +58,9 @@ function effortEdit(n: WbsNode, effort: Effort | null | undefined): Command | nu
 }
 
 function roughEdit(t: Tree, n: WbsNode, rough: Effort | null | undefined): Command | null {
-  if (rough === undefined || !canSetRough(t, n.id)) { return null; }
+  if (rough === undefined || !canSetRough(t, n.id)) {
+    return null;
+  }
   return same(rough, n.type === 'element' ? n.roughEffort : undefined) ? null : setRough(n.id, rough);
 }
 
@@ -71,7 +77,9 @@ function editCommands(t: Tree, n: WbsNode, fields: NodeFields): Command[] {
 // stays). One undo step. Returns true if anything changed.
 export function editNode(history: History, id: string, fields: NodeFields = {}): boolean {
   const cmds = editCommands(history.tree, node(history.tree, id), fields);
-  if (!cmds.length) { return false; }
+  if (!cmds.length) {
+    return false;
+  }
   history.execute(cmds.length === 1 ? cmds[0] : composite('Edit', cmds));
   return true;
 }
@@ -95,10 +103,14 @@ export function deleteNode(history: History, id: string): string {
 // move among siblings by delta (-1 earlier, +1 later); false at the ends
 export function reorder(history: History, id: string, delta: number): boolean {
   const parent = parentOf(history.tree, id);
-  if (!parent) { return false; }
+  if (!parent) {
+    return false;
+  }
   const siblings = element(history.tree, parent).children;
   const to = siblings.indexOf(id) + delta;
-  if (to < 0 || to >= siblings.length) { return false; }
+  if (to < 0 || to >= siblings.length) {
+    return false;
+  }
   history.execute(move(id, parent, to));
   return true;
 }

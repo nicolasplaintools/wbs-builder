@@ -6,7 +6,9 @@ export function codes(tree: Tree): Map<string, string> {
   const walk = (id: string, code: string) => {
     out.set(id, code);
     const n = node(tree, id);
-    if (n.type !== 'element') { return; }
+    if (n.type !== 'element') {
+      return;
+    }
     n.children.forEach((c, i) => {
       walk(c, node(tree, c).type === 'activity' ? `${code}-A${i + 1}` : `${code}.${i + 1}`);
     });

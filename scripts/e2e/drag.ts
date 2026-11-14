@@ -18,7 +18,9 @@ async function dragTo(a: App, from: string, x: number, y: number,
   await a.page.mouse.down();
   await a.page.mouse.move(fx + 12, fy + 8, { steps: 3 });
   await a.page.mouse.move(x, y, { steps });
-  if (release) { await a.page.mouse.up(); }
+  if (release) {
+    await a.page.mouse.up();
+  }
 }
 const dragOnto = async (a: App, from: string, to: string, o?: { release?: boolean; steps?: number }) => dragTo(a, from,
   ...mid(await rectOf(a, to)), o);
@@ -30,7 +32,9 @@ async function panBy(a: App, dx: number, dy: number): Promise<void> { // drag th
     for (let py = my > 0 ? 70 : h - 40; py > 60 && py < h; py += my > 0 ? 25 : -25) {
       for (let px = mx > 0 ? 20 : mx < 0 ? w - 20 : 700; px > 0 && px < w; px += mx > 0 ? 25 : mx < 0 ? -25 : 25) {
         const inside = px + mx > 0 && px + mx < w && py + my > 60 && py + my < h;
-        if (inside && document.elementFromPoint(px, py)?.classList.contains('chart')) { return [px, py]; }
+        if (inside && document.elementFromPoint(px, py)?.classList.contains('chart')) {
+          return [px, py];
+        }
       }
     }
     return [700, 760];
@@ -132,7 +136,9 @@ await t('MOV-07 drop on a collapsed node: becomes its child, stays collapsed, ba
 
 await t('MOV-08 dragging to the edge scrolls the canvas; a target that was off-screen takes the drop', async (go) => {
   const a = await go();
-  for (let i = 0; i < 3; i++) { await a.page.click('#zoom-in'); }
+  for (let i = 0; i < 3; i++) {
+    await a.page.click('#zoom-in');
+  }
   await panBy(a, 500, 500); // bring Design into view; Launch is far off to the right
   await a.page.waitForTimeout(300);
   const vp = a.page.viewportSize()!;
@@ -143,7 +149,9 @@ await t('MOV-08 dragging to the edge scrolls the canvas; a target that was off-s
   ok(await inView('Design,'), 'Design should be on screen');
   ok(!(await inView('Launch')), 'Launch should start off-screen');
   await dragTo(a, 'Design,', vp.width - 10, 400, { release: false });
-  for (let i = 0; i < 80 && !(await inView('Launch')); i++) { await a.page.waitForTimeout(100); }
+  for (let i = 0; i < 80 && !(await inView('Launch')); i++) {
+    await a.page.waitForTimeout(100);
+  }
   ok(await inView('Launch'), 'the canvas did not scroll to Launch');
   await a.page.mouse.move(...mid(await rectOf(a, 'Launch')), { steps: 5 });
   await a.page.mouse.up();
@@ -173,11 +181,15 @@ await t('MOV-09/10 Escape, or releasing outside the canvas, cancels: node back i
 
 await t('MOV-11 drag at 10% and 400% zoom: the drop lands on what the pointer is over', async (go) => {
   const a = await go();
-  for (let i = 0; i < 40; i++) { await a.page.click('#zoom-out'); }
+  for (let i = 0; i < 40; i++) {
+    await a.page.click('#zoom-out');
+  }
   await dragOnto(a, 'Training', 'Design,');
   eq(await codeOf(a, 'Training'), '1.2.3', '10%');
   await a.page.click('#zoom-reset');
-  for (let i = 0; i < 60; i++) { await a.page.click('#zoom-in'); }
+  for (let i = 0; i < 60; i++) {
+    await a.page.click('#zoom-in');
+  }
   await panBy(a, 0, 400);
   await panBy(a, 0, 400);
   await panBy(a, 0, 400);

@@ -62,7 +62,9 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
 
 export function newId(tree: Tree): string {
   let id;
-  do { id = 'n_' + (++tree.seq).toString(36); }
+  do {
+    id = 'n_' + (++tree.seq).toString(36);
+  }
   while (tree.nodes[id]);
   return id;
 }
@@ -77,14 +79,18 @@ export function makeActivity(tree: Tree, name: string, effort: Effort | null = n
 
 export function node(tree: Tree, id: string): WbsNode {
   const n = tree.nodes[id];
-  if (!n) { throw new ModelError(`unknown node ${id}`); }
+  if (!n) {
+    throw new ModelError(`unknown node ${id}`);
+  }
   return n;
 }
 
 // the node as an element; throws when it is an activity
 export function element(tree: Tree, id: string): ElementNode {
   const n = node(tree, id);
-  if (n.type !== 'element') { throw new ModelError(`${id} is an activity`); }
+  if (n.type !== 'element') {
+    throw new ModelError(`${id} is an activity`);
+  }
   return n;
 }
 
@@ -93,26 +99,38 @@ export const parentOf = (tree: Tree, id: string): string | null => tree.parents.
 // 'elements' | 'activities' | 'none': what an element currently holds
 export function childMode(tree: Tree, id: string): 'elements' | 'activities' | 'none' {
   const n = node(tree, id);
-  if (n.type !== 'element' || n.children.length === 0) { return 'none'; }
+  if (n.type !== 'element' || n.children.length === 0) {
+    return 'none';
+  }
   return node(tree, n.children[0]).type === 'activity' ? 'activities' : 'elements';
 }
 
 // 'project' | 'summary' | 'workPackage' | 'planningPackage' | 'activity'
 export function kind(tree: Tree, id: string): Kind {
-  if (node(tree, id).type === 'activity') { return 'activity'; }
-  if (id === tree.rootId) { return 'project'; }
+  if (node(tree, id).type === 'activity') {
+    return 'activity';
+  }
+  if (id === tree.rootId) {
+    return 'project';
+  }
   const mode = childMode(tree, id);
   return mode === 'elements' ? 'summary' : mode === 'activities' ? 'workPackage' : 'planningPackage';
 }
 
 export function level(tree: Tree, id: string): number {
   let l = 1;
-  for (let p = parentOf(tree, id); p; p = parentOf(tree, p)) { l++; }
+  for (let p = parentOf(tree, id); p; p = parentOf(tree, p)) {
+    l++;
+  }
   return l;
 }
 
 export function isDescendant(tree: Tree, id: string, ancestorId: string): boolean {
-  for (let p = parentOf(tree, id); p; p = parentOf(tree, p)) { if (p === ancestorId) { return true; } }
+  for (let p = parentOf(tree, id); p; p = parentOf(tree, p)) {
+    if (p === ancestorId) {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -122,7 +140,9 @@ export function subtreeIds(tree: Tree, id: string): string[] {
   const walk = (i: string) => {
     out.push(i);
     const n = node(tree, i);
-    if (n.type === 'element') { n.children.forEach(walk); }
+    if (n.type === 'element') {
+      n.children.forEach(walk);
+    }
   };
   walk(id);
   return out;
@@ -144,9 +164,13 @@ export const canSetRough = (tree: Tree, id: string): boolean => {
 // { ok: true } or { ok: false, reason }
 export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
   const n = node(tree, id);
-  if (id === tree.rootId) { return { ok: false, reason: 'The project root cannot be moved.' }; }
+  if (id === tree.rootId) {
+    return { ok: false, reason: 'The project root cannot be moved.' };
+  }
   const target = node(tree, newParentId);
-  if (target.type === 'activity') { return { ok: false, reason: 'Nothing can be dropped onto an activity.' }; }
+  if (target.type === 'activity') {
+    return { ok: false, reason: 'Nothing can be dropped onto an activity.' };
+  }
   if (id === newParentId || isDescendant(tree, newParentId, id)) {
     return { ok: false, reason: 'A node cannot move into its own subtree.' };
   }
@@ -167,8 +191,12 @@ export const isUnit = (v: unknown): v is Unit => UNITS.includes(v as Unit);
 
 // null is "no estimate"; an object must carry a finite value of 0 or more and a known unit
 export function validEffort(effort: unknown): effort is Effort | null {
-  if (effort === null) { return true; }
-  if (typeof effort !== 'object') { return false; }
+  if (effort === null) {
+    return true;
+  }
+  if (typeof effort !== 'object') {
+    return false;
+  }
   const { value, unit } = effort as Partial<Effort>;
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && isUnit(unit);
 }
@@ -177,7 +205,9 @@ export function validEffort(effort: unknown): effort is Effort | null {
 
 export function attach(tree: Tree, parentId: string | null, n: WbsNode, index?: number): void {
   tree.nodes[n.id] = n;
-  if (parentId === null) { return; }
+  if (parentId === null) {
+    return;
+  }
   const parent = element(tree, parentId);
   parent.children.splice(index ?? parent.children.length, 0, n.id);
   tree.parents.set(n.id, parentId);
@@ -209,14 +239,18 @@ export function removeSubtree(tree: Tree, id: string): Removed {
 export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
   for (const { n, pid } of records) {
     tree.nodes[n.id] = n;
-    if (pid !== null) { tree.parents.set(n.id, pid); }
+    if (pid !== null) {
+      tree.parents.set(n.id, pid);
+    }
   }
   element(tree, at.pid).children.splice(at.index, 0, records[0].n.id);
 }
 
 export function setCollapsed(tree: Tree, id: string, collapsed: boolean): void {
   const n = node(tree, id);
-  if (n.type === 'element') { n.collapsed = !!collapsed; }
+  if (n.type === 'element') {
+    n.collapsed = !!collapsed;
+  }
 }
 
 export function setView(tree: Tree, view: View): void {

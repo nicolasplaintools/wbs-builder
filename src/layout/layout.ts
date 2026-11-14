@@ -77,7 +77,9 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
   const h = hierarchy(rootId, (id) => elementKids(element(tree, id)));
   const pt = d3tree<string>().nodeSize([o.elementWidth + o.hGap, 1]).separation(() => 1)(h);
   let minX = Infinity;
-  pt.each((d) => { minX = Math.min(minX, d.x); });
+  pt.each((d) => {
+    minX = Math.min(minX, d.x);
+  });
   const shift = o.elementWidth / 2 - minX;
 
   // y: one row per level, as tall as its tallest element
@@ -92,20 +94,26 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
   const stackHeight = (n: ElementNode) => n.children.reduce((sum,
     a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, o.packageGap - o.activityGap);
   const byDepth: HierarchyPointNode<string>[][] = [];
-  pt.each((d) => { (byDepth[d.depth] ??= []).push(d); });
+  pt.each((d) => {
+    (byDepth[d.depth] ??= []).push(d);
+  });
   const rowTop: number[] = [];
   byDepth.forEach((row, r) => {
     let top = r === 0 ? 0 : rowTop[r - 1] + rowHeight[r - 1] + o.vGap;
     for (let dd = 0; dd < r; dd++) {
       for (const wp of byDepth[dd]) {
         const wn = element(tree, wp.data);
-        if (!hasActs(wn)) { continue; }
+        if (!hasActs(wn)) {
+          continue;
+        }
         const left = wp.x + shift - o.elementWidth / 2;
         const clash = row.some((q) => {
           const qx = q.x + shift - o.elementWidth / 2;
           return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap;
         });
-        if (clash) { top = Math.max(top, rowTop[dd] + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap); }
+        if (clash) {
+          top = Math.max(top, rowTop[dd] + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap);
+        }
       }
     }
     rowTop[r] = top;
@@ -127,7 +135,11 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
     let c = 0;
     const walk = (id: string): void => {
       const m = node(tree, id);
-      if (m.type === 'activity') { if (o.showActivities) { c++; } return; }
+      if (m.type === 'activity') {
+        if (o.showActivities) {
+          c++;
+        } return;
+      }
       c++;
       m.children.forEach(walk);
     };
@@ -148,7 +160,9 @@ export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): Layout
       hidden: n.collapsed ? hiddenBelow(n) : 0,
       collapsible: n.children.length > 0,
     });
-    if (showActs) { placeActivities(n, cx - o.elementWidth / 2, y + hgt); } // flush with the parent's left edge
+    if (showActs) {
+      placeActivities(n, cx - o.elementWidth / 2, y + hgt);
+    } // flush with the parent's left edge
     if (d.parent) {
       const px = d.parent.x + shift;
       const pBottom = rowTop[d.parent.depth] + elementHeight(element(tree, d.parent.data));

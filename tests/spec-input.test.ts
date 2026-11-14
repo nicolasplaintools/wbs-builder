@@ -44,8 +44,12 @@ test('TXT-04/08/09 names: one line, invisible characters dropped, cut at 200', (
 
 test('AUT-02 a state parked at pagehide wins over an older stored one, and is used once', async () => {
   const mem = new Map<string, string>();
-  const backup = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); },
-    removeItem: (k: string) => { mem.delete(k); } };
+  const backup = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => {
+    mem.set(k, v);
+  },
+  removeItem: (k: string) => {
+    mem.delete(k);
+  } };
   const store = memoryStore();
   const first = createAutosave(store, { delay: 10, backup });
   const t = sampleTree();

@@ -59,9 +59,13 @@ export function createAutosave(store: Store,
   let pending: Tree | null = null;
 
   async function flush() {
-    if (timer) { clearTimeout(timer); }
+    if (timer) {
+      clearTimeout(timer);
+    }
     timer = null;
-    if (!pending) { return; }
+    if (!pending) {
+      return;
+    }
     const tree = pending;
     pending = null;
     try {
@@ -78,7 +82,9 @@ export function createAutosave(store: Store,
     // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on
     // the next start
     parkSync() {
-      if (!pending) { return; }
+      if (!pending) {
+        return;
+      }
       try {
         backup?.setItem(PENDING,
           JSON.stringify({ savedAt: new Date().toISOString(),
@@ -88,7 +94,9 @@ export function createAutosave(store: Store,
     },
     schedule(tree: Tree) {
       pending = tree;
-      if (timer) { clearTimeout(timer); }
+      if (timer) {
+        clearTimeout(timer);
+      }
       timer = setTimeout(() => void flush(), delay);
     },
     flush,
@@ -97,10 +105,14 @@ export function createAutosave(store: Store,
       try {
         const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null') as Record_ | null;
         backup?.removeItem(PENDING);
-        if (parked && (!rec || parked.savedAt >= rec.savedAt)) { rec = parked; }
+        if (parked && (!rec || parked.savedAt >= rec.savedAt)) {
+          rec = parked;
+        }
       }
       catch { /* an unreadable parked copy is dropped */ }
-      if (!rec) { return null; }
+      if (!rec) {
+        return null;
+      }
       try {
         return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
       }

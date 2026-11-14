@@ -18,7 +18,9 @@ export function installLeaving(app: App): void {
   };
   window.addEventListener('pagehide', flushNow);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { flushNow(); }
+    if (document.visibilityState === 'hidden') {
+      flushNow();
+    }
   });
   // leaving needs no confirmation (autosave keeps the data), except while a name or effort edit is still open
   window.addEventListener('beforeunload', (e) => {
@@ -45,7 +47,9 @@ async function restoreOrSample(app: App): Promise<void> {
   // a slow store (a busy or throttled machine) must not cost the saved project: when it answers late and nothing
   // was edited meanwhile, it replaces the sample
   void restoring?.then((late) => {
-    if (late && !app.history.canUndo && !app.dirty) { show(late); }
+    if (late && !app.history.canUndo && !app.dirty) {
+      show(late);
+    }
   });
 }
 
@@ -53,13 +57,19 @@ export async function start(app: App): Promise<void> {
   const fontsReady = Promise.all(['400', '600'].map((w) => document.fonts.load(`${w} 13px "IBM Plex Sans Condensed"`)))
     .catch(() => {});
   const demo = Number(new URLSearchParams(location.search).get('demo'));
-  if (demo > 0) { app.setTree(demoTree(demo)); }
-  else { await restoreOrSample(app); }
+  if (demo > 0) {
+    app.setTree(demoTree(demo));
+  }
+  else {
+    await restoreOrSample(app);
+  }
   // names wrap with the real font once it is loaded
   void fontsReady.then(() => {
     if (app.tree) {
       app.render();
-      if (!app.chart.touched) { app.chart.fit(); }
+      if (!app.chart.touched) {
+        app.chart.fit();
+      }
     }
   });
 }

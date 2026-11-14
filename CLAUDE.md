@@ -16,8 +16,8 @@
   modules that take the `App`. New behaviour goes in the module for its concern, not into `main.ts`.
 
 ## Code style (enforced by ESLint)
-- Every `if`/`else`/`for`/`while` body has braces (`curly: all`); `else` goes on its own line after `}` (Stroustrup).
-- Files at most 400 lines, lines at most 120 characters, at most 15 imports per module in `src/`.
+- Every `if`/`else`/`for`/`while` body has braces (`curly: all`); `else` goes on its own line after `}` (Stroustrup), and a block's statements always sit on their own indented lines (`brace-style` without `allowSingleLine`), so no `if (x) { y(); }` on one line.
+- Files at most 400 code lines (blank lines and comments do not count; `src/view/chart.ts` may have 500), lines at most 120 characters, at most 15 imports per module in `src/`.
 - Complexity limits are warnings: `complexity` 10, `max-depth` 3, `max-params` 4, `max-lines-per-function` 50,
   sonarjs cognitive complexity 15. Do not add new warnings; split the function instead.
 - Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
