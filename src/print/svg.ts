@@ -62,39 +62,59 @@ export interface PrintModelOptions {
   measureText?: ((s: string) => number) | undefined;
 }
 
+interface PrintCtx {
+  tree: Tree;
+  mode: ContentMode;
+  totals: ReturnType<typeof rollup>;
+  code: ReturnType<typeof codes>;
+  prog: Map<string, Progress> | null;
+  measure: (s: string) => number;
+}
+
+// the effort line of a node: its progress figures, or its planned effort, or nothing on a names-only print
+function totalText(c: PrintCtx, p: Placed, n: WbsNode, room: number): string {
+  const { displayUnit, hoursPerDay } = c.tree.settings;
+  const pr = c.prog?.get(p.id);
+  if (pr) {
+    return effortLine(pr, progressUnit(n, displayUnit), hoursPerDay, room);
+  }
+  if (!c.mode.totals) {
+    return '';
+  }
+  if (p.kind === 'activity') {
+    return fmtEffort(n.type === 'activity' ? n.effort : null);
+  }
+  return fmtElementTotal(p.kind, c.totals.get(p.id)!, displayUnit, hoursPerDay);
+}
+
+function printNode(c: PrintCtx, p: Placed): PrintNode {
+  const n = node(c.tree, p.id);
+  const { displayUnit, hoursPerDay } = c.tree.settings;
+  const isAct = p.kind === 'activity';
+  const pr = c.prog?.get(p.id);
+  const code = c.code.get(p.id)!;
+  const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+  const room = p.w - pad - ELEMENT_PAD - (code.length + 1) * SMALL_CHAR;
+  return {
+    p, n, isAct, code,
+    lines: wrapText(n.name, p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD), c.measure, MAX_LINES),
+    total: totalText(c, p, n, room),
+    incomplete: c.mode.totals && !isAct && c.totals.get(p.id)!.incomplete && !pr,
+    progress: pr,
+    over: pr ? overrunToken(pr, progressUnit(n, displayUnit), hoursPerDay) : '',
+  };
+}
+
 export function buildPrintModel(
   tree: Tree,
   { rootId = tree.rootId, content = 'full', view = 'plan', measureText }: PrintModelOptions = {},
 ): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });
-  const totals = rollup(tree);
-  const code = codes(tree);
-  const { displayUnit, hoursPerDay } = tree.settings;
-  const measure = measureText ?? ((s) => s.length * 6);
   const prog = view === 'progress' && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
-
-  const nodes = [...result.nodes.values()].map((p) => {
-    const n = node(tree, p.id);
-    const isAct = p.kind === 'activity';
-    const t = totals.get(p.id)!;
-    const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
-    const pr = prog?.get(p.id);
-    const unit = progressUnit(n, displayUnit);
-    const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
-    const room = p.w - pad - ELEMENT_PAD - (code.get(p.id)!.length + 1) * SMALL_CHAR;
-    return {
-      p, n, isAct,
-      code: code.get(p.id)!,
-      lines: wrapText(n.name, textW, measure, MAX_LINES),
-      total: pr ? effortLine(pr, unit, hoursPerDay, room)
-        : !mode.totals ? '' : isAct ? fmtEffort(n.type === 'activity' ? n.effort : null)
-          : fmtElementTotal(p.kind, t, displayUnit, hoursPerDay),
-      incomplete: mode.totals && !isAct && t.incomplete && !pr,
-      progress: pr,
-      over: pr ? overrunToken(pr, unit, hoursPerDay) : '',
-    };
-  });
+  const ctx: PrintCtx = { tree, mode, totals: rollup(tree), code: codes(tree), prog,
+    measure: measureText ?? ((s) => s.length * 6) };
+  const nodes = [...result.nodes.values()].map((p) => printNode(ctx, p));
   return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
     bounds: { width: result.width, height: Math.max(result.height, ...nodes.map(
       (it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0))) }, rootId };
@@ -162,6 +182,24 @@ function collapsedPill(p: Placed, out: PartsOut): void { // a collapsed node sho
   out.text(num(p.w / 2), p.h + 12, 11, INK, label, 'middle');
 }
 
+// the code, the effort line, the incomplete mark and the name lines
+function nodeTexts(it: PrintNode, pad: number, out: PartsOut): void {
+  const { p } = it;
+  out.text(pad, 19, 11.5, MUTED, it.code);
+  if (it.total) {
+    out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+  }
+  if (it.incomplete) {
+    const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
+    out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
+    out.text(num(cx), 17.5, 10, INK, '!', 'middle');
+  }
+  const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
+  it.lines.forEach((line, i) => {
+    out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line);
+  });
+}
+
 // a node as shapes (SVG source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still
 // include them (texts: true) so the SVG alone stays a complete picture.
@@ -178,19 +216,7 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
       texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
     },
   };
-  out.text(pad, 19, 11.5, MUTED, it.code);
-  if (it.total) {
-    out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
-  }
-  if (it.incomplete) {
-    const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
-    out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
-    out.text(num(cx), 17.5, 10, INK, '!', 'middle');
-  }
-  const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
-  it.lines.forEach((line, i) => {
-    out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line);
-  });
+  nodeTexts(it, pad, out);
   if (it.progress && !it.progress.empty) {
     progressBarShapes(it, it.progress, pad, out);
   }

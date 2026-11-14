@@ -4,7 +4,7 @@ import { codes } from '../model/numbering.js';
 import { progressOf } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree } from '../model/tree.js';
-import { layout, type LayoutResult } from '../layout/layout.js';
+import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
 import { ariaFor, div, drawNode, el, nodeInfo, nodeSignature } from './chart-node.js';
 import { ChartInput } from './chart-input.js';
 import { createEdgeSync } from './edge-sync.js';
@@ -12,6 +12,11 @@ import type { ChartOptions, Preview } from './chart-types.js';
 import { fit, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
 
 interface NodeView { g: SVGGElement; sig: string }
+interface NodeData {
+  totals: ReturnType<typeof rollup>;
+  code: ReturnType<typeof codes>;
+  progress: ReturnType<typeof progressOf> | null;
+}
 type Rect = { x: number; y: number; w: number; h: number };
 
 class ChartView {
@@ -87,31 +92,34 @@ class ChartView {
   }
 
   // redraw a node only when something it shows has changed
+  private syncNode(t: Tree, res: LayoutResult, p: Placed, data: NodeData): void {
+    const n = node(t, p.id);
+    const info = nodeInfo(t, p, n, data.code.get(p.id)!, data.totals.get(p.id)!, data.progress?.get(p.id),
+      this.options.showActivities);
+    const aria = ariaFor(t, res, p, n, info);
+    const sel = p.id === this.selectedId;
+    const dim = p.id === this.cutNode || p.id === this.dragId;
+    const sig = nodeSignature(p, n, info, aria, sel, dim);
+    const view = this.nodeViewFor(p.id);
+    if (view.sig === sig) {
+      return;
+    }
+    view.sig = sig;
+    view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    view.g.setAttribute('class', `node k-${p.kind}${sel ? ' sel' : ''}${dim ? ' dim' : ''}`);
+    view.g.setAttribute('aria-selected', String(sel));
+    view.g.removeAttribute('aria-expanded');
+    for (const [k, v] of Object.entries(aria)) {
+      view.g.setAttribute(k, String(v));
+    }
+    drawNode(view.g, p, n, info, this.measureText);
+  }
+
   private syncNodes(t: Tree, res: LayoutResult): void {
-    const totals = rollup(t);
-    const code = codes(t);
     const progress = t.view === 'progress' ? progressOf(t) : null;
+    const data: NodeData = { totals: rollup(t), code: codes(t), progress };
     for (const p of res.nodes.values()) {
-      const n = node(t, p.id);
-      const info = nodeInfo(t, p, n, code.get(p.id)!, totals.get(p.id)!, progress?.get(p.id),
-        this.options.showActivities);
-      const aria = ariaFor(t, res, p, n, info);
-      const sel = p.id === this.selectedId;
-      const dim = p.id === this.cutNode || p.id === this.dragId;
-      const sig = nodeSignature(p, n, info, aria, sel, dim);
-      const view = this.nodeViewFor(p.id);
-      if (view.sig === sig) {
-        continue;
-      }
-      view.sig = sig;
-      view.g.setAttribute('transform', `translate(${p.x} ${p.y})`);
-      view.g.setAttribute('class', `node k-${p.kind}${sel ? ' sel' : ''}${dim ? ' dim' : ''}`);
-      view.g.setAttribute('aria-selected', String(sel));
-      view.g.removeAttribute('aria-expanded');
-      for (const [k, v] of Object.entries(aria)) {
-        view.g.setAttribute(k, String(v));
-      }
-      drawNode(view.g, p, n, info, this.measureText);
+      this.syncNode(t, res, p, data);
     }
     for (const [id, view] of this.nodeViews) {
       if (!res.nodes.has(id)) {

@@ -354,12 +354,24 @@ class Overlays {
     }
   }
 
+  // where the selected node is on screen, or null when no bar or form should show
+  private visibleRect(id: string | null): ReturnType<Chart['screenRect']> {
+    const { chart } = this;
+    if (!id || chart.dragging || chart.justDragged || this.dismissed) {
+      return null;
+    }
+    if (this.mode === 'actions' && this.handlers.isBarSuppressed?.()) {
+      return null;
+    }
+    return chart.screenRect(id);
+  }
+
   private update(): void {
     const { chart, bar, pop } = this;
     const id = chart.selected;
     this.followSelection(id);
-    const rect = id && !chart.dragging && !chart.justDragged && chart.screenRect(id);
-    if (!rect || this.dismissed || (this.mode === 'actions' && this.handlers.isBarSuppressed?.())) {
+    const rect = this.visibleRect(id);
+    if (!rect || !id) {
       bar.hidden = true;
       pop.hidden = true;
       return;

@@ -156,6 +156,49 @@ function appendChevron(g: SVGGElement, p: Placed, n: WbsNode): void {
   g.append(chev);
 }
 
+function appendFrame({ g, p, info, pad }: NodeCtx): void {
+  const isAct = p.kind === 'activity';
+  g.append(el('rect', { class: 'n-rect', width: p.w, height: p.h, rx: isAct ? 4 : 6 }));
+  if (isAct) {
+    g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
+  }
+  g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
+}
+
+// the effort text in the header, with the progress figures as its tooltip; returns the text
+function appendTotal(c: NodeCtx): string {
+  const { g, p, info } = c;
+  const text = totalTextFor(c);
+  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, text);
+  if (info.progress) {
+    total.append(el('title', {}, progressDescription(info.progress, c.unit, info.hoursPerDay)));
+  }
+  g.append(total);
+  return text;
+}
+
+function appendStatusBadge({ g, info, unit }: NodeCtx): void {
+  const pr = info.progress;
+  const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
+    progressDescription(pr, unit, info.hoursPerDay));
+  if (badge) {
+    g.append(badge);
+  }
+}
+
+function appendNameLines({ g, p, n, pad }: NodeCtx, measureText: ((s: string) => number) | undefined): void {
+  const textW = p.w - (p.kind === 'activity' ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
+  const lines = wrapText(n.name, textW, measureText ?? ((s) => s.length * 6), MAX_LINES);
+  lines.forEach((line, i) => {
+    g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
+  });
+}
+
+function nodeCtx(g: SVGGElement, p: Placed, n: WbsNode, info: NodeInfo): NodeCtx {
+  const pad = p.kind === 'activity' ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+  return { g, p, n, info, pad, unit: unitFor(n, info) };
+}
+
 export function drawNode(
   g: SVGGElement,
   p: Placed,
@@ -164,43 +207,42 @@ export function drawNode(
   measureText: ((s: string) => number) | undefined,
 ): void {
   g.replaceChildren();
-  const isAct = p.kind === 'activity';
-  const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
-  const ctx: NodeCtx = { g, p, n, info, pad, unit: unitFor(n, info) };
+  const ctx = nodeCtx(g, p, n, info);
   const pr = info.progress;
-  const textW = p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD);
-  const lines = wrapText(n.name, textW, measureText ?? ((s) => s.length * 6), MAX_LINES);
-
-  g.append(el('rect', { class: 'n-rect', width: p.w, height: p.h, rx: isAct ? 4 : 6 }));
-  if (isAct) {
-    g.append(el('rect', { class: 'n-bar', width: ACTIVITY_BAR, height: p.h, rx: 1 }));
-  }
-  g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
-
-  const totalText = totalTextFor(ctx);
-  const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, totalText);
-  if (pr) {
-    total.append(el('title', {}, progressDescription(pr, ctx.unit, info.hoursPerDay)));
-  }
-  g.append(total);
-  g.classList.toggle('done', !!pr && isAct && pr.status === 'done');
+  appendFrame(ctx);
+  const totalText = appendTotal(ctx);
+  g.classList.toggle('done', !!pr && p.kind === 'activity' && pr.status === 'done');
   if (pr && !pr.empty) {
     appendProgressBar(ctx, pr);
   }
-  const badge = pr && statusMark(pr.needsEstimate ? 'needsEstimate' : pr.status,
-    progressDescription(pr, ctx.unit, info.hoursPerDay));
-  if (badge) {
-    g.append(badge);
-  }
-  if (info.incomplete && !isAct && !pr) {
+  appendStatusBadge(ctx);
+  if (info.incomplete && p.kind !== 'activity' && !pr) {
     appendIncompleteMark(g, p, totalText);
   }
-  lines.forEach((line, i) => {
-    g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
-  });
+  appendNameLines(ctx, measureText);
   if (info.chevron) {
     appendChevron(g, p, n);
   }
+}
+
+// the effort text a screen reader hears: progress figures, or the planned effort
+function ariaTotal(p: Placed, n: WbsNode, info: NodeInfo): string {
+  if (info.progress) {
+    return progressDescription(info.progress, unitFor(n, info), info.hoursPerDay);
+  }
+  if (p.kind === 'activity') {
+    return fmtEffort(n.type === 'activity' ? n.effort : null);
+  }
+  return fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay)
+    || fmtTotal(info.hours, info.unit, info.hoursPerDay);
+}
+
+function ariaLabel(p: Placed, n: WbsNode, info: NodeInfo): string {
+  const total = ariaTotal(p, n, info);
+  const roughKind = p.kind === 'planningPackage' ? ' (rough estimate)' : ' (includes rough estimates)';
+  const roughNote = info.rough ? roughKind : '';
+  const shownTotal = total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : '';
+  return `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}`;
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size
@@ -214,14 +256,6 @@ export function ariaFor(
   const parent = parentOf(tree, p.id);
   const siblings = parent ? element(tree, parent).children : [p.id];
   const level = p.kind === 'activity' ? result.nodes.get(parent!)!.level! + 1 : p.level!;
-  const total = info.progress ? progressDescription(info.progress, unitFor(n, info), info.hoursPerDay)
-    : p.kind === 'activity'
-      ? fmtEffort(n.type === 'activity' ? n.effort : null)
-      : fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay) || fmtTotal(info.hours, info.unit, info.hoursPerDay);
-  const roughKind = p.kind === 'planningPackage' ? ' (rough estimate)' : ' (includes rough estimates)';
-  const roughNote = info.rough ? roughKind : '';
-  const shownTotal = total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : '';
-  const label = `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}`;
   const expanded: Record<string, string> = info.chevron
     ? { 'aria-expanded': String(!(n.type === 'element' && n.collapsed)) }
     : {};
@@ -229,7 +263,7 @@ export function ariaFor(
     'aria-level': level,
     'aria-posinset': siblings.indexOf(p.id) + 1,
     'aria-setsize': siblings.length,
-    'aria-label': label,
+    'aria-label': ariaLabel(p, n, info),
     ...expanded,
   };
 }

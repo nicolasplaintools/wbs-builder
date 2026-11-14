@@ -1,6 +1,6 @@
 // Progress maths: per-activity values and status, rolled up to every WBS element. Pure; all values in hours.
 import { hoursOf } from './rollup.js';
-import { node, type ActivityNode, type Tree } from './tree.js';
+import { node, type ActivityNode, type ElementNode, type Tree } from './tree.js';
 
 export type Status = 'notStarted' | 'inProgress' | 'done' | 'needsEstimate';
 
@@ -54,6 +54,43 @@ interface Sums {
   rough: boolean;
 }
 
+const emptySums = (): Sums => ({ planned: 0, actual: 0, remaining: 0, activities: 0, done: 0, planning: 0,
+  needsEstimate: false, rough: false });
+
+const activitySums = (p: Progress): Sums => ({ planned: p.planned, actual: p.actual, remaining: p.remaining,
+  activities: 1, done: p.status === 'done' ? 1 : 0, planning: 0, needsEstimate: p.needsEstimate, rough: false });
+
+// a childless element (not the project) is a planning package; a rough estimate is all plan and all remaining
+function planningSums(n: ElementNode, hoursPerDay: number): Sums {
+  const s = emptySums();
+  s.planning = 1;
+  if (n.roughEffort) {
+    s.planned = hoursOf(n.roughEffort, hoursPerDay);
+    s.remaining = s.planned;
+    s.rough = true;
+  }
+  return s;
+}
+
+function addSums(s: Sums, t: Sums): void {
+  s.planned += t.planned;
+  s.actual += t.actual;
+  s.remaining += t.remaining;
+  s.activities += t.activities;
+  s.done += t.done;
+  s.planning += t.planning;
+  s.needsEstimate ||= t.needsEstimate;
+  s.rough ||= t.rough;
+}
+
+function groupProgress(s: Sums): Progress {
+  const forecast = s.actual + s.remaining;
+  const done = s.activities > 0 && s.done === s.activities && s.planning === 0;
+  return { planned: s.planned, actual: s.actual, remaining: s.remaining, forecast,
+    percent: percentOf(s.actual, forecast, done), status: done ? 'done' : s.actual > 0 ? 'inProgress' : 'notStarted',
+    needsEstimate: s.needsEstimate, rough: s.rough, empty: s.activities === 0 && !s.rough };
+}
+
 // -> Map id -> Progress, for every node
 export function progressOf(tree: Tree): Map<string, Progress> {
   const out = new Map<string, Progress>();
@@ -63,37 +100,13 @@ export function progressOf(tree: Tree): Map<string, Progress> {
     if (n.type === 'activity') {
       const p = activityProgress(n, hoursPerDay);
       out.set(id, p);
-      return { planned: p.planned, actual: p.actual, remaining: p.remaining, activities: 1,
-        done: p.status === 'done' ? 1 : 0, planning: 0, needsEstimate: p.needsEstimate, rough: false };
+      return activitySums(p);
     }
-    const s: Sums = { planned: 0, actual: 0, remaining: 0, activities: 0, done: 0, planning: 0, needsEstimate: false,
-      rough: false };
-    if (n.children.length === 0) {
-      if (id !== tree.rootId) {
-        s.planning = 1;
-      }
-      if (n.roughEffort && id !== tree.rootId) { // a rough estimate is all plan and all remaining
-        s.planned = hoursOf(n.roughEffort, hoursPerDay);
-        s.remaining = s.planned;
-        s.rough = true;
-      }
-    }
+    const s = n.children.length === 0 && id !== tree.rootId ? planningSums(n, hoursPerDay) : emptySums();
     for (const c of n.children) {
-      const t = walk(c);
-      s.planned += t.planned;
-      s.actual += t.actual;
-      s.remaining += t.remaining;
-      s.activities += t.activities;
-      s.done += t.done;
-      s.planning += t.planning;
-      s.needsEstimate ||= t.needsEstimate;
-      s.rough ||= t.rough;
+      addSums(s, walk(c));
     }
-    const forecast = s.actual + s.remaining;
-    const done = s.activities > 0 && s.done === s.activities && s.planning === 0;
-    out.set(id, { planned: s.planned, actual: s.actual, remaining: s.remaining, forecast,
-      percent: percentOf(s.actual, forecast, done), status: done ? 'done' : s.actual > 0 ? 'inProgress' : 'notStarted',
-      needsEstimate: s.needsEstimate, rough: s.rough, empty: s.activities === 0 && !s.rough });
+    out.set(id, groupProgress(s));
     return s;
   };
   walk(tree.rootId);

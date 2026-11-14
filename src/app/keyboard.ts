@@ -9,24 +9,25 @@ import type { App } from './app.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
+type ZoomStep = (chart: App['chart']) => void;
+const ZOOM_KEYS: Record<string, ZoomStep> = {
+  '+': (c) => c.zoomBy(1.25),
+  '=': (c) => c.zoomBy(1.25),
+  '-': (c) => c.zoomBy(0.8),
+  _: (c) => c.zoomBy(0.8),
+  0: (c) => c.zoomTo(1),
+};
+
 // Ctrl/Cmd + and - zoom the chart while it has focus; browser zoom stays in the browser menu
 function zoomKeys(app: App, e: KeyboardEvent): void {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) {
     return;
   }
-  if (e.key === '+' || e.key === '=') {
-    app.chart.zoomBy(1.25);
+  const zoom = Object.hasOwn(ZOOM_KEYS, e.key) ? ZOOM_KEYS[e.key] : undefined;
+  if (zoom) {
+    zoom(app.chart);
+    e.preventDefault();
   }
-  else if (e.key === '-' || e.key === '_') {
-    app.chart.zoomBy(0.8);
-  }
-  else if (e.key === '0') {
-    app.chart.zoomTo(1);
-  }
-  else {
-    return;
-  }
-  e.preventDefault();
 }
 
 // Ctrl/Cmd+X and +V: cut a node (dimmed until pasted) and paste it as the last child of the selection
@@ -52,16 +53,14 @@ function onModKey(app: App, key: string, id: string): boolean {
 }
 
 // Alt+arrows reorder the node among its siblings
+const ALT_STEP: Record<string, -1 | 1> = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
 function onAltKey(app: App, key: string, id: string): boolean {
-  if (/^Arrow(Up|Left)$/.test(key)) {
-    app.attempt(() => reorder(app.history, id, -1));
-  }
-  else if (/^Arrow(Down|Right)$/.test(key)) {
-    app.attempt(() => reorder(app.history, id, 1));
-  }
-  else {
+  const step = Object.hasOwn(ALT_STEP, key) ? ALT_STEP[key] : undefined;
+  if (!step) {
     return false;
   }
+  app.attempt(() => reorder(app.history, id, step));
   return true;
 }
 
@@ -97,61 +96,57 @@ function onSelectionKey(app: App, key: string, id: string): void {
   }
 }
 
-function onPlainKey(app: App, e: KeyboardEvent, id: string): boolean {
-  const { chart, overlays, tree } = app;
-  const key = e.key;
-  if (SELECTION_KEY.test(key)) {
-    onSelectionKey(app, key, id);
-  }
-  else if (key === 'F2' || key === 'Enter') {
-    overlays.openForm(id);
-  }
-  else if ((key === 'd' || key === 'D') && tree.view === 'progress') {
-    onMarkDoneKey(app, id);
-  }
-  else if ((key === 'Delete' || key === 'Backspace') && id !== tree.rootId) {
-    overlays.openConfirm(id);
-  }
-  else if (key === 'Insert') {
-    onInsertKey(app, e.shiftKey, id);
-  }
-  else if (key === 'Escape') {
-    if (chart.cutId) {
-      chart.setCut(null);
-      app.bar.clear();
-    }
-    else {
-      chart.select(null);
-    }
+function onEscape(app: App): void {
+  if (app.chart.cutId) {
+    app.chart.setCut(null);
+    app.bar.clear();
   }
   else {
-    return false;
+    app.chart.select(null);
   }
-  return true;
+}
+
+interface KeyRule {
+  when: (app: App, e: KeyboardEvent, id: string) => boolean;
+  run: (app: App, e: KeyboardEvent, id: string) => void;
+}
+
+// the first rule whose `when` holds handles the key
+const PLAIN_KEYS: KeyRule[] = [
+  { when: (_a, e) => SELECTION_KEY.test(e.key), run: (a, e, id) => onSelectionKey(a, e.key, id) },
+  { when: (_a, e) => e.key === 'F2' || e.key === 'Enter', run: (a, _e, id) => a.overlays.openForm(id) },
+  { when: (a, e) => /^d$/i.test(e.key) && a.tree.view === 'progress', run: (a, _e, id) => onMarkDoneKey(a, id) },
+  { when: (a, e, id) => /^(Delete|Backspace)$/.test(e.key) && id !== a.tree.rootId,
+    run: (a, _e, id) => a.overlays.openConfirm(id) },
+  { when: (_a, e) => e.key === 'Insert', run: (a, e, id) => onInsertKey(a, e.shiftKey, id) },
+  { when: (_a, e) => e.key === 'Escape', run: (a) => onEscape(a) },
+];
+
+function onPlainKey(app: App, e: KeyboardEvent, id: string): boolean {
+  const rule = PLAIN_KEYS.find((r) => r.when(app, e, id));
+  rule?.run(app, e, id);
+  return rule !== undefined;
+}
+
+function handleChartKey(app: App, e: KeyboardEvent, id: string): boolean {
+  if (e.ctrlKey || e.metaKey) {
+    return !e.altKey && onModKey(app, e.key, id);
+  }
+  return e.altKey ? onAltKey(app, e.key, id) : onPlainKey(app, e, id);
+}
+
+// with the print dialog open, only moving the selection (to pick a branch) is left
+function printDialogBlocks(app: App, e: KeyboardEvent): boolean {
+  const mod = e.ctrlKey || e.metaKey || e.altKey;
+  return app.printPanel.isOpen && (mod || !SELECTION_KEY.test(e.key));
 }
 
 function chartKeys(app: App, e: KeyboardEvent): void {
   const id = app.chart.selected;
-  if (!id || app.overlays.busy) {
+  if (!id || app.overlays.busy || printDialogBlocks(app, e)) {
     return;
   }
-  const mod = e.ctrlKey || e.metaKey;
-  // with the print dialog open, only moving the selection (to pick a branch) is left
-  if (app.printPanel.isOpen && (mod || e.altKey || !SELECTION_KEY.test(e.key))) {
-    return;
-  }
-
-  let handled: boolean;
-  if (mod) {
-    handled = !e.altKey && onModKey(app, e.key, id);
-  }
-  else if (e.altKey) {
-    handled = onAltKey(app, e.key, id);
-  }
-  else {
-    handled = onPlainKey(app, e, id);
-  }
-  if (handled) {
+  if (handleChartKey(app, e, id)) {
     e.preventDefault();
   }
 }

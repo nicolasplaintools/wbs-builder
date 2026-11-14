@@ -43,29 +43,33 @@ function loadFonts(base: string): Promise<LoadedFont[]> {
   return fontCache;
 }
 
-// header, crop marks at the corners of the printable area, and the labels of the neighbouring sheets
-function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
-  meta: { title: string; date: string; progress?: string | undefined }): void {
-  const M = MARGIN_MM;
-  const { w: pw, h: ph } = pl.printable;
-  doc.setTextColor(0);
-  doc.setDrawColor(0);
+interface SheetCtx {
+  doc: jsPDF; model: PrintModel; pl: Plan; size: Size; orientation: 'p' | 'l'; title: string; date: string;
+  heading: ReturnType<typeof progressHeading> | undefined;
+}
 
+function drawHeader(c: SheetCtx, t: Tile): void {
+  const { doc, size } = c;
+  const M = MARGIN_MM;
   doc.setFont(SANS, 'bold');
   doc.setFontSize(9);
   const room = size.w - 2 * M - 62;
-  let title = meta.title;
+  let title = c.title;
   while (title.length > 4 && doc.getTextWidth(title) > room) {
     title = title.slice(0, -2);
   }
-  doc.text(title === meta.title ? title : title.trimEnd() + '…', M, 6.5);
+  doc.text(title === c.title ? title : title.trimEnd() + '…', M, 6.5);
   doc.setFont(SANS, 'normal');
   doc.setFontSize(8);
-  doc.text(`Sheet ${t.label} · ${meta.date}`, size.w - M, 6.5, { align: 'right' });
-  if (meta.progress) {
-    doc.text(meta.progress, M + 3, 10.4);
+  doc.text(`Sheet ${t.label} · ${c.date}`, size.w - M, 6.5, { align: 'right' });
+  if (c.heading) {
+    doc.text(c.heading, M + 3, 10.4);
   } // clear of the crop mark at the corner
+}
 
+function drawCropMarks(doc: jsPDF, pl: Plan): void {
+  const M = MARGIN_MM;
+  const { w: pw, h: ph } = pl.printable;
   doc.setLineWidth(0.2);
   for (const [cx, cy] of [[M, M], [M + pw, M], [M, M + ph], [M + pw, M + ph]]) {
     const dx = cx === M ? -1 : 1;
@@ -73,7 +77,12 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
     doc.line(cx + dx, cy, cx + dx * 4, cy);
     doc.line(cx, cy + dy, cx, cy + dy * 4);
   }
+}
 
+// the label of each neighbouring sheet, in the margin on its side
+function drawNeighbours(doc: jsPDF, t: Tile, pl: Plan): void {
+  const M = MARGIN_MM;
+  const { w: pw, h: ph } = pl.printable;
   doc.setFontSize(7);
   const lab = (row: number, col: number) => `${rowLetter(row)}${col + 1}`;
   if (t.col > 0) {
@@ -88,6 +97,15 @@ function drawFurniture(doc: jsPDF, t: Tile, pl: Plan, size: Size,
   if (t.row < pl.rows - 1) {
     doc.text(`v ${lab(t.row + 1, t.col)}`, M + pw / 2, M + ph + 5.5, { align: 'center' });
   }
+}
+
+// header, crop marks at the corners of the printable area, and the labels of the neighbouring sheets
+function drawFurniture(c: SheetCtx, t: Tile): void {
+  c.doc.setTextColor(0);
+  c.doc.setDrawColor(0);
+  drawHeader(c, t);
+  drawCropMarks(c.doc, c.pl);
+  drawNeighbours(c.doc, t, c.pl);
 }
 
 // the status marks of the Progress view, in black and white, on the first sheet below the printable area
@@ -167,11 +185,6 @@ export interface ExportOptions {
   signal?: AbortSignal;
 }
 
-interface SheetCtx {
-  doc: jsPDF; model: PrintModel; pl: Plan; size: Size; orientation: 'p' | 'l'; title: string; date: string;
-  heading: ReturnType<typeof progressHeading> | undefined;
-}
-
 // one sheet: furniture, the shapes through svg2pdf, then the texts
 async function drawSheet(c: SheetCtx, i: number, clock: (key: string, t0: number) => void): Promise<void> {
   const { doc, model, pl, size } = c;
@@ -179,7 +192,7 @@ async function drawSheet(c: SheetCtx, i: number, clock: (key: string, t0: number
   if (i > 0) {
     doc.addPage([size.w, size.h], c.orientation);
   }
-  drawFurniture(doc, tile, pl, size, { title: c.title, date: c.date, progress: c.heading });
+  drawFurniture(c, tile);
   if (c.heading && i === 0) {
     drawLegend(doc, size);
   }
@@ -205,40 +218,57 @@ function newDocument(size: Size, orientation: 'p' | 'l', docTitle: string, fonts
   return doc;
 }
 
-export async function exportPdf({
-  tree, rootId = tree.rootId, content = 'full', view = 'plan', paper = 'A4', orientation = 'landscape', scale,
-  overlapMm = 5,
-  measureText, title, date, fontBase = 'fonts/', onProgress, signal,
-}: ExportOptions): Promise<{ blob: Blob; sheets: number; timings: Record<string, number> }> {
-  const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
-  const clock = (key: string, t0: number): void => {
-    t[key] += performance.now() - t0;
-  };
-  let t0 = performance.now();
-  const fonts = await loadFonts(fontBase);
-  clock('fonts', t0);
-  t0 = performance.now();
+const EXPORT_DEFAULTS: Required<Pick<ExportOptions, 'content' | 'view' | 'paper' | 'orientation' | 'overlapMm'
+| 'fontBase'>> = { content: 'full', view: 'plan', paper: 'A4', orientation: 'landscape', overlapMm: 5,
+  fontBase: 'fonts/' };
+
+const withDefaults = (o: ExportOptions) => ({ ...EXPORT_DEFAULTS, ...o, rootId: o.rootId ?? o.tree.rootId });
+type Resolved = ReturnType<typeof withDefaults>;
+type Clock = (key: string, t0: number) => void;
+
+// the print model, the sheet plan and the empty document they are drawn into
+function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx {
+  const { tree, rootId, content, view, measureText } = o;
+  const t0 = performance.now();
   const model = buildPrintModel(tree, { rootId, content, view, measureText });
   const heading = model.view === 'progress'
     ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
       rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
-  const pl = plan({ bounds: model.bounds, paper, orientation, scale, overlapMm });
-  const size = sheetSize(paper, orientation);
-  const o = orientation === 'portrait' ? 'p' : 'l';
+  const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: o.scale,
+    overlapMm: o.overlapMm });
+  const size = sheetSize(o.paper, o.orientation);
+  const orientation = o.orientation === 'portrait' ? 'p' : 'l';
   clock('model', t0);
-  const doc = newDocument(size, o, `${title} (${heading ? 'WBS progress' : 'WBS'})`, fonts);
-  const sheet: SheetCtx = { doc, model, pl, size, orientation: o, title, date, heading };
+  const doc = newDocument(size, orientation, `${o.title} (${heading ? 'WBS progress' : 'WBS'})`, fonts);
+  return { doc, model, pl, size, orientation, title: o.title, date: o.date, heading };
+}
 
+async function drawSheets(sheet: SheetCtx, o: Resolved, clock: Clock): Promise<void> {
+  const { pl } = sheet;
   for (let i = 0; i < pl.tiles.length; i++) {
-    if (signal?.aborted) {
+    if (o.signal?.aborted) {
       throw new DOMException('Cancelled', 'AbortError');
     }
     await drawSheet(sheet, i, clock);
-    onProgress?.(i + 1, pl.count);
+    o.onProgress?.(i + 1, pl.count);
     await new Promise<void>((r) => setTimeout(r)); // let the page repaint between sheets
   }
+}
+
+export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; sheets: number;
+  timings: Record<string, number> }> {
+  const o = withDefaults(opts);
+  const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
+  const clock: Clock = (key, t0) => {
+    t[key] += performance.now() - t0;
+  };
+  let t0 = performance.now();
+  const fonts = await loadFonts(o.fontBase);
+  clock('fonts', t0);
+  const sheet = sheetContext(o, fonts, clock);
+  await drawSheets(sheet, o, clock);
   t0 = performance.now();
-  const blob = doc.output('blob');
+  const blob = sheet.doc.output('blob');
   clock('output', t0);
-  return { blob, sheets: pl.count, timings: t };
+  return { blob, sheets: sheet.pl.count, timings: t };
 }

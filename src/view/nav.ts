@@ -30,6 +30,30 @@ function neighbourOnLevel(result: LayoutResult, id: string, key: string): Step {
   return row[j] ? { select: row[j].id } : null;
 }
 
+function stepUp(tree: Tree, _result: LayoutResult, id: string): Step {
+  const parent = parentOf(tree, id);
+  return parent ? { select: parent } : null;
+}
+
+function stepDown(tree: Tree, result: LayoutResult, id: string): Step {
+  const n = element(tree, id);
+  if (n.collapsed && n.children.length) {
+    return { expand: id };
+  }
+  const first = n.children.find((i) => result.nodes.has(i));
+  return first ? { select: first } : null;
+}
+
+const sideways = (_tree: Tree, result: LayoutResult, id: string, key: string): Step =>
+  neighbourOnLevel(result, id, key);
+
+const ELEMENT_STEPS: Record<string, (tree: Tree, result: LayoutResult, id: string, key: string) => Step> = {
+  ArrowUp: stepUp,
+  ArrowDown: stepDown,
+  ArrowLeft: sideways,
+  ArrowRight: sideways,
+};
+
 // -> { select: id } | { expand: id } | null
 //   Up: parent (activities: the previous activity, then the work package)
 //   Down: first visible child (a collapsed node expands first); activities: the next activity
@@ -38,24 +62,9 @@ export function navigate(tree: Tree, result: LayoutResult, id: string, key: stri
   if (key === 'Home') {
     return { select: tree.rootId };
   }
-  const n = node(tree, id);
-  if (n.type === 'activity') {
+  if (node(tree, id).type === 'activity') {
     return navigateActivity(tree, result, id, key);
   }
-
-  if (key === 'ArrowUp') {
-    const parent = parentOf(tree, id);
-    return parent ? { select: parent } : null;
-  }
-  if (key === 'ArrowDown') {
-    if (n.collapsed && n.children.length) {
-      return { expand: id };
-    }
-    const first = n.children.find((i) => result.nodes.has(i));
-    return first ? { select: first } : null;
-  }
-  if (key === 'ArrowLeft' || key === 'ArrowRight') {
-    return neighbourOnLevel(result, id, key);
-  }
-  return null;
+  const step = Object.hasOwn(ELEMENT_STEPS, key) ? ELEMENT_STEPS[key] : undefined;
+  return step ? step(tree, result, id, key) : null;
 }

@@ -161,27 +161,31 @@ export const canSetRough = (tree: Tree, id: string): boolean => {
   return n.type === 'element' && id !== tree.rootId && n.children.length === 0;
 };
 
+// why a node of this type cannot go to another parent, if it cannot
+function typeRefusal(tree: Tree, n: WbsNode, newParentId: string): string | null {
+  if (n.type === 'element' && !canAddElement(tree, newParentId)) {
+    return 'A work package holds activities, so it cannot take child packages.';
+  }
+  if (n.type === 'activity' && !canAddActivity(tree, newParentId)) {
+    return 'Activities go only onto work packages or planning packages.';
+  }
+  return null;
+}
+
 // { ok: true } or { ok: false, reason }
 export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
-  const n = node(tree, id);
+  const refuse = (reason: string): Verdict => ({ ok: false, reason });
   if (id === tree.rootId) {
-    return { ok: false, reason: 'The project root cannot be moved.' };
+    return refuse('The project root cannot be moved.');
   }
-  const target = node(tree, newParentId);
-  if (target.type === 'activity') {
-    return { ok: false, reason: 'Nothing can be dropped onto an activity.' };
+  if (node(tree, newParentId).type === 'activity') {
+    return refuse('Nothing can be dropped onto an activity.');
   }
   if (id === newParentId || isDescendant(tree, newParentId, id)) {
-    return { ok: false, reason: 'A node cannot move into its own subtree.' };
+    return refuse('A node cannot move into its own subtree.');
   }
-  const sameParent = parentOf(tree, id) === newParentId;
-  if (n.type === 'element' && !sameParent && !canAddElement(tree, newParentId)) {
-    return { ok: false, reason: 'A work package holds activities, so it cannot take child packages.' };
-  }
-  if (n.type === 'activity' && !sameParent && !canAddActivity(tree, newParentId)) {
-    return { ok: false, reason: 'Activities go only onto work packages or planning packages.' };
-  }
-  return { ok: true };
+  const reason = parentOf(tree, id) === newParentId ? null : typeRefusal(tree, node(tree, id), newParentId);
+  return reason ? refuse(reason) : { ok: true };
 }
 
 export const validHoursPerDay = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
