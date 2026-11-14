@@ -6,7 +6,7 @@ import {
 import { codes } from '../src/model/numbering.js';
 import { rollup, toUnit } from '../src/model/rollup.js';
 import { ModelError, createTree, kind, level, canAddActivity, canAddElement, type Tree } from '../src/model/tree.js';
-import { asAct, asEl, sample } from './helpers.js';
+import { asAct, asEl, nodesOf, sample } from './helpers.js';
 
 const hours = (t: Tree, id: string): number => rollup(t).get(id)!.hours;
 const snapshot = (t: Tree): string => JSON.stringify([Object.entries(t.nodes).sort(([x], [y]) => x.localeCompare(y)),
@@ -51,7 +51,7 @@ test('every parent total equals the sum of its children', () => {
   h.execute(addActivity(b1, 'Extra', { value: 1.5, unit: 'pd' }));
   h.execute(addElement(b, 'B2'));
   const r = rollup(tree);
-  for (const n of Object.values(tree.nodes)) {
+  for (const n of nodesOf(tree)) {
     if (n.type === 'element' && n.children.length) {
       assert.equal(r.get(n.id)!.hours, n.children.reduce((s, c) => s + r.get(c)!.hours, 0));
     }
@@ -162,7 +162,7 @@ test('names are required and trimmed; the root cannot be deleted', () => {
   const { tree, h, root, a } = sample();
   assert.throws(() => h.execute(rename(a, '   ')), ModelError);
   h.execute(rename(a, '  Back end '));
-  assert.equal(tree.nodes[a].name, 'Back end');
+  assert.equal(tree.nodes[a]!.name, 'Back end');
   assert.throws(() => h.execute(remove(root)), ModelError);
 });
 

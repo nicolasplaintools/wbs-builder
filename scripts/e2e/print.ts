@@ -138,7 +138,7 @@ await t('PDF-06 kanji names: the dialog warns, the PDF is still made with every 
   await a.page.waitForSelector('.node:has-text("要件定義")', { state: 'attached' });
   await a.page.click('#print');
   const warn = (await a.page.textContent('.print-warnings'))!;
-  ok(/\d+ names? \(.*日本語プロジェクト.*\) use characters the PDF fonts do not have/.test(warn), `warning: ${warn}`);
+  ok(/\d+ names? \([^)]*日本語プロジェクト[^)]*\) use characters the PDF fonts do not have/.test(warn), `warning: ${warn}`);
   ok(!warn.includes('Latin only'), 'a printable name was flagged');
   const summary = (await a.page.textContent('.print-summary'))!;
   const [dl] = await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),

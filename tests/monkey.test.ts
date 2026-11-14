@@ -19,7 +19,7 @@ import { layout } from '../src/layout/layout.js';
 import { dropTarget, type DropTarget } from '../src/view/drop.js';
 import { collapseOneLevel, expandOneLevel } from '../src/model/levels.js';
 import { navigate } from '../src/view/nav.js';
-import { mulberry32, must } from './helpers.js';
+import { mulberry32, must, nodesOf } from './helpers.js';
 
 const NAMES = ['Plan', 'Build', 'Test', 'Ship', 'Docs',
   'A very long package name that has to wrap over several lines in a box', 'Ünïcödé ✓', 'x'];
@@ -55,7 +55,7 @@ function checkTree(tree: Tree, where: string): void {
     seen.add(id);
     const n = node(tree, id);
     if (n.type === 'activity') {
-      if (n.children) {
+      if ('children' in n) {
         fail('an activity has children');
       }
       activityHours += hoursOf(n.effort, tree.settings.hoursPerDay);
@@ -68,7 +68,7 @@ function checkTree(tree: Tree, where: string): void {
         || id === tree.rootId) {
         fail(`"${n.name}" holds a rough estimate but is not a planning package`);
       }
-      if (!(rough.value >= 0) || !['pd', 'ph'].includes(rough.unit)) {
+      if (rough.value < 0 || !['pd', 'ph'].includes(rough.unit)) {
         fail(`"${n.name}" has an invalid rough estimate`);
       }
       roughHours += hoursOf(rough, tree.settings.hoursPerDay);
@@ -163,7 +163,6 @@ function run(seed: number, steps: number): Tree {
   const history = new History(tree);
   const start = stripView(serialize(tree));
   const ids = () => Object.keys(tree.nodes);
-  const log = [];
   const effort = (): Effort | null => (rnd() < 0.2 ? null : { value: Math.round(rnd() * 80) / 4,
     unit: pick<Unit>(['pd', 'ph']) });
   const name = () => (rnd() < 0.15 ? pick(HOSTILE) : pick(NAMES));
@@ -180,7 +179,6 @@ function run(seed: number, steps: number): Tree {
     ]);
     const before = JSON.stringify(serialize(tree));
     const label = `seed ${seed} step ${step} ${action}`;
-    log.push(label);
     let refused = false;
     try {
       switch (action) {
@@ -270,8 +268,9 @@ function run(seed: number, steps: number): Tree {
   }
 
   // undo everything: back to the empty project; redo everything: back to the newest state
-  while (history.canRedo) {
-    history.redo();
+  let redone = true;
+  while (redone) {
+    redone = history.redo();
   }
   const end = JSON.stringify(stripView(serialize(tree)));
   while (history.canUndo) {
@@ -302,7 +301,7 @@ test('monkey: the outline round trip survives random trees', () => {
   for (const seed of seeds) {
     const tree = run(seed, 60);
     // outline files cannot carry every character, so use trees whose names are safe in that format
-    for (const n of Object.values(tree.nodes)) {
+    for (const n of nodesOf(tree)) {
       n.name = n.name.replace(/[|\t]/g, ' ').replace(/^[-\s]+/, '').trim()
       || 'n';
     }

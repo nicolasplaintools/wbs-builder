@@ -5,7 +5,7 @@ import { type ElementNode } from '../src/model/tree.js';
 import { codes } from '../src/model/numbering.js';
 import { parseFile, serialize, toJson } from '../src/io/file.js';
 import { parseOutline } from '../src/io/outline.js';
-import { asAct, must } from './helpers.js';
+import { asAct, must, nodesOf } from './helpers.js';
 import { type Raw, pd, total, sampleTree } from './spec-helpers.js';
 
 // ---- files ----
@@ -153,7 +153,7 @@ test('OUT-12/13 effort formats', () => {
 test('OUT-14 a pipe inside the name: the last | is the effort', () => {
   const r = parseOutline('P\n  A\n    - A | B | 3pd');
   assert.equal(r.errors.length, 0);
-  assert.equal(must(Object.values(must(r.tree).nodes).find((n) => n.type === 'activity')).name, 'A | B');
+  assert.equal(must(nodesOf(must(r.tree)).find((n) => n.type === 'activity')).name, 'A | B');
 });
 
 test('OUT-16 bullets: only "- " marks an activity; empty names are errors', () => {

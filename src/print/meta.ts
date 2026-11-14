@@ -4,14 +4,32 @@ import { node, parentOf, type Tree, type View, type WbsNode } from '../model/tre
 import { GLYPHS } from './glyphs.js';
 import { ELEM, PLAN, PROG } from '../model/vocab.js';
 
+const pad2 = (v: number): string => String(v).padStart(2, '0');
+
 export const isoDate = (d = new Date()): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  [d.getFullYear(), pad2(d.getMonth() + 1), pad2(d.getDate())].join('-');
+
+const MAX_BASE = 80; // characters of the project name kept in the file name
+
+// removes the characters of `set` from the ends of s (the start only, the end only, or both)
+function trimSet(s: string, set: string, ends: 'start' | 'end' | 'both' = 'both'): string {
+  let a = 0;
+  let b = s.length;
+  while (ends !== 'end' && a < b && set.includes(s[a])) {
+    a++;
+  }
+  while (ends !== 'start' && b > a && set.includes(s[b - 1])) {
+    b--;
+  }
+  return s.slice(a, b);
+}
 
 // <project>-wbs-<yyyy-mm-dd>.pdf, and -progress before the extension for a Progress print
 export const pdfFileName = (projectName: string, date = new Date(), view: View = PLAN): string => {
-  const base = projectName.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0,
-    80).replace(/-+$/, '');
-  return `${base ? `${base}-wbs` : 'wbs'}-${isoDate(date)}${view === PROG ? '-progress' : ''}.pdf`;
+  const safe = trimSet(projectName.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-'), '-.');
+  const base = trimSet(safe.slice(0, MAX_BASE), '-', 'end');
+  const stem = base ? `${base}-wbs` : 'wbs';
+  return `${stem}-${isoDate(date)}${view === PROG ? '-progress' : ''}.pdf`;
 };
 
 // sheet header: the project name, or for a branch "1.1 Back end, in 1 Project Alpha › 1.1 Back end"

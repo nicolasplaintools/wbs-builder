@@ -41,6 +41,9 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
     }
     const open = indexedDB.open.bind(indexedDB);
     let first = true;
+    const later = (req: IDBOpenDBRequest, f: (e: Event) => void, e: Event): void => {
+      setTimeout(() => f.call(req, e), 3500);
+    };
     indexedDB.open = (name: string, version?: number) => {
       const req = open(name, version);
       if (!first) {
@@ -50,7 +53,7 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
       let handler: ((e: Event) => void) | null = null;
       const set = (f: (e: Event) => void): void => {
         handler = f;
-        req.addEventListener('success', (e) => setTimeout(() => f.call(req, e), 3500));
+        req.addEventListener('success', (e) => later(req, f, e));
       };
       Object.defineProperty(req, 'onsuccess', { configurable: true, get: () => handler, set });
       return req;
@@ -65,7 +68,7 @@ await t('AUT-02b a slow database at start still brings the saved project back (b
   await a.page.evaluate(() => localStorage.setItem('slow-idb', '1'));
   await a.page.reload();
   await a.page.waitForSelector('.node');
-  await a.page.waitForFunction(() => document.body.textContent?.includes('Saved before the slow start'), null,
+  await a.page.waitForFunction(() => document.body.textContent.includes('Saved before the slow start'), null,
     { timeout: 10000 });
   ok((await a.names()).includes('Saved before the slow start'), 'the saved project did not come back');
 });

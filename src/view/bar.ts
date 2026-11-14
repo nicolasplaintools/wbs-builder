@@ -73,7 +73,7 @@ function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefin
   el.replaceChildren(form);
   el.hidden = false;
   el.classList.remove('error');
-  (Object.values(inputs)[0] ?? form.querySelector('button'))?.focus();
+  (Object.values(inputs).at(0) ?? form.querySelector('button'))?.focus();
 }
 
 export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void } = {}) {

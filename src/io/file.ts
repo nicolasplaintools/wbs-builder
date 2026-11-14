@@ -2,8 +2,8 @@
 // Progress is optional: an activity may carry "actual" and "remaining", the project a "view"; plan-only files stay as
 // they were.
 import { codes } from '../model/numbering.js';
-import { ModelError, cleanName, isUnit, subtreeIds, validEffort, validHoursPerDay, type Tree,
-  type Effort, type Unit, type View, type WbsNode } from '../model/tree.js';
+import { ModelError, cleanName, isUnit, node, subtreeIds, validEffort, validHoursPerDay, type Tree,
+  type Effort, type View, type WbsNode } from '../model/tree.js';
 import { ACT, ELEM, PLAN, PROG } from '../model/vocab.js';
 
 export interface WbsFile {
@@ -24,7 +24,7 @@ export function serialize(tree: Tree): WbsFile {
     version: VERSION,
     project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === PROG ? { view: tree.view } : {}) },
     nodes: subtreeIds(tree, tree.rootId).map((id) => {
-      const n = structuredClone(tree.nodes[id]);
+      const n = structuredClone(node(tree, id));
       if (n.type === ACT) { // progress is written only when recorded
         if (!n.actual) {
           delete n.actual;
@@ -42,9 +42,9 @@ export const toJson = (tree: Tree): string => JSON.stringify(serialize(tree), nu
 
 const RESERVED = new Set(['__proto__', 'constructor', 'prototype']);
 
-const fail = (msg: string): never => {
+function fail(msg: string): never {
   throw new FileError(msg);
-};
+}
 
 // a file read from disk is untrusted: everything below is checked before it is trusted
 type Rec = Record<string, unknown>;
@@ -83,8 +83,8 @@ function parseElement(id: string, name: string, n: Rec): ElementNode {
   if (!validEffort(rough)) {
     fail(`Package ${id} has an invalid rough estimate.`);
   }
-  return { id, type: ELEM, name, children: [...(children as string[])], collapsed: !!n['collapsed'],
-    roughEffort: rough as Effort | null };
+  return { id, type: ELEM, name, children: [...(children)], collapsed: !!n['collapsed'],
+    roughEffort: rough };
 }
 
 function parseActivity(id: string, name: string, n: Rec, dropped: string[]): WbsNode {
@@ -92,14 +92,14 @@ function parseActivity(id: string, name: string, n: Rec, dropped: string[]): Wbs
   if (!validEffort(effort)) {
     fail(`Activity ${id} has an invalid effort.`);
   }
-  return { id, type: ACT, name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
+  return { id, type: ACT, name, effort: effort, ...progressOf(n, id, dropped) };
 }
 
 function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) {
     fail('A node has no id.');
   }
-  const n = raw as Rec;
+  const n = raw;
   const id = n['id'] as string;
   if (RESERVED.has(id)) {
     fail(`The node id ${id} is not allowed.`);
@@ -111,7 +111,7 @@ function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
   if (typeof typed !== 'string' || !cleanName(typed)) {
     fail(`Node ${id} has no name.`);
   }
-  const name = cleanName(typed as string); // names are cut at NAME_MAX characters, like typed ones
+  const name = cleanName(typed); // names are cut at NAME_MAX characters, like typed ones
   if (n['type'] === ELEM) {
     tree.nodes[id] = parseElement(id, name, n);
   }
@@ -145,7 +145,8 @@ function checkVersion(version: unknown): void {
   if (typeof version === 'number' && Number.isInteger(version) && version > VERSION) {
     fail(`This file was made with a newer version (${version}); this app reads version ${VERSION}.`);
   }
-  fail(`Invalid file version ${JSON.stringify(version) ?? 'missing'}; this app reads version ${VERSION}.`);
+  const shown = version === undefined ? 'missing' : JSON.stringify(version);
+  fail(`Invalid file version ${shown}; this app reads version ${VERSION}.`);
 }
 
 // an empty tree with the file's settings; the nodes are added by the caller
@@ -158,7 +159,7 @@ function emptyTree(project: Rec, nodeCount: number): Tree {
     fail('Invalid display unit.');
   }
   return {
-    settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
+    settings: { hoursPerDay: hoursPerDay, displayUnit: displayUnit },
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
     view: project['view'] === PROG ? PROG : PLAN,
@@ -189,7 +190,7 @@ function linkTree(tree: Tree, nodeCount: number): void {
       fail(`Node ${id} appears more than once in the tree.`);
     }
     seen.add(id);
-    const n = tree.nodes[id];
+    const n = node(tree, id);
     if (n.type !== ELEM) {
       return;
     }
@@ -200,7 +201,7 @@ function linkTree(tree: Tree, nodeCount: number): void {
         fail(`Node ${id} lists a missing child ${c}.`);
       }
       tree.parents.set(c, id);
-      if (child?.type === ACT) {
+      if (child.type === ACT) {
         activities++;
       }
       walk(c);
@@ -219,14 +220,14 @@ export function parseFileChecked(input: unknown): { tree: Tree; warnings: string
   if (!isRec(data) || data['format'] !== FORMAT) {
     fail('This is not a WBS file.');
   }
-  const file = data as Rec;
+  const file = data;
   checkVersion(file['version']);
   const { project, nodes } = file;
   if (!isRec(project) || !Array.isArray(nodes)) {
     fail('The file is missing its project or nodes.');
   }
   const list = nodes as unknown[];
-  const tree = emptyTree(project as Rec, list.length);
+  const tree = emptyTree(project, list.length);
   const dropped: string[] = [];
   for (const raw of list) {
     parseNode(tree, raw, dropped);

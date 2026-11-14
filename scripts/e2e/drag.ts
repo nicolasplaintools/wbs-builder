@@ -55,6 +55,7 @@ await t('MOV-01 drop on a summary or planning package: last child, indicator sho
   eq(await codeOf(a, 'Prototype'), '1.2.2', 'existing children keep their place');
   await dragOnto(a, 'Testing', 'Go live');
   eq(await codeOf(a, 'Go live'), '1.4.1', 'Go live moved up when Testing left');
+  // eslint-disable-next-line sonarjs/no-hardcoded-ip -- a WBS code, not an address
   eq(await codeOf(a, 'Testing'), '1.4.1.1', 'Go live (a planning package) took Testing as its child');
 });
 

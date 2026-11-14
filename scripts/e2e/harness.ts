@@ -57,7 +57,7 @@ async function open(
   const app = {
     page, context, errors,
     labels: () => page.$$eval('.node', (g) => g.map((n) => n.getAttribute('aria-label') ?? '')),
-    names: () => page.$$eval('.node .name', (g) => g.map((n) => n.textContent ?? '')),
+    names: () => page.$$eval('.node .name', (g) => g.map((n) => n.textContent)),
     count: () => page.locator('.node').count(),
     // by name prefix, so "Design" is not "Website Redesign"
     node: (text: string): Locator => page.locator(`.node[aria-label*=" ${text}"]`).first(),

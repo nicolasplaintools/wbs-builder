@@ -46,10 +46,10 @@ export default tseslint.config(
   ...tseslint.configs.recommendedTypeChecked,
   sonarjs.configs.recommended,
   {
-    // sonarjs findings are leads to review, not build failures
+    // every sonarjs finding fails the build; the few that do not fit this code are switched off below
     rules: Object.fromEntries(Object.entries(sonarjs.configs.recommended.rules ?? {})
       .filter(([, level]) => level !== 'off' && level !== 0)
-      .map(([r]) => [r, 'warn'])),
+      .map(([r]) => [r, 'error'])),
   },
   {
     plugins: { local: { rules: { 'max-imports': maxImports } } },
@@ -63,14 +63,14 @@ export default tseslint.config(
       indent: ['error', 2, { SwitchCase: 1, ignoredNodes: ['TemplateLiteral *'] }],
       'no-trailing-spaces': 'error',
       'brace-style': ['error', 'stroustrup'], // a block's statements always sit on their own indented lines
-      // code-smell checks: function length, complexity, depth and parameter count fail the build; the rest warn
+      // code-smell checks all fail the build
       complexity: ['error', 10],
       'max-depth': ['error', 3],
       'max-params': ['error', 4],
       'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
-      '@typescript-eslint/no-unnecessary-condition': 'warn',
-      '@typescript-eslint/no-deprecated': 'warn',
-      '@typescript-eslint/no-dynamic-delete': 'warn',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      '@typescript-eslint/no-deprecated': 'error',
+      '@typescript-eslint/no-dynamic-delete': 'error',
       // too stylistic for this code base
       'sonarjs/no-nested-conditional': 'off',
       // `x?: T | undefined` states the intent, and is the same type while exactOptionalPropertyTypes is off
@@ -106,6 +106,7 @@ export default tseslint.config(
       'max-params': 'off',
       'max-lines-per-function': 'off',
       'sonarjs/cognitive-complexity': 'off',
+      'sonarjs/super-linear-regex': 'off', // they match their own fixtures, never untrusted text
     },
   },
   {

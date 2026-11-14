@@ -142,7 +142,8 @@ class Layouter {
     const rowHeight = this.rowHeights();
     const byDepth: HierarchyPointNode<string>[][] = [];
     this.pt.each((d) => {
-      (byDepth[d.depth] ??= []).push(d);
+      byDepth[d.depth] ??= [];
+      byDepth[d.depth].push(d);
     });
     const rowTop: number[] = [];
     byDepth.forEach((row, r) => {

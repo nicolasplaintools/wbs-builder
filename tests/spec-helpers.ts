@@ -5,7 +5,7 @@ import { rollup, toUnit } from '../src/model/rollup.js';
 import { asEl } from './helpers.js';
 
 // hand-damaged file contents in the file-format cases are deliberately loosely typed
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any, sonarjs/redundant-type-aliases
 export type Raw = any;
 
 export const pd = (value: number): Effort => ({ value, unit: 'pd' });

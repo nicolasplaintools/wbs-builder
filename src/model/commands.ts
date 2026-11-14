@@ -1,7 +1,7 @@
 // Every edit is a command with do/undo, so undo, redo and autosave share one path.
 import {
-  ModelError, UNITS, attach, canAddActivity, canAddElement, canMove, canSetRough, detach, element, makeActivity,
-  makeElement, node, removeSubtree, restoreSubtree, validEffort, validHoursPerDay,
+  ModelError, UNITS, attach, canAddActivity, canAddElement, canMove, canSetRough, detach, dropNode, element,
+  makeActivity, makeElement, node, removeSubtree, restoreSubtree, validEffort, validHoursPerDay,
   type ActivityNode, type ElementNode, type Effort, type Removed, type Settings, type Tree,
 } from './tree.js';
 import { ACT } from './vocab.js';
@@ -51,7 +51,7 @@ export function addElement(parentId: string, name: string, index?: number): Comm
     },
     undo(t: Tree) {
       detach(t, n!.id);
-      delete t.nodes[n!.id];
+      dropNode(t, n!.id);
       giveRough(t, parentId, rough);
     },
   };
@@ -78,7 +78,7 @@ export function addActivity(parentId: string, name: string, effort: Effort | nul
     },
     undo(t: Tree) {
       detach(t, n!.id);
-      delete t.nodes[n!.id];
+      dropNode(t, n!.id);
       giveRough(t, parentId, rough);
     },
   };
@@ -223,7 +223,8 @@ export function composite(label: string, cmds: Command[]): Command {
         }
       }
       catch (e) {
-        done.reverse().forEach((c) => c.undo(t));
+        done.reverse();
+        done.forEach((c) => c.undo(t));
         throw e;
       }
     },

@@ -4,7 +4,7 @@ import { History, addActivity, addElement } from '../src/model/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src/model/levels.js';
 import { createTree, setCollapsed } from '../src/model/tree.js';
 import { estimateLines, layout, type LayoutResult, type Placed } from '../src/layout/layout.js';
-import { asEl, sample } from './helpers.js';
+import { asEl, nodesOf, sample } from './helpers.js';
 import { demoTree } from '../src/io/demo.js';
 
 const overlaps = (a: Placed, b: Placed): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
@@ -88,7 +88,7 @@ test('layout: names wrap to at most 3 lines and grow the node', () => {
   assert.equal(estimateLines('x'.repeat(200), 28, 3), 3);
   assert.equal(estimateLines('', 28, 3), 1);
   const { tree, a } = sample();
-  tree.nodes[a].name = 'A very long deliverable name that must wrap onto several lines';
+  tree.nodes[a]!.name = 'A very long deliverable name that must wrap onto several lines';
   const long = layout(tree).nodes.get(a)!;
   const short = layout(sample().tree).nodes.get(sample().a)!;
   assert.ok(long.h > short.h);
@@ -132,7 +132,7 @@ test('levels: 5-level tree, 3 collapses leave root + children, expand returns th
   }
   assert.equal(visibleDepth(tree), 5);
   assert.equal(expandOneLevel(tree), false);
-  assert.ok(Object.values(tree.nodes).every((n) => n.type === 'activity' || !n.collapsed));
+  assert.ok(nodesOf(tree).every((n) => n.type === 'activity' || !n.collapsed));
 });
 
 test('levels: expand makes progress when only a shallow node was collapsed by hand', () => {

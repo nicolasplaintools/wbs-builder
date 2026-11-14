@@ -55,7 +55,7 @@ test('markers: incomplete mark above missing estimates', () => {
 
 test('tiles only contain what touches them, and text is escaped', () => {
   const { tree, a } = sample();
-  tree.nodes[a].name = 'R&D <draft> "x"';
+  tree.nodes[a]!.name = 'R&D <draft> "x"';
   const m = buildPrintModel(tree);
   const full = tileSvg(m, all(m));
   assert.ok(full.includes('R&amp;D &lt;draft&gt; &quot;x&quot;'));

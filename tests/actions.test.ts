@@ -11,7 +11,7 @@ test('add child opens a collapsed parent and gives the node its placeholder name
   setCollapsed(tree, b, true);
   const id = addChildElement(h, b);
   assert.equal(asEl(tree, b).collapsed, false);
-  assert.equal(tree.nodes[id].name, NEW_ELEMENT_NAME);
+  assert.equal(tree.nodes[id]!.name, NEW_ELEMENT_NAME);
   const act = addChildActivity(h, b1);
   assert.equal(kind(tree, b1), 'workPackage');
   h.undo();
@@ -23,10 +23,10 @@ test('editNode applies name and effort as one undo step and ignores empty names'
   const steps = h.undoStack.length;
   assert.equal(editNode(h, a1, { name: ' Design API ', effort: { value: 5, unit: 'ph' } }), true);
   assert.equal(h.undoStack.length, steps + 1);
-  assert.equal(tree.nodes[a1].name, 'Design API');
+  assert.equal(tree.nodes[a1]!.name, 'Design API');
   assert.deepEqual(asAct(tree, a1).effort, { value: 5, unit: 'ph' });
   h.undo();
-  assert.equal(tree.nodes[a1].name, 'Design');
+  assert.equal(tree.nodes[a1]!.name, 'Design');
   assert.deepEqual(asAct(tree, a1).effort, { value: 3, unit: 'pd' });
   assert.equal(editNode(h, a1, { name: '   ' }), false); // reverts: nothing changes
   assert.equal(editNode(h, a1, { name: 'Design', effort: { value: 3, unit: 'pd' } }), false);

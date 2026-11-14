@@ -12,9 +12,9 @@ const ratio = (a: string, b: string): number => {
   return (x + 0.05) / (y + 0.05);
 };
 const tokens = (block: string): Record<string,
-  string> => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
-const light = tokens(css.match(/:root\s*\{[^}]*\}/)![0]);
-const dark = tokens(css.match(/:root\[data-theme="dark"\]\s*\{[^}]*\}/)![0]);
+  string> => Object.fromEntries([...block.matchAll(/--([\w-]+): ?(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
+const light = tokens(/:root\s*\{[^}]*\}/.exec(css)![0]);
+const dark = tokens(/:root\[data-theme="dark"\]\s*\{[^}]*\}/.exec(css)![0]);
 const pairs: [string, string][] = [['ink', 'canvas'], ['ink', 'node'], ['muted', 'canvas'], ['muted', 'node'],
   ['accent', 'canvas'], ['accent', 'node'], ['accent', 'accent-tint'], ['ink', 'accent-tint'], ['danger', 'canvas'],
   ['ink', 'activity'], ['muted', 'activity'], ['ink', 'root-fill'], ['muted', 'root-fill'],

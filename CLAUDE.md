@@ -21,8 +21,9 @@
 - A function is at most 50 code lines (`max-lines-per-function`, an error; nested functions count, so large closures
   become classes of small methods), `complexity` is at most 10, `max-depth` 3 and `max-params` 4 (all errors; group extra
   parameters into an object). Prefer early returns and lookup tables (an object or array of handlers) over long `if`/`else if` chains; do not use `switch`
-  (fall-through, shared block scope). Other limits are warnings: sonarjs cognitive complexity 15.
-  Do not add new warnings; split the function instead.
+  (fall-through, shared block scope). sonarjs rules (cognitive complexity 15 …) are errors too, and so are
+  `no-unnecessary-condition`, `no-deprecated` and `no-dynamic-delete`. Lint has no warnings: fix the code, or disable a
+  rule on that line with a reason.
 - No bare numbers in `src/model`, `src/io` and `src/app` (`@typescript-eslint/no-magic-numbers`, error; 0, 1, 2 and -1 are
   allowed): name them as constants. The drawing code (view, print, layout) is exempt.
 - The model's words (node types, views, effort units, statuses) are constants with short names in `src/model/vocab.ts`
@@ -32,8 +33,9 @@
   Tests and scripts may use literals.
 - DOM ids looked up with `byId`/`$` are the `DomId` union in `src/view/dom.ts` (a typo is a compile error;
   `tests/dom-ids.test.ts` checks each exists in `index.html`). A new id goes into the union first.
-- Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
-  `noUncheckedIndexedAccess` is off (for example `tree.nodes[id]`) are real; keep them.
+- Untrusted input (files, storage) is validated at the edge. `Tree.nodes` is typed `WbsNode | undefined` per id, so a
+  lookup must be checked (or go through `node(tree, id)`, which throws). `noUncheckedIndexedAccess` is off, so array
+  indexes are not checked by the compiler: where an index can miss, say so in the type.
 
 ## Commits
 Small, one concern each. Run the checks above first.

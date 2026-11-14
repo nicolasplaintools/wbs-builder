@@ -96,7 +96,8 @@ export function deleteNode(history: History, id: string): string {
   const parent = parentOf(history.tree, id)!;
   const siblings = element(history.tree, parent).children;
   const i = siblings.indexOf(id);
-  const after = siblings[i + 1] ?? siblings[i - 1] ?? parent;
+  const neighbours: (string | undefined)[] = [siblings[i + 1], siblings[i - 1]];
+  const after = neighbours.find((s) => s !== undefined) ?? parent;
   history.execute(remove(id));
   return after;
 }

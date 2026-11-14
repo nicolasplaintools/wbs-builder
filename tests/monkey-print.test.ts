@@ -75,9 +75,9 @@ function assertWellFormed(svg: string, where: string): void {
   const stripped = svg.replace(/&(amp|lt|gt|quot);/g, '');
   assert.ok(!/&/.test(stripped), `${where}: a bare ampersand`);
   const stack: string[] = [];
-  for (const m of svg.matchAll(/<(\/?)([a-z]+)([^<>]*?)(\/?)>/g)) {
-    const [, close, name, , selfClose] = m;
-    if (selfClose) {
+  for (const m of svg.matchAll(/<(\/?)([a-z]+)([^<>]*)>/g)) {
+    const [, close, name, attrs] = m;
+    if (attrs.endsWith('/')) {
       continue;
     }
     if (close) {
@@ -119,7 +119,6 @@ function checkModel(tree: Tree, model: PrintModel, where: string, rnd: () => num
     if (pl.count > 120) {
       continue;
     } // keep the run fast; the geometry above already held
-    const seenNode = new Set<string>();
     for (const tile of pl.tiles) {
       const svg = tileSvg(model, tile.world);
       assertWellFormed(svg, `${w} ${tile.label}`);
@@ -131,7 +130,6 @@ function checkModel(tree: Tree, model: PrintModel, where: string, rnd: () => num
         if (!inside) {
           continue;
         }
-        seenNode.add(n.p.id);
         for (const line of n.lines) {
           assert.ok(svg.includes(`>${esc(line)}</text>`), `${w}: line "${line}" missing`);
         }

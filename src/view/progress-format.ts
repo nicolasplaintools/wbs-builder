@@ -17,7 +17,7 @@ const shown = (hours: number, unit: Unit, hoursPerDay: number): string => fmtNum
 
 // how far the forecast goes beyond the plan, as "+2" in the shown unit; '' when it does not (or nothing was planned)
 export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): string {
-  if (p.empty || !(p.planned > 0) || p.forecast - p.planned <= 1e-9) {
+  if (p.empty || p.planned <= 0 || p.forecast - p.planned <= 1e-9) {
     return '';
   }
   const v = shown(p.forecast - p.planned, unit, hoursPerDay);

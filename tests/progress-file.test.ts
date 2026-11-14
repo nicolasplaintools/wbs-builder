@@ -37,7 +37,7 @@ test('PRG-model progress and the view survive save and open, exactly', () => {
   // only recorded values are written
   const file = serialize(tree);
   const written = file.nodes.filter((n) => 'actual' in n || 'remaining' in n).map((n) => n.id);
-  assert.deepEqual(written.sort(), [a1, a2].sort());
+  assert.deepEqual(written.toSorted(), [a1, a2].toSorted());
 });
 
 test('PRG-14 invalid hand-edited progress is dropped with one warning that lists the codes', () => {
@@ -70,7 +70,7 @@ test('PRG-14 progress on a package is ignored, an unknown view falls back to pla
   const { tree: back, warnings } = parseFileChecked(file);
   assert.deepEqual(warnings, []);
   assert.equal(back.view, 'plan');
-  assert.ok(!('actual' in back.nodes[a]));
+  assert.ok(!('actual' in back.nodes[a]!));
   assert.equal(asAct(back, a1).actual ?? null, null);
   assert.ok(!/actual|remaining/.test(toJson(back)));
 });

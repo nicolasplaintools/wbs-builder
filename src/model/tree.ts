@@ -28,7 +28,7 @@ export interface Settings { hoursPerDay: number; displayUnit: Unit }
 export type View = 'plan' | 'progress';
 export interface Tree {
   settings: Settings;
-  nodes: Record<string, WbsNode>;
+  nodes: Record<string, WbsNode | undefined>;
   rootId: string;
   view: View; // what the chart shows; saved with the project but not an undo step
   seq: number;
@@ -233,12 +233,17 @@ export function detach(tree: Tree, id: string): { pid: string; index: number } {
 
 export interface Removed { at: { pid: string; index: number }; records: { n: WbsNode; pid: string | null }[] }
 
+// takes a node out of the table (the key goes, not just the value)
+export function dropNode(tree: Tree, id: string): void {
+  Reflect.deleteProperty(tree.nodes, id);
+}
+
 export function removeSubtree(tree: Tree, id: string): Removed {
   const ids = subtreeIds(tree, id);
-  const records = ids.map((i) => ({ n: tree.nodes[i], pid: parentOf(tree, i) }));
+  const records = ids.map((i) => ({ n: node(tree, i), pid: parentOf(tree, i) }));
   const at = detach(tree, id);
   for (const i of ids) {
-    delete tree.nodes[i];
+    dropNode(tree, i);
     tree.parents.delete(i);
   }
   return { at, records };

@@ -2,6 +2,9 @@ import { History, addActivity, addElement } from '../src/model/commands.js';
 import { createTree, element, node, type ActivityNode, type ElementNode, type Tree,
   type WbsNode } from '../src/model/tree.js';
 
+// every node of the tree
+export const nodesOf = (tree: Tree): WbsNode[] => Object.values(tree.nodes).filter((n): n is WbsNode => !!n);
+
 // Project > A (work package: 2 activities) , B (summary) > B1 (planning package)
 export function sample() {
   const tree = createTree('Project');
@@ -32,7 +35,7 @@ export const asAct = (tree: Tree, id: string): ActivityNode => {
   return n;
 };
 export const byName = (tree: Tree,
-  name: string): WbsNode => must(Object.values(tree.nodes).find((n) => n.name === name), `node named ${name}`);
+  name: string): WbsNode => must(nodesOf(tree).find((n) => n.name === name), `node named ${name}`);
 
 // small seeded random generator, so a failing monkey session replays exactly
 export const mulberry32 = (a: number) => (): number => {

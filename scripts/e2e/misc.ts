@@ -89,7 +89,7 @@ await t('MOB-02 touch screen: every toolbar button is at least 44 px', async (go
   const a = await go({ viewport: { width: 360, height: 640 }, touch: true });
   await a.page.click('#menu-toggle');
   const small = await a.page.$$eval('.toolbar button', (bs) => bs
-    .map((x) => [x.id || x.textContent?.trim(), x.getBoundingClientRect()] as const)
+    .map((x) => [x.id || x.textContent.trim(), x.getBoundingClientRect()] as const)
     .filter(([, r]) => r.width > 0 && (r.width < 43.5 || r.height < 43.5)).map(([n]) => n));
   eq(small, [], 'buttons under 44 px');
 });

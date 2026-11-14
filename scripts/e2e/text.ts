@@ -9,9 +9,8 @@ await t('TXT-01/02 hostile names are plain text everywhere', async (go) => {
   });
   const names = ['<img src=x onerror=alert(1)>', '<script>alert(1)</script>', '"><svg onload=alert(1)>',
     '& < > " \' ]]>'];
-  for (const [i, name] of names.entries()) {
+  for (const i of names.keys()) {
     await a.click(i === 0 ? 'Back end' : 'WBS-placeholder').catch(() => {});
-    void name;
   }
   await a.click('Back end');
   await a.page.keyboard.press('F2');

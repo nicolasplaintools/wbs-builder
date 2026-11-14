@@ -93,7 +93,7 @@ await t('PRG-view the chosen view is saved with the project and restored after a
 
 // ---------------------------------------------------------------- editing (step 5)
 const figures = async (a: App, name: string): Promise<[number, number]> => {
-  const m = /([\d.]+) of ([\d.]+) person-day/.exec((await label(a, name))!);
+  const m = /(\d+(?:\.\d+)?) of (\d+(?:\.\d+)?) person-day/.exec((await label(a, name))!);
   if (!m) {
     throw new Error(`no progress figures in "${await label(a, name)}"`);
   }

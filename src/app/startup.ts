@@ -29,6 +29,8 @@ export function installLeaving(app: App): void {
   window.addEventListener('beforeunload', (e) => {
     if (app.overlays.editing) {
       e.preventDefault();
+      // older Chrome needs returnValue besides preventDefault
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       e.returnValue = '';
     }
   });
@@ -68,6 +70,8 @@ export async function start(app: App): Promise<void> {
   }
   // names wrap with the real font once it is loaded
   void fontsReady.then(() => {
+    // the project may not be loaded yet
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (app.tree) {
       app.render();
       if (!app.chart.touched) {

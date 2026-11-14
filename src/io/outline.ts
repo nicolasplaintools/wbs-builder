@@ -17,19 +17,22 @@ export interface OutlineError { line: number; message: string }
 interface Item { isActivity: boolean; effort: Effort | null; name: string }
 type Stack = { id: string; line: number }[]; // stack[depth] = { id, line }
 
+type Failed = { error: string };
+
 // the depth of an indentation, or the message that says why it is wrong
-function depthOf(indent: string): number | string {
+function depthOf(indent: string): { depth: number } | Failed {
   if (indent.includes('\t') && indent.includes(' ')) {
-    return 'Mixes tabs and spaces in the indentation.';
+    return { error: 'Mixes tabs and spaces in the indentation.' };
   }
   if (indent.includes('\t')) {
-    return indent.length;
+    return { depth: indent.length };
   }
-  return indent.length % 2 ? 'Indentation must be a multiple of 2 spaces (or use tabs).' : indent.length / 2;
+  return indent.length % 2 ? { error: 'Indentation must be a multiple of 2 spaces (or use tabs).' }
+    : { depth: indent.length / 2 };
 }
 
 // the kind, effort and name on a line (after its indentation), or the message that says why it is wrong
-function itemOf(text: string): Item | string {
+function itemOf(text: string): Item | Failed {
   let body = text.trimEnd();
   const isActivity = body === '-' || body.startsWith('- ');
   if (isActivity) {
@@ -40,13 +43,13 @@ function itemOf(text: string): Item | string {
   if (bar >= 0) {
     const m = EFFORT.exec(body.slice(bar + 1).trim());
     if (!m) {
-      return 'Effort must look like "| 3 person-days" or "| 12 person-hours".';
+      return { error: 'Effort must look like "| 3 person-days" or "| 12 person-hours".' };
     }
     effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
     body = body.slice(0, bar);
   }
   const name = cleanName(body);
-  return name ? { isActivity, effort, name } : 'The name is empty.';
+  return name ? { isActivity, effort, name } : { error: 'The name is empty.' };
 }
 
 class OutlineParser {
@@ -85,14 +88,15 @@ class OutlineParser {
       return undefined;
     }
     const indent = /^[ \t]*/.exec(raw)![0];
-    const depth = depthOf(indent);
-    if (typeof depth === 'string') {
-      return depth;
+    const at = depthOf(indent);
+    if ('error' in at) {
+      return at.error;
     }
     const item = itemOf(raw.slice(indent.length));
-    if (typeof item === 'string') {
-      return item;
+    if ('error' in item) {
+      return item.error;
     }
+    const { depth } = at;
     return this.tree.rootId === '' ? this.addRoot(item, depth, line) : this.addBelow(item, depth, line);
   }
 

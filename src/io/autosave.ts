@@ -3,7 +3,7 @@ import { parseFile, serialize, type WbsFile } from './file.js';
 import type { Tree } from '../model/tree.js';
 
 export interface Store { get(key: string): Promise<unknown>; put(key: string, value: unknown): Promise<unknown> }
-interface Record_ { savedAt: string; project: WbsFile }
+interface SavedRecord { savedAt: string; project: WbsFile }
 interface Backup { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 
 export interface AutosaveOptions {
@@ -110,9 +110,9 @@ class Autosave {
   }
 
   async restore(): Promise<{ tree: Tree; savedAt: Date } | null> {
-    let rec = (await this.store.get(KEY).catch(() => null)) as Record_ | null | undefined;
+    let rec = (await this.store.get(KEY).catch(() => null)) as SavedRecord | null | undefined;
     try {
-      const parked = JSON.parse(this.backup?.getItem(PENDING) ?? 'null') as Record_ | null;
+      const parked = JSON.parse(this.backup?.getItem(PENDING) ?? 'null') as SavedRecord | null;
       this.backup?.removeItem(PENDING);
       if (parked && (!rec || parked.savedAt >= rec.savedAt)) {
         rec = parked;
