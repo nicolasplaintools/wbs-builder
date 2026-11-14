@@ -30,6 +30,8 @@
   mode) are in `src/print/words.ts` (`BRANCH`, `WHOLE`, `FULL`, `FIT`…). Compare and store through them, never as bare
   strings (ESLint `no-restricted-syntax`, list in `eslint.config.js`). A new word of that kind goes into its file first.
   Tests and scripts may use literals.
+- DOM ids looked up with `byId`/`$` are the `DomId` union in `src/view/dom.ts` (a typo is a compile error;
+  `tests/dom-ids.test.ts` checks each exists in `index.html`). A new id goes into the union first.
 - Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
   `noUncheckedIndexedAccess` is off (for example `tree.nodes[id]`) are real; keep them.
 

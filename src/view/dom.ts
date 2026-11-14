@@ -13,4 +13,11 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   return e;
 }
 
-export const byId = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+// the ids the code looks up: those of index.html, and the one the settings panel creates. A misspelt id is a compile
+// error; tests/dom-ids.test.ts checks that each one exists.
+export type DomId = 'canvas' | 'collapse' | 'dirty' | 'expand' | 'file' | 'fit' | 'levels' | 'menu-toggle' | 'message'
+  | 'more' | 'new' | 'open' | 'print' | 'progress-summary' | 'redo' | 'save' | 'saved' | 'settings' | 'show-activities'
+  | 'side' | 'tab-banner' | 'theme-toggle' | 'undo' | 'use-tab' | 'view-plan' | 'view-progress' | 'zoom-in'
+  | 'zoom-out' | 'zoom-reset';
+
+export const byId = <T extends HTMLElement = HTMLElement>(id: DomId): T => document.getElementById(id) as T;
