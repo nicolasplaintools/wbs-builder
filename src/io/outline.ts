@@ -13,123 +13,145 @@ const LONG: Record<Unit, string> = { ph: 'person-hours', pd: 'person-days' };
 // -> { tree, errors: [{ line, message }] }; tree is null when there are errors
 export interface OutlineError { line: number; message: string }
 
-export function parseOutline(text: string,
-  { hoursPerDay = 8,
-    displayUnit = 'pd' }: Partial<Settings> = {}): { tree: Tree; errors: [] } | { tree: null; errors: OutlineError[] } {
-  const errors: OutlineError[] = [];
-  const err = (line: number, message: string): void => {
-    errors.push({ line, message });
-  };
-  const tree: Tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: 'plan', seq: 0,
-    parents: new Map() };
-  const stack: { id: string; line: number }[] = []; // stack[depth] = { id, line }
-  const roughLine = new Map<string, number>(); // package id -> line that gave it a rough estimate
+interface Item { isActivity: boolean; effort: Effort | null; name: string }
+type Stack = { id: string; line: number }[]; // stack[depth] = { id, line }
 
-  text.split(/\r\n|\r|\n/).forEach((raw, i) => {
-    const line = i + 1;
+// the depth of an indentation, or the message that says why it is wrong
+function depthOf(indent: string): number | string {
+  if (indent.includes('\t') && indent.includes(' ')) {
+    return 'Mixes tabs and spaces in the indentation.';
+  }
+  if (indent.includes('\t')) {
+    return indent.length;
+  }
+  return indent.length % 2 ? 'Indentation must be a multiple of 2 spaces (or use tabs).' : indent.length / 2;
+}
+
+// the kind, effort and name on a line (after its indentation), or the message that says why it is wrong
+function itemOf(text: string): Item | string {
+  let body = text.trimEnd();
+  const isActivity = body === '-' || body.startsWith('- ');
+  if (isActivity) {
+    body = body.slice(1);
+  }
+  let effort: Effort | null = null;
+  const bar = body.lastIndexOf('|');
+  if (bar >= 0) {
+    const m = EFFORT.exec(body.slice(bar + 1).trim());
+    if (!m) {
+      return 'Effort must look like "| 3 person-days" or "| 12 person-hours".';
+    }
+    effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
+    body = body.slice(0, bar);
+  }
+  const name = cleanName(body);
+  return name ? { isActivity, effort, name } : 'The name is empty.';
+}
+
+class OutlineParser {
+  readonly errors: OutlineError[] = [];
+  readonly tree: Tree;
+  private readonly stack: Stack = [];
+  private readonly roughLine = new Map<string, number>(); // package id -> line that gave it a rough estimate
+
+  constructor({ hoursPerDay = 8, displayUnit = 'pd' }: Partial<Settings>) {
+    this.tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: 'plan', seq: 0,
+      parents: new Map() };
+  }
+
+  parse(text: string): void {
+    text.split(/\r\n|\r|\n/).forEach((raw, i) => {
+      const message = this.parseLine(raw, i + 1);
+      if (message) {
+        this.errors.push({ line: i + 1, message });
+      }
+    });
+    for (const [id, line] of this.roughLine) {
+      if (element(this.tree, id).children.length) {
+        this.errors.push({ line, message: 'Only a package with nothing below it takes a rough estimate; this one holds '
+          + 'other lines. Start an activity line with "- " to give it effort.' });
+      }
+    }
+    if (this.tree.rootId === '' && !this.errors.length) {
+      this.errors.push({ line: 1, message: 'The outline is empty.' });
+    }
+    this.errors.sort((a, b) => a.line - b.line);
+  }
+
+  // -> the message when the line is wrong
+  private parseLine(raw: string, line: number): string | undefined {
     if (!raw.trim()) {
-      return;
+      return undefined;
     }
     const indent = /^[ \t]*/.exec(raw)![0];
-    if (indent.includes('\t') && indent.includes(' ')) {
-      return err(line, 'Mixes tabs and spaces in the indentation.');
+    const depth = depthOf(indent);
+    if (typeof depth === 'string') {
+      return depth;
     }
-    let depth: number;
-    if (indent.includes('\t')) {
-      depth = indent.length;
+    const item = itemOf(raw.slice(indent.length));
+    if (typeof item === 'string') {
+      return item;
     }
-    else if (indent.length % 2) {
-      return err(line, 'Indentation must be a multiple of 2 spaces (or use tabs).');
-    }
-    else {
-      depth = indent.length / 2;
-    }
+    return this.tree.rootId === '' ? this.addRoot(item, depth, line) : this.addBelow(item, depth, line);
+  }
 
-    let body = raw.slice(indent.length).trimEnd();
-    const isActivity = body === '-' || body.startsWith('- ');
-    if (isActivity) {
-      body = body.slice(1);
+  private addRoot({ isActivity, effort, name }: Item, depth: number, line: number): string | undefined {
+    if (depth !== 0 || isActivity) {
+      return 'The first line must be the project name, not indented.';
     }
+    const root = makeElement(this.tree, name);
+    this.tree.rootId = root.id;
+    attach(this.tree, null, root);
+    this.stack[0] = { id: root.id, line };
+    return effort ? 'The project itself takes no effort.' : undefined;
+  }
 
-    let effort: Effort | null = null;
-    const bar = body.lastIndexOf('|');
-    if (bar >= 0) {
-      const m = EFFORT.exec(body.slice(bar + 1).trim());
-      if (!m) {
-        return err(line, 'Effort must look like "| 3 person-days" or "| 12 person-hours".');
-      }
-      effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
-      body = body.slice(0, bar);
-    }
-    const name = cleanName(body);
-    if (!name) {
-      return err(line, 'The name is empty.');
-    }
-
-    if (tree.rootId === '') {
-      if (depth !== 0 || isActivity) {
-        return err(line, 'The first line must be the project name, not indented.');
-      }
-      const root = makeElement(tree, name);
-      tree.rootId = root.id;
-      attach(tree, null, root);
-      stack[0] = { id: root.id, line };
-      if (effort) {
-        err(line, 'The project itself takes no effort.');
-      }
-      return;
-    }
+  private addBelow(item: Item, depth: number, line: number): string | undefined {
+    const { tree, stack } = this;
     if (depth === 0) {
-      return err(line, 'Only one project root is allowed; indent this line.');
+      return 'Only one project root is allowed; indent this line.';
     }
     if (depth > stack.length) {
-      return err(line, 'Indented more than one level deeper than the line above.');
+      return 'Indented more than one level deeper than the line above.';
     }
     stack.length = depth; // close deeper levels
     const parentId = stack[depth - 1].id;
     const parent = node(tree, parentId);
     if (parent.type === 'activity') {
-      return err(line, 'An activity cannot have children.');
+      return 'An activity cannot have children.';
     }
-
     const mode = childMode(tree, parentId);
-    if (isActivity) {
+    if (item.isActivity) {
       if (parentId === tree.rootId) {
-        return err(line, 'Activities cannot sit directly under the project.');
+        return 'Activities cannot sit directly under the project.';
       }
       if (mode === 'elements') {
-        return err(line,
-        `"${parent.name}" already holds child packages, so it cannot take activities.`);
+        return `"${parent.name}" already holds child packages, so it cannot take activities.`;
       }
-      const a = makeActivity(tree, name, effort);
+      const a = makeActivity(tree, item.name, item.effort);
       attach(tree, parentId, a);
       stack[depth] = { id: a.id, line };
+      return undefined;
     }
-    else {
-      if (mode === 'activities') {
-        return err(line,
-        `"${parent.name}" already holds activities, so it cannot take child packages.`);
-      }
-      const e = makeElement(tree, name);
-      if (effort) {
-        e.roughEffort = effort; roughLine.set(e.id, line);
-      }
-      attach(tree, parentId, e);
-      stack[depth] = { id: e.id, line };
+    if (mode === 'activities') {
+      return `"${parent.name}" already holds activities, so it cannot take child packages.`;
     }
-  });
+    const e = makeElement(tree, item.name);
+    if (item.effort) {
+      e.roughEffort = item.effort;
+      this.roughLine.set(e.id, line);
+    }
+    attach(tree, parentId, e);
+    stack[depth] = { id: e.id, line };
+    return undefined;
+  }
+}
 
-  for (const [id, line] of roughLine) {
-    if (element(tree, id).children.length) {
-      err(line, 'Only a package with nothing below it takes a rough estimate; this one holds other lines. '
-        + 'Start an activity line with "- " to give it effort.');
-    }
-  }
-  if (tree.rootId === '' && !errors.length) {
-    err(1, 'The outline is empty.');
-  }
-  errors.sort((a, b) => a.line - b.line);
-  return errors.length ? { tree: null, errors } : { tree, errors: [] };
+export function parseOutline(text: string,
+  settings: Partial<Settings> = {}): { tree: Tree; errors: [] } | { tree: null; errors: OutlineError[] } {
+  const parser = new OutlineParser(settings);
+  parser.parse(text);
+  return parser.errors.length ? { tree: null, errors: parser.errors } : { tree: parser.tree, errors: [] };
 }
 
 export function toOutline(tree: Tree): string {
