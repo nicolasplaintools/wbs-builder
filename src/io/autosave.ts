@@ -52,73 +52,83 @@ export function memoryStore(): Store {
 // localStorage can be missing (no DOM) or blocked, so the default backup may be undefined
 const defaultBackup = (): Backup | undefined => globalThis.localStorage;
 
-export function createAutosave(store: Store,
-  { delay = 1000, onSaved = () => {}, onError = () => {}, backup: backupOption }: AutosaveOptions = {}) {
-  const backup = backupOption ?? defaultBackup();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let pending: Tree | null = null;
+class Autosave {
+  private readonly backup: Backup | undefined;
+  private readonly delay: number;
+  private readonly onSaved: (at: Date) => void;
+  private readonly onError: (e: unknown) => void;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private pending: Tree | null = null;
 
-  async function flush() {
-    if (timer) {
-      clearTimeout(timer);
-    }
-    timer = null;
-    if (!pending) {
-      return;
-    }
-    const tree = pending;
-    pending = null;
-    try {
-      const savedAt = new Date();
-      await store.put(KEY, { savedAt: savedAt.toISOString(), project: serialize(tree) });
-      onSaved(savedAt);
-    }
-    catch (e) {
-      onError(e);
-    }
+  constructor(private readonly store: Store,
+    { delay = 1000, onSaved = () => {}, onError = () => {}, backup }: AutosaveOptions) {
+    this.backup = backup ?? defaultBackup();
+    this.delay = delay;
+    this.onSaved = onSaved;
+    this.onError = onError;
   }
 
-  return {
-    // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on
-    // the next start
-    parkSync() {
-      if (!pending) {
-        return;
-      }
-      try {
-        backup?.setItem(PENDING,
-          JSON.stringify({ savedAt: new Date().toISOString(),
-            project: serialize(pending) }));
-      }
-      catch { /* storage full or blocked */ }
-    },
-    schedule(tree: Tree) {
-      pending = tree;
-      if (timer) {
-        clearTimeout(timer);
-      }
-      timer = setTimeout(() => void flush(), delay);
-    },
-    flush,
-    async restore(): Promise<{ tree: Tree; savedAt: Date } | null> {
-      let rec = (await store.get(KEY).catch(() => null)) as Record_ | null | undefined;
-      try {
-        const parked = JSON.parse(backup?.getItem(PENDING) ?? 'null') as Record_ | null;
-        backup?.removeItem(PENDING);
-        if (parked && (!rec || parked.savedAt >= rec.savedAt)) {
-          rec = parked;
-        }
-      }
-      catch { /* an unreadable parked copy is dropped */ }
-      if (!rec) {
-        return null;
-      }
-      try {
-        return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
-      }
-      catch {
-        return null; // a corrupt record must never block starting fresh
-      }
-    },
+  readonly flush = async (): Promise<void> => {
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
+    this.timer = null;
+    if (!this.pending) {
+      return;
+    }
+    const tree = this.pending;
+    this.pending = null;
+    try {
+      const savedAt = new Date();
+      await this.store.put(KEY, { savedAt: savedAt.toISOString(), project: serialize(tree) });
+      this.onSaved(savedAt);
+    }
+    catch (e) {
+      this.onError(e);
+    }
   };
+
+  // On pagehide an IndexedDB write may not finish, so the unsaved state is also parked synchronously and picked up on
+  // the next start
+  parkSync(): void {
+    if (!this.pending) {
+      return;
+    }
+    try {
+      this.backup?.setItem(PENDING,
+        JSON.stringify({ savedAt: new Date().toISOString(), project: serialize(this.pending) }));
+    }
+    catch { /* storage full or blocked */ }
+  }
+
+  schedule(tree: Tree): void {
+    this.pending = tree;
+    if (this.timer) {
+      clearTimeout(this.timer);
+    }
+    this.timer = setTimeout(() => void this.flush(), this.delay);
+  }
+
+  async restore(): Promise<{ tree: Tree; savedAt: Date } | null> {
+    let rec = (await this.store.get(KEY).catch(() => null)) as Record_ | null | undefined;
+    try {
+      const parked = JSON.parse(this.backup?.getItem(PENDING) ?? 'null') as Record_ | null;
+      this.backup?.removeItem(PENDING);
+      if (parked && (!rec || parked.savedAt >= rec.savedAt)) {
+        rec = parked;
+      }
+    }
+    catch { /* an unreadable parked copy is dropped */ }
+    if (!rec) {
+      return null;
+    }
+    try {
+      return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
+    }
+    catch {
+      return null; // a corrupt record must never block starting fresh
+    }
+  }
 }
+
+export const createAutosave = (store: Store, options: AutosaveOptions = {}): Autosave => new Autosave(store, options);
