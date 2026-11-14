@@ -73,8 +73,9 @@ function indicatorFor(hit: Placed, mode: DropTarget['mode'], ry: number): Indica
   return { type: 'vbar', x: mode === 'before' ? hit.x - 12 : hit.x + hit.w + 12, y: hit.y, h: hit.h };
 }
 
-export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string, wx: number,
-  wy: number): DropTarget | null {
+// the target under the world point `at`, or null
+export function dropTarget(tree: Tree, result: LayoutResult, draggedId: string,
+  [wx, wy]: readonly [number, number]): DropTarget | null {
   const dragged = node(tree, draggedId);
   const hit = boxUnder(result, wx, wy) ?? (dragged.type === 'element' ? packageBeside(tree, result, wx, wy) : null);
   if (!hit || hit.id === draggedId) {

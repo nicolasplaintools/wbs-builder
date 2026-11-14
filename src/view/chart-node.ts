@@ -24,6 +24,10 @@ const KIND_LABEL: Record<Kind, string> = {
   activity: 'activity',
 };
 
+// a placed node with its model node and display facts
+export interface Drawable { p: Placed; n: WbsNode; info: NodeInfo }
+export interface NodeState { aria: Record<string, string | number>; selected: boolean; dim: boolean }
+
 export interface NodeInfo {
   code: string;
   hours: number;
@@ -35,8 +39,10 @@ export interface NodeInfo {
   progress?: Progress | undefined; // set in the Progress view
 }
 
-export function nodeInfo(tree: Tree, p: Placed, n: WbsNode, code: string, roll: Roll, progress: Progress | undefined,
-  showActivities: boolean): NodeInfo {
+// what the sheet around a node adds to the node itself
+export interface InfoInput { code: string; roll: Roll; progress: Progress | undefined; showActivities: boolean }
+
+export function nodeInfo(tree: Tree, n: WbsNode, { code, roll, progress, showActivities }: InfoInput): NodeInfo {
   const hasElems = n.type === 'element' && n.children.some((c) => tree.nodes[c]?.type === 'element');
   const hasActs = n.type === 'element' && n.children.length > 0 && !hasElems;
   const { displayUnit: unit, hoursPerDay } = tree.settings;
@@ -90,8 +96,8 @@ export function createMeasurer(font = '13px "IBM Plex Sans Condensed", sans-seri
 }
 
 // everything that decides how a node looks: equal signatures mean the drawn node can stay as it is
-export function nodeSignature(p: Placed, n: WbsNode, info: NodeInfo, aria: Record<string, string | number>,
-  selected: boolean, dim: boolean): string {
+export function nodeSignature({ p, n, info }: Drawable, state: NodeState): string {
+  const { aria, selected, dim } = state;
   return JSON.stringify([p.x, p.y, p.w, p.h, p.kind, p.hidden, n.name, n.type === 'element' && n.collapsed,
     info, n.type === 'activity' ? n.effort : 0, selected, dim, aria]);
 }
@@ -199,13 +205,8 @@ function nodeCtx(g: SVGGElement, p: Placed, n: WbsNode, info: NodeInfo): NodeCtx
   return { g, p, n, info, pad, unit: unitFor(n, info) };
 }
 
-export function drawNode(
-  g: SVGGElement,
-  p: Placed,
-  n: WbsNode,
-  info: NodeInfo,
-  measureText: ((s: string) => number) | undefined,
-): void {
+export function drawNode(g: SVGGElement, d: Drawable, measureText: ((s: string) => number) | undefined): void {
+  const { p, n, info } = d;
   g.replaceChildren();
   const ctx = nodeCtx(g, p, n, info);
   const pr = info.progress;
@@ -246,13 +247,7 @@ function ariaLabel(p: Placed, n: WbsNode, info: NodeInfo): string {
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size
-export function ariaFor(
-  tree: Tree,
-  result: LayoutResult,
-  p: Placed,
-  n: WbsNode,
-  info: NodeInfo,
-): Record<string, string | number> {
+export function ariaFor(tree: Tree, result: LayoutResult, { p, n, info }: Drawable): Record<string, string | number> {
   const parent = parentOf(tree, p.id);
   const siblings = parent ? element(tree, parent).children : [p.id];
   const level = p.kind === 'activity' ? result.nodes.get(parent!)!.level! + 1 : p.level!;

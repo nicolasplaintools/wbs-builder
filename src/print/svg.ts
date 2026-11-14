@@ -128,8 +128,8 @@ const RECT_STYLE = {
   activity: { fill: '#fff', stroke: SOFT, sw: 1 },
 } as Record<Kind, { fill: string; stroke: string; sw: number; dash?: string }>;
 
-interface PartsOut { shapes: string[]; text: (x: number, y: number, size: number, fill: string, str: string,
-  anchor?: PrintText['anchor']) => void }
+interface TextStyle { size: number; fill: string; anchor?: PrintText['anchor'] }
+interface PartsOut { shapes: string[]; text: (x: number, y: number, str: string, style: TextStyle) => void }
 
 function boxShapes(it: PrintNode): string[] {
   const { p } = it;
@@ -162,7 +162,7 @@ function progressBarShapes(it: PrintNode, pr: Progress, pad: number, out: PartsO
     const pill = overPill(it.over, pieces[1], pad, w);
     out.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
       + 'fill="#C8C8C8"/>');
-    out.text(num(pill.x + pill.w / 2), p.h - 10, 9, INK, it.over, 'middle');
+    out.text(num(pill.x + pill.w / 2), p.h - 10, it.over, { size: 9, fill: INK, anchor: 'middle' });
   }
 }
 
@@ -170,7 +170,7 @@ function statusBadge(pr: Progress, out: PartsOut): void {
   const status = pr.needsEstimate ? 'needsEstimate' : pr.status;
   out.shapes.push(...statusShapes(status));
   if (status === 'needsEstimate') {
-    out.text(BADGE, BADGE + 2.8, 7.5, INK, '?', 'middle');
+    out.text(BADGE, BADGE + 2.8, '?', { size: 7.5, fill: INK, anchor: 'middle' });
   }
 }
 
@@ -179,24 +179,24 @@ function collapsedPill(p: Placed, out: PartsOut): void { // a collapsed node sho
   const w = collapsedWidth(label);
   out.shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h + 1}" width="${w}" height="${CHEVRON_HEIGHT}" rx="7" `
     + `fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
-  out.text(num(p.w / 2), p.h + 12, 11, INK, label, 'middle');
+  out.text(num(p.w / 2), p.h + 12, label, { size: 11, fill: INK, anchor: 'middle' });
 }
 
 // the code, the effort line, the incomplete mark and the name lines
 function nodeTexts(it: PrintNode, pad: number, out: PartsOut): void {
   const { p } = it;
-  out.text(pad, 19, 11.5, MUTED, it.code);
+  out.text(pad, 19, it.code, { size: 11.5, fill: MUTED });
   if (it.total) {
-    out.text(p.w - ELEMENT_PAD, 19, 11.5, it.isAct ? INK : MUTED, it.total, 'end');
+    out.text(p.w - ELEMENT_PAD, 19, it.total, { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
   }
   if (it.incomplete) {
     const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
     out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
-    out.text(num(cx), 17.5, 10, INK, '!', 'middle');
+    out.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
   }
   const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
   it.lines.forEach((line, i) => {
-    out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, 13, done ? MUTED : INK, line);
+    out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, line, { size: 13, fill: done ? MUTED : INK });
   });
 }
 
@@ -212,7 +212,7 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
   const texts: PrintText[] = [];
   const out: PartsOut = {
     shapes: [`<g transform="translate(${num(p.x)} ${num(p.y)})">`, ...boxShapes(it)],
-    text: (x, y, size, fill, str, anchor = 'start') => {
+    text: (x, y, str, { size, fill, anchor = 'start' }) => {
       texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
     },
   };
@@ -256,8 +256,9 @@ const textSvg = (t: PrintText): string => {
     + `${esc(t.str)}</text>`;
 };
 
-const hits = (rect: Rect, x: number, y: number, w: number, h: number, slack = 14): boolean =>
-  x < rect.x + rect.w + slack && x + w > rect.x - slack && y < rect.y + rect.h + slack && y + h > rect.y - slack;
+const hits = (rect: Rect, b: Rect, slack = 14): boolean =>
+  b.x < rect.x + rect.w + slack && b.x + b.w > rect.x - slack && b.y < rect.y + rect.h + slack
+  && b.y + b.h > rect.y - slack;
 
 // SVG source for one sheet: only what touches the tile, viewBox = the tile's part of the chart
 export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts?: boolean } = {}): string {
@@ -267,13 +268,13 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
     const ys = e.points.map((q) => q[1]);
     const x = Math.min(...xs);
     const y = Math.min(...ys);
-    if (hits(rect, x, y, Math.max(...xs) - x, Math.max(...ys) - y, 2)) {
+    if (hits(rect, { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, 2)) {
       const points = e.points.map((q) => q.map(num).join(',')).join(' ');
       body.push(`<polyline points="${points}" fill="none" stroke="${EDGE}" stroke-width="1.25"/>`);
     }
   }
   for (const it of model.nodes) {
-    if (!hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) {
+    if (!hits(rect, it.p)) {
       continue;
     }
     const parts = nodeParts(it);
@@ -291,7 +292,7 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
 export function tileTexts(model: PrintModel, rect: Rect): PrintText[] {
   const out: PrintText[] = [];
   for (const it of model.nodes) {
-    if (hits(rect, it.p.x, it.p.y, it.p.w, it.p.h)) {
+    if (hits(rect, it.p)) {
       out.push(...nodeParts(it).texts);
     }
   }

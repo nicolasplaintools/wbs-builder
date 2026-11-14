@@ -23,6 +23,7 @@ export interface OverlayHandlers {
   onPrintBranch: (id: string) => void;
   isBarSuppressed?: () => boolean;
 }
+interface Question { question: string; yesLabel: string; danger?: boolean; yes: () => void }
 interface EffortRow { row: HTMLElement; value: HTMLInputElement; unit: HTMLSelectElement }
 
 const NAME_HINT: Record<'element' | 'activity', string> = {
@@ -215,7 +216,7 @@ class Overlays {
   }
 
   // the bar shows a question with a confirming and a cancelling button
-  private ask(id: string, question: string, yesLabel: string, danger: boolean, yes: () => void): void {
+  private ask(id: string, { question, yesLabel, danger = false, yes }: Question): void {
     const text = h('span', { class: 'ctx-text' }, question);
     const confirm = button(yesLabel, () => {
       this.endConfirm();
@@ -237,7 +238,8 @@ class Overlays {
 
   openConfirm(id: string): void {
     this.dismissed = false;
-    this.ask(id, deleteQuestion(this.handlers.getTree(), id), 'Delete', true, () => this.handlers.onDelete(id));
+    this.ask(id, { question: deleteQuestion(this.handlers.getTree(), id), yesLabel: 'Delete', danger: true,
+      yes: () => this.handlers.onDelete(id) });
   }
 
   // marking a package done touches every activity below it, so it asks first and names how many
@@ -255,8 +257,8 @@ class Overlays {
       this.bar.replaceChildren(h('span', { class: 'ctx-text' }, 'Everything below is already done.'));
       return;
     }
-    this.ask(id, `Mark ${open} ${open === 1 ? 'activity' : 'activities'} as done?`, 'Mark done', false,
-      () => this.handlers.onMarkDone(id));
+    this.ask(id, { question: `Mark ${open} ${open === 1 ? 'activity' : 'activities'} as done?`, yesLabel: 'Mark done',
+      yes: () => this.handlers.onMarkDone(id) });
   }
 
   // fresh: the node was just added; Escape or Cancel then removes it again (no undo entry), Enter keeps whatever name

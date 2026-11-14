@@ -18,11 +18,11 @@ function splitLong(word: string, maxWidth: number, measure: Measure, lines: stri
 }
 
 // appends the word to the current line when it fits, else starts a new line; returns the line now being built
-function addWord(lines: string[], cur: string, word: string, maxWidth: number, measure: Measure): string {
+function addWord(lines: string[], cur: string, word: string, fits: (s: string) => boolean): string {
   if (!cur) {
     return word;
   }
-  if (measure(cur + ' ' + word) <= maxWidth) {
+  if (fits(cur + ' ' + word)) {
     return cur + ' ' + word;
   }
   lines.push(cur);
@@ -42,6 +42,7 @@ function truncate(lines: string[], maxLines: number, maxWidth: number, measure: 
 // measure(str) -> width in the same unit as maxWidth. Returns at least one line.
 export function wrapText(text: string, maxWidth: number, measure: Measure, maxLines = Infinity): string[] {
   const lines: string[] = [];
+  const fits = (s: string): boolean => measure(s) <= maxWidth;
   let cur = '';
   for (const raw of text.split(/\s+/).filter(Boolean)) {
     let word = raw;
@@ -53,7 +54,7 @@ export function wrapText(text: string, maxWidth: number, measure: Measure, maxLi
       word = splitLong(word, maxWidth, measure, lines);
     }
     if (word) {
-      cur = addWord(lines, cur, word, maxWidth, measure);
+      cur = addWord(lines, cur, word, fits);
     }
   }
   if (cur || !lines.length) {

@@ -140,7 +140,7 @@ export class ChartInput {
     }
     const [lx, ly] = drag.pos;
     host.ghost.style.transform = `translate(${lx + 14}px, ${ly + 14}px)`;
-    drag.target = dropTarget(host.tree()!, host.result()!, drag.id, ...this.toWorld(drag.pos));
+    drag.target = dropTarget(host.tree()!, host.result()!, drag.id, this.toWorld(drag.pos));
     host.indicatorLayer.replaceChildren(...(drag.target ? [indicatorShape(drag.target)] : []));
     const refused = drag.target && !drag.target.ok;
     host.tip.hidden = !refused;

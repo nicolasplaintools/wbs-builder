@@ -221,7 +221,7 @@ function run(seed: number, steps: number): Tree {
           const res = layout(tree, { showActivities: rnd() < 0.8 });
           const wx = rnd() * (res.width + 300) - 150;
           const wy = rnd() * (res.height + 200) - 100;
-          const t = dropTarget(tree, res, id, wx, wy); // must never throw, whatever is under the pointer
+          const t = dropTarget(tree, res, id, [wx, wy]); // must never throw, whatever is under the pointer
           if (t?.ok && !t.noop) {
             history.execute(moveFor(id, t));
           }

@@ -19,9 +19,9 @@
 - Every `if`/`else`/`for`/`while` body has braces (`curly: all`); `else` goes on its own line after `}` (Stroustrup), and a block's statements always sit on their own indented lines (`brace-style` without `allowSingleLine`), so no `if (x) { y(); }` on one line.
 - Files at most 400 code lines (blank lines and comments do not count; `src/view/chart.ts` may have 500), lines at most 120 characters, at most 15 imports per module in `src/`.
 - A function is at most 50 code lines (`max-lines-per-function`, an error; nested functions count, so large closures
-  become classes of small methods), `complexity` is at most 10 and `max-depth` 3 (both errors). Prefer early returns
-  and lookup tables (an object or array of handlers) over long `if`/`else if` chains; do not use `switch`
-  (fall-through, shared block scope). Other limits are warnings: `max-params` 4, sonarjs cognitive complexity 15.
+  become classes of small methods), `complexity` is at most 10, `max-depth` 3 and `max-params` 4 (all errors; group extra
+  parameters into an object). Prefer early returns and lookup tables (an object or array of handlers) over long `if`/`else if` chains; do not use `switch`
+  (fall-through, shared block scope). Other limits are warnings: sonarjs cognitive complexity 15.
   Do not add new warnings; split the function instead.
 - Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
   `noUncheckedIndexedAccess` is off (for example `tree.nodes[id]`) are real; keep them.

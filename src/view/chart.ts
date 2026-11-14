@@ -5,7 +5,7 @@ import { progressOf } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
-import { ariaFor, div, drawNode, el, nodeInfo, nodeSignature } from './chart-node.js';
+import { ariaFor, div, drawNode, el, nodeInfo, nodeSignature, type Drawable } from './chart-node.js';
 import { ChartInput } from './chart-input.js';
 import { createEdgeSync } from './edge-sync.js';
 import type { ChartOptions, Preview } from './chart-types.js';
@@ -94,12 +94,13 @@ class ChartView {
   // redraw a node only when something it shows has changed
   private syncNode(t: Tree, res: LayoutResult, p: Placed, data: NodeData): void {
     const n = node(t, p.id);
-    const info = nodeInfo(t, p, n, data.code.get(p.id)!, data.totals.get(p.id)!, data.progress?.get(p.id),
-      this.options.showActivities);
-    const aria = ariaFor(t, res, p, n, info);
+    const info = nodeInfo(t, n, { code: data.code.get(p.id)!, roll: data.totals.get(p.id)!,
+      progress: data.progress?.get(p.id), showActivities: this.options.showActivities });
+    const d: Drawable = { p, n, info };
+    const aria = ariaFor(t, res, d);
     const sel = p.id === this.selectedId;
     const dim = p.id === this.cutNode || p.id === this.dragId;
-    const sig = nodeSignature(p, n, info, aria, sel, dim);
+    const sig = nodeSignature(d, { aria, selected: sel, dim });
     const view = this.nodeViewFor(p.id);
     if (view.sig === sig) {
       return;
@@ -112,7 +113,7 @@ class ChartView {
     for (const [k, v] of Object.entries(aria)) {
       view.g.setAttribute(k, String(v));
     }
-    drawNode(view.g, p, n, info, this.measureText);
+    drawNode(view.g, d, this.measureText);
   }
 
   private syncNodes(t: Tree, res: LayoutResult): void {
