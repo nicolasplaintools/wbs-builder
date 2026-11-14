@@ -6,6 +6,7 @@ import type { createBar } from '../view/bar.js';
 import { byId } from '../view/dom.js';
 
 const $ = byId;
+const MAX_SHOWN_ERRORS = 8; // outline errors listed in the bar before "…and n more"
 
 export interface FileDeps {
   bar: ReturnType<typeof createBar>;
@@ -61,9 +62,9 @@ export class FileActions {
   private loadOutline(text: string): boolean {
     const { tree: parsed, errors } = parseOutline(text);
     if (!parsed) {
-      const shown = errors.slice(0, 8).map((e) => `Line ${e.line}: ${e.message}`);
-      if (errors.length > 8) {
-        shown.push(`…and ${errors.length - 8} more`);
+      const shown = errors.slice(0, MAX_SHOWN_ERRORS).map((e) => `Line ${e.line}: ${e.message}`);
+      if (errors.length > MAX_SHOWN_ERRORS) {
+        shown.push(`…and ${errors.length - MAX_SHOWN_ERRORS} more`);
       }
       this.deps.bar.message(shown.join('\n'), true);
       return false;

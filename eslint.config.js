@@ -64,6 +64,17 @@ export default tseslint.config(
   },
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
   {
+    // named constants instead of bare numbers where the logic lives; the drawing code (view, print, layout) is
+    // mostly coordinates and sizes and is left out
+    files: ['src/model/**/*.ts', 'src/io/**/*.ts', 'src/app/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-magic-numbers': ['error', {
+        ignore: [-1, 0, 1, 2], ignoreArrayIndexes: true, ignoreDefaultValues: true, ignoreEnums: true,
+        ignoreReadonlyClassProperties: true, ignoreTypeIndexes: true,
+      }],
+    },
+  },
+  {
     // throwaway drivers and randomised generators are long and branchy by nature
     files: ['tests/**/*.ts', 'scripts/**/*.ts'],
     rules: {

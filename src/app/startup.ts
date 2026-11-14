@@ -3,6 +3,9 @@ import { demoTree } from '../io/demo.js';
 import { SAMPLE_OUTLINE } from '../io/sample.js';
 import { byId as $ } from '../view/dom.js';
 import type { App } from './app.js';
+import { hhmm } from './readouts.js';
+
+const RESTORE_WAIT_MS = 3000; // how long the saved project may take before the sample is shown
 
 // Neither fonts nor IndexedDB may keep the app blank: give up waiting after a moment.
 const within = <T>(promise: T | Promise<T>, ms: number): Promise<T | null> =>
@@ -34,10 +37,10 @@ export function installLeaving(app: App): void {
 // the saved project, else the sample; a slow store may still answer after the sample is shown
 async function restoreOrSample(app: App): Promise<void> {
   const restoring = app.autosave?.restore().catch(() => null);
-  const restored = await within(restoring, 3000);
+  const restored = await within(restoring, RESTORE_WAIT_MS);
   const show = (r: NonNullable<typeof restored>): void => {
     app.setTree(r.tree);
-    $('saved').textContent = `Restored from this browser ${r.savedAt.toTimeString().slice(0, 5)}`;
+    $('saved').textContent = `Restored from this browser ${hhmm(r.savedAt)}`;
   };
   if (restored) {
     show(restored);

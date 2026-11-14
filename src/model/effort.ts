@@ -1,6 +1,10 @@
 // Parsing of an effort typed into a field: plain decimal numbers only, no exponents, no hex, no words.
 export const MAX_EFFORT = 100000;
 
+const HUNDREDTHS = 100;
+// two decimals; the + 0 turns -0 into 0
+export const roundHundredths = (v: number): number => Math.round(v * HUNDREDTHS) / HUNDREDTHS + 0;
+
 // text -> { value } (null when blank: no estimate) or { error }
 export type EffortInput = { error: string; value?: never } | { error?: undefined; value: number | null };
 
@@ -22,5 +26,5 @@ export function parseEffortInput(text: string | null | undefined): EffortInput {
   if (v > MAX_EFFORT) {
     return { error: `Enter at most ${MAX_EFFORT.toLocaleString('en')}.` };
   }
-  return { value: Math.round(v * 100) / 100 + 0 };
+  return { value: roundHundredths(v) };
 }

@@ -2,6 +2,7 @@
 import { collapseOneLevel, expandOneLevel } from '../model/levels.js';
 import { setView } from '../model/tree.js';
 import { byId as $ } from '../view/dom.js';
+import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
 import type { App } from './app.js';
 
 export function installToolbar(app: App): void {
@@ -19,8 +20,8 @@ export function installToolbar(app: App): void {
       app.changed();
     });
   }
-  $('zoom-in').addEventListener('click', () => app.chart.zoomBy(1.25));
-  $('zoom-out').addEventListener('click', () => app.chart.zoomBy(0.8));
+  $('zoom-in').addEventListener('click', () => app.chart.zoomBy(ZOOM_IN));
+  $('zoom-out').addEventListener('click', () => app.chart.zoomBy(ZOOM_OUT));
   $('zoom-reset').addEventListener('click', () => app.chart.zoomTo(1));
   $('fit').addEventListener('click', () => app.chart.fit());
   $('collapse').addEventListener('click', () => {

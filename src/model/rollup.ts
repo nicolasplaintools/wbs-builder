@@ -1,4 +1,5 @@
 // Effort roll-up. Effort is stored as entered and converted at display time.
+import { roundHundredths } from './effort.js';
 import { node, type Effort, type Tree, type Unit } from './tree.js';
 
 export interface Roll { hours: number; incomplete: boolean; rough: boolean }
@@ -43,5 +44,5 @@ export function rollup(tree: Tree): Map<string, Roll> {
 // hours -> number in the unit, rounded half up to two decimals from the exact value (+ 0 turns -0 into 0)
 export function toUnit(hours: number, unit: Unit, hoursPerDay: number): number {
   const v = unit === 'pd' ? hours / hoursPerDay : hours;
-  return Math.round((v + Number.EPSILON * Math.sign(v)) * 100) / 100 + 0;
+  return roundHundredths(v + Number.EPSILON * Math.sign(v));
 }

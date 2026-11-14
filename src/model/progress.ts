@@ -16,15 +16,18 @@ export interface Progress {
   empty: boolean; // nothing to show yet: no activities and no rough estimate
 }
 
+const PERCENT = 100;
+const ROUNDING_GUARD = 1e-9; // float error (0.29 * 100 is 28.999…) must not round a whole percent down
+
 // % complete: A / F rounded down, never 100 unless the work is done; 0 when there is nothing to complete
 function percentOf(actual: number, forecast: number, done: boolean): number {
   if (done) {
-    return 100;
+    return PERCENT;
   }
   if (forecast <= 0) {
     return 0;
   }
-  return Math.min(Math.floor((actual * 100) / forecast + 1e-9), 99);
+  return Math.min(Math.floor((actual * PERCENT) / forecast + ROUNDING_GUARD), PERCENT - 1);
 }
 
 // a remaining effort of exactly 0, stated by the user, is what makes an activity done

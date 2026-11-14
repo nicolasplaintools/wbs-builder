@@ -7,14 +7,14 @@ import { progressOf } from '../model/progress.js';
 import { element, node } from '../model/tree.js';
 import { byId as $ } from '../view/dom.js';
 import { summaryText } from '../view/progress-format.js';
-import type { Viewport } from '../view/viewport.js';
+import { scalePercent, type Viewport } from '../view/viewport.js';
 import type { App } from './app.js';
 
 export function openAutosave(): ReturnType<typeof createAutosave> | null {
   try {
     return createAutosave(idbStore(), {
       onSaved: (d) => {
-        $('saved').textContent = `Saved in this browser ${d.toTimeString().slice(0, 5)}`;
+        $('saved').textContent = `Saved in this browser ${hhmm(d)}`;
       },
       onError: () => {
         $('saved').textContent = 'Not saved in this browser — save to a file';
@@ -26,9 +26,20 @@ export function openAutosave(): ReturnType<typeof createAutosave> | null {
   }
 }
 
-export function styleGrid(vp: Viewport): void {
+const HHMM_LENGTH = 5;
+export const hhmm = (d: Date): string => d.toTimeString().slice(0, HHMM_LENGTH);
+
+const GRID_STEP = 14; // chart pixels between the background dots
+
+// the zoom label and the dot grid behind the chart follow the viewport
+export function showViewport(vp: Viewport): void {
+  $('zoom-reset').textContent = `${scalePercent(vp.scale)}%`;
+  styleGrid(vp);
+}
+
+function styleGrid(vp: Viewport): void {
   const c = $('canvas').style;
-  const step = 14 * vp.scale;
+  const step = GRID_STEP * vp.scale;
   c.backgroundSize = `${step}px ${step}px`;
   c.backgroundPosition = `${vp.tx}px ${vp.ty}px`;
 }

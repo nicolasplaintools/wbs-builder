@@ -3,6 +3,8 @@
 // aside.
 import { byId } from '../view/dom.js';
 
+const STARTUP_MS = 600; // a tab answers "here" only within this time of starting
+
 export function watchOtherTabs({ onUse }: { onUse: () => void }): { readonly active: boolean } {
   const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;
   let active = true;
@@ -14,7 +16,7 @@ export function watchOtherTabs({ onUse }: { onUse: () => void }): { readonly act
     let starting = true;
     setTimeout(() => {
       starting = false;
-    }, 600);
+    }, STARTUP_MS);
     tabs.onmessage = (e) => {
       if (e.data === 'hello' && active) {
         tabs.postMessage('here');

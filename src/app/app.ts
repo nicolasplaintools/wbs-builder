@@ -13,7 +13,7 @@ import { createOverlays } from '../view/overlays.js';
 import { createPrintPanel } from '../view/print-panel.js';
 import { createSettingsPanel } from '../view/settings-panel.js';
 import { FileActions } from './file-actions.js';
-import { createReadouts, openAutosave, styleGrid } from './readouts.js';
+import { createReadouts, openAutosave, showViewport } from './readouts.js';
 import { watchOtherTabs } from './tabs.js';
 
 type Overlays = ReturnType<typeof createOverlays>;
@@ -31,7 +31,7 @@ export class App {
   readonly chart: Chart = createChart($('canvas'), {
     measureText: this.measureText,
     onViewport: (vp) => {
-      $('zoom-reset').textContent = `${Math.round(vp.scale * 100)}%`; styleGrid(vp);
+      showViewport(vp);
     },
     onToggleCollapse: (id) => {
       setCollapsed(this.tree, id, !element(this.tree, id).collapsed); this.changed();

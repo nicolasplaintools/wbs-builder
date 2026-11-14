@@ -60,10 +60,13 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
   return tree;
 }
 
+const ID_RADIX = 36;
+const MAX_HOURS_PER_DAY = 24;
+
 export function newId(tree: Tree): string {
   let id;
   do {
-    id = 'n_' + (++tree.seq).toString(36);
+    id = 'n_' + (++tree.seq).toString(ID_RADIX);
   }
   while (tree.nodes[id]);
   return id;
@@ -189,7 +192,7 @@ export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
 }
 
 export const validHoursPerDay = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
-  && v <= 24;
+  && v <= MAX_HOURS_PER_DAY;
 
 export const isUnit = (v: unknown): v is Unit => UNITS.includes(v as Unit);
 

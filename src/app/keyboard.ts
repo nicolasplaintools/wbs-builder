@@ -5,16 +5,17 @@ import { isDone } from '../model/progress.js';
 import { reopen } from '../model/progress-commands.js';
 import { canAddActivity, canAddElement, node, setCollapsed } from '../model/tree.js';
 import { navigate } from '../view/nav.js';
+import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
 import type { App } from './app.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
 type ZoomStep = (chart: App['chart']) => void;
 const ZOOM_KEYS: Record<string, ZoomStep> = {
-  '+': (c) => c.zoomBy(1.25),
-  '=': (c) => c.zoomBy(1.25),
-  '-': (c) => c.zoomBy(0.8),
-  _: (c) => c.zoomBy(0.8),
+  '+': (c) => c.zoomBy(ZOOM_IN),
+  '=': (c) => c.zoomBy(ZOOM_IN),
+  '-': (c) => c.zoomBy(ZOOM_OUT),
+  _: (c) => c.zoomBy(ZOOM_OUT),
   0: (c) => c.zoomTo(1),
 };
 
