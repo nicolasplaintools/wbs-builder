@@ -12,7 +12,7 @@ import { fmtEffort } from '../view/format.js';
 import { createOverlays } from '../view/overlays.js';
 import { createPrintPanel } from '../view/print-panel.js';
 import { createSettingsPanel } from '../view/settings-panel.js';
-import { createFileActions } from './file-actions.js';
+import { FileActions } from './file-actions.js';
 import { createReadouts, openAutosave, styleGrid } from './readouts.js';
 import { watchOtherTabs } from './tabs.js';
 
@@ -79,7 +79,7 @@ export class App {
     get: () => this.tree.settings,
     apply: (patch) => this.attempt(() => this.history.execute(setSettings(patch))),
   });
-  readonly files = createFileActions({
+  readonly files = new FileActions({
     bar: this.bar,
     getTree: () => this.tree,
     setTree: (t) => this.setTree(t),
