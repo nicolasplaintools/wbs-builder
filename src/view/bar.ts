@@ -13,12 +13,72 @@ export interface BarField {
 }
 export interface BarAction { label: string; run?: (values: Record<string, string>) => void }
 
+type Input = HTMLInputElement | HTMLSelectElement;
+
+function fieldInput(f: BarField): Input {
+  if (f.options) {
+    return h('select', { name: f.name }, ...f.options.map((o) => {
+      const [v, l] = Array.isArray(o) ? o : [o, o];
+      return Object.assign(h('option', { value: v }, l), { selected: v === f.value });
+    }));
+  }
+  return h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '',
+    ...(f.min !== undefined ? { min: f.min } : {}), ...(f.step ? { step: f.step } : {}), required: '' });
+}
+
+// the first action submits the form with the field values, the others just run
+function actionButtons(actions: BarAction[], close: () => void): HTMLButtonElement[] {
+  return actions.map((a, i) => {
+    const b = h('button', { type: i === 0 ? 'submit' : 'button' }, a.label);
+    if (i > 0) {
+      b.addEventListener('click', () => {
+        close();
+        a.run?.({});
+      });
+    }
+    return b;
+  });
+}
+
 export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void } = {}) {
   const clear = () => {
     el.hidden = true;
     el.replaceChildren();
     el.classList.remove('error');
   };
+
+  function ask({ text, fields = [], actions }: { text?: string; fields?: BarField[]; actions: BarAction[] }): void {
+    const form = h('form', { class: 'bar-form' });
+    if (text) {
+      form.append(h('span', { class: 'bar-text' }, text));
+    }
+    const inputs: Record<string, Input> = {};
+    for (const f of fields) {
+      const input = fieldInput(f);
+      inputs[f.name] = input;
+      form.append(h('label', {}, f.label + ' ', input));
+    }
+    const close = () => {
+      clear();
+      onClose?.();
+    };
+    form.append(...actionButtons(actions, close));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
+      close();
+      actions[0].run?.(values);
+    });
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        close();
+      }
+    });
+    el.replaceChildren(form);
+    el.hidden = false;
+    el.classList.remove('error');
+    (Object.values(inputs)[0] ?? form.querySelector('button'))?.focus();
+  }
 
   return {
     clear,
@@ -32,50 +92,6 @@ export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void }
     },
     // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +
     // actions [{ label, primary, run(values) }]
-    ask({ text, fields = [], actions }: { text?: string; fields?: BarField[]; actions: BarAction[] }): void {
-      const form = h('form', { class: 'bar-form' });
-      if (text) {
-        form.append(h('span', { class: 'bar-text' }, text));
-      }
-      const inputs: Record<string, HTMLInputElement | HTMLSelectElement> = {};
-      for (const f of fields) {
-        const input = f.options
-          ? h('select', { name: f.name }, ...f.options.map((o) => {
-            const [v, l] = Array.isArray(o) ? o : [o, o];
-            return Object.assign(h('option', { value: v }, l), { selected: v === f.value });
-          }))
-          : h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '',
-            ...(f.min !== undefined ? { min: f.min } : {}), ...(f.step ? { step: f.step } : {}), required: '' });
-        inputs[f.name] = input;
-        form.append(h('label', {}, f.label + ' ', input));
-      }
-      const close = () => {
-        clear(); onClose?.();
-      };
-      actions.forEach((a, i) => {
-        const b = h('button', { type: i === 0 ? 'submit' : 'button' }, a.label);
-        if (i > 0) {
-          b.addEventListener('click', () => {
-            close(); a.run?.({});
-          });
-        }
-        form.append(b);
-      });
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
-        close();
-        actions[0].run?.(values);
-      });
-      form.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          close();
-        }
-      });
-      el.replaceChildren(form);
-      el.hidden = false;
-      el.classList.remove('error');
-      (Object.values(inputs)[0] ?? form.querySelector('button'))?.focus();
-    },
+    ask,
   };
 }
