@@ -63,11 +63,6 @@ export default tseslint.config(
     },
   },
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
-  // the pointer handling in one place; a candidate to split
-  {
-    files: ['src/view/chart.ts'],
-    rules: { 'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }] },
-  },
   {
     // throwaway drivers and randomised generators are long and branchy by nature
     files: ['tests/**/*.ts', 'scripts/**/*.ts'],
