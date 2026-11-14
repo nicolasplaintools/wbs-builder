@@ -61,121 +61,165 @@ export const CHEVRON_HEIGHT = 14; // the collapse button hangs just below its bo
 export const HEADER_HEIGHT = 15; // code + total row
 export const nodeHeight = (lines: number, lineHeight: number): number => 8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8;
 
-export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): LayoutResult {
-  const o: LayoutOptions = { ...DEFAULTS, ...options };
-  // options.measureText(str) -> px lets the view use the real font; the default is a per-character estimate
-  const measureText = o.measureText ?? ((str: string) => str.length * o.charWidth);
-  const count = (text: string, widthPx: number) => wrapText(text, widthPx, measureText, o.maxLines).length;
-  const rootId = o.rootId ?? tree.rootId;
+class Layouter {
+  private readonly measureText: (s: string) => number;
+  private readonly nodes = new Map<string, Placed>();
+  private readonly edges: Edge[] = [];
+  private pt!: HierarchyPointNode<string>;
+  private shift = 0;
+  private rowTop: number[] = [];
 
-  const elementHeight = (n: ElementNode) => nodeHeight(count(n.name, o.elementWidth - 2 * ELEMENT_PAD), o.lineHeight);
-  const activityHeight = (n: ActivityNode) => nodeHeight(count(n.name, o.activityWidth - ACTIVITY_INSET), o.lineHeight);
-  const elementKids = (n: ElementNode): string[] => (n.collapsed ? [] : n.children.filter((c) => node(tree,
-    c).type === 'element'));
+  constructor(private readonly tree: Tree, private readonly o: LayoutOptions) {
+    // options.measureText(str) -> px lets the view use the real font; the default is a per-character estimate
+    this.measureText = o.measureText ?? ((str: string) => str.length * o.charWidth);
+  }
+
+  run(): LayoutResult {
+    this.placeSlots();
+    this.rowTop = this.rowTops();
+    this.pt.each((d) => this.placeElement(d));
+    let width = 0;
+    let height = 0;
+    for (const p of this.nodes.values()) {
+      width = Math.max(width, p.x + p.w);
+      height = Math.max(height, p.y + p.h);
+    }
+    return { nodes: this.nodes, edges: this.edges, width, height };
+  }
+
+  private count(text: string, widthPx: number): number {
+    return wrapText(text, widthPx, this.measureText, this.o.maxLines).length;
+  }
+
+  private elementHeight(n: ElementNode): number {
+    return nodeHeight(this.count(n.name, this.o.elementWidth - 2 * ELEMENT_PAD), this.o.lineHeight);
+  }
+
+  private activityHeight(n: ActivityNode): number {
+    return nodeHeight(this.count(n.name, this.o.activityWidth - ACTIVITY_INSET), this.o.lineHeight);
+  }
+
+  private elementKids(n: ElementNode): string[] {
+    return n.collapsed ? [] : n.children.filter((c) => node(this.tree, c).type === 'element');
+  }
 
   // x: tidy tree over visible elements, every slot as wide as an element plus the gap
-  const h = hierarchy(rootId, (id) => elementKids(element(tree, id)));
-  const pt = d3tree<string>().nodeSize([o.elementWidth + o.hGap, 1]).separation(() => 1)(h);
-  let minX = Infinity;
-  pt.each((d) => {
-    minX = Math.min(minX, d.x);
-  });
-  const shift = o.elementWidth / 2 - minX;
+  private placeSlots(): void {
+    const { o, tree } = this;
+    const h = hierarchy(o.rootId ?? tree.rootId, (id) => this.elementKids(element(tree, id)));
+    this.pt = d3tree<string>().nodeSize([o.elementWidth + o.hGap, 1]).separation(() => 1)(h);
+    let minX = Infinity;
+    this.pt.each((d) => {
+      minX = Math.min(minX, d.x);
+    });
+    this.shift = o.elementWidth / 2 - minX;
+  }
+
+  private hasActs(n: ElementNode): boolean {
+    return this.o.showActivities && !n.collapsed && n.children.length > 0
+      && node(this.tree, n.children[0]).type === 'activity';
+  }
+
+  private stackHeight(n: ElementNode): number {
+    const { o, tree } = this;
+    return n.children.reduce((sum, a) => sum + this.activityHeight(node(tree, a) as ActivityNode) + o.activityGap,
+      o.packageGap - o.activityGap);
+  }
 
   // y: one row per level, as tall as its tallest element
-  const rowHeight: number[] = [];
-  pt.each((d) => {
-    rowHeight[d.depth] = Math.max(rowHeight[d.depth] ?? 0, elementHeight(element(tree, d.data)));
-  });
+  private rowHeights(): number[] {
+    const rowHeight: number[] = [];
+    this.pt.each((d) => {
+      rowHeight[d.depth] = Math.max(rowHeight[d.depth] ?? 0, this.elementHeight(element(this.tree, d.data)));
+    });
+    return rowHeight;
+  }
+
   // A work package's activities hang below it, in the rows of other branches. A row that has a node
   // in the activities' column must start below them, so nothing ever overlaps.
-  const hasActs = (n: ElementNode) => o.showActivities && !n.collapsed && n.children.length > 0
-    && node(tree, n.children[0]).type === 'activity';
-  const stackHeight = (n: ElementNode) => n.children.reduce((sum,
-    a) => sum + activityHeight(node(tree, a) as ActivityNode) + o.activityGap, o.packageGap - o.activityGap);
-  const byDepth: HierarchyPointNode<string>[][] = [];
-  pt.each((d) => {
-    (byDepth[d.depth] ??= []).push(d);
-  });
-  const rowTop: number[] = [];
-  byDepth.forEach((row, r) => {
-    let top = r === 0 ? 0 : rowTop[r - 1] + rowHeight[r - 1] + o.vGap;
-    for (let dd = 0; dd < r; dd++) {
-      for (const wp of byDepth[dd]) {
-        const wn = element(tree, wp.data);
-        if (!hasActs(wn)) {
-          continue;
-        }
-        const left = wp.x + shift - o.elementWidth / 2;
-        const clash = row.some((q) => {
-          const qx = q.x + shift - o.elementWidth / 2;
-          return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap;
-        });
-        if (clash) {
-          top = Math.max(top, rowTop[dd] + elementHeight(wn) + o.activityGap + stackHeight(wn) + o.vGap);
+  private rowTops(): number[] {
+    const rowHeight = this.rowHeights();
+    const byDepth: HierarchyPointNode<string>[][] = [];
+    this.pt.each((d) => {
+      (byDepth[d.depth] ??= []).push(d);
+    });
+    const rowTop: number[] = [];
+    byDepth.forEach((row, r) => {
+      let top = r === 0 ? 0 : rowTop[r - 1] + rowHeight[r - 1] + this.o.vGap;
+      for (let dd = 0; dd < r; dd++) {
+        for (const wp of byDepth[dd]) {
+          top = Math.max(top, this.clearOfStack(wp, row, rowTop[dd]));
         }
       }
-    }
-    rowTop[r] = top;
-  });
+      rowTop[r] = top;
+    });
+    return rowTop;
+  }
 
-  const nodes = new Map<string, Placed>();
-  const edges: Edge[] = [];
-  const placeActivities = (n: ElementNode, left: number, bottom: number) => {
+  // the lowest a row may start so it clears the activities hanging from `wp`, when one of its nodes is in their column
+  private clearOfStack(wp: HierarchyPointNode<string>, row: HierarchyPointNode<string>[], wpTop: number): number {
+    const { o } = this;
+    const wn = element(this.tree, wp.data);
+    if (!this.hasActs(wn)) {
+      return 0;
+    }
+    const left = wp.x + this.shift - o.elementWidth / 2;
+    const clash = row.some((q) => {
+      const qx = q.x + this.shift - o.elementWidth / 2;
+      return qx < left + o.activityWidth + o.hGap && left < qx + o.elementWidth + o.hGap;
+    });
+    return clash ? wpTop + this.elementHeight(wn) + o.activityGap + this.stackHeight(wn) + o.vGap : 0;
+  }
+
+  private placeActivities(n: ElementNode, left: number, bottom: number): void {
+    const { o, tree } = this;
     let y = bottom + o.packageGap;
     for (const a of n.children) {
-      const act = node(tree, a) as ActivityNode;
-      const ah = activityHeight(act);
-      nodes.set(a, { id: a, kind: 'activity', x: left, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
+      const ah = this.activityHeight(node(tree, a) as ActivityNode);
+      this.nodes.set(a, { id: a, kind: 'activity', x: left, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
       y += ah + o.activityGap;
     }
-  };
+  }
 
-  const hiddenBelow = (n: ElementNode) => {
+  private hiddenBelow(n: ElementNode): number {
     let c = 0;
     const walk = (id: string): void => {
-      const m = node(tree, id);
+      const m = node(this.tree, id);
       if (m.type === 'activity') {
-        if (o.showActivities) {
+        if (this.o.showActivities) {
           c++;
-        } return;
+        }
+        return;
       }
       c++;
       m.children.forEach(walk);
     };
     n.children.forEach(walk);
     return c;
-  };
+  }
 
-  pt.each((d) => {
+  private placeElement(d: HierarchyPointNode<string>): void {
+    const { o, tree, shift, rowTop } = this;
     const n = element(tree, d.data);
     const cx = d.x + shift;
-    const hgt = elementHeight(n);
+    const hgt = this.elementHeight(n);
     const y = rowTop[d.depth];
-    const k = kind(tree, d.data);
-    const showActs = o.showActivities && !n.collapsed && n.children.length > 0
-      && node(tree, n.children[0]).type === 'activity';
-    nodes.set(d.data, {
-      id: d.data, kind: k, x: cx - o.elementWidth / 2, y, w: o.elementWidth, h: hgt, level: d.depth + 1,
-      hidden: n.collapsed ? hiddenBelow(n) : 0,
-      collapsible: n.children.length > 0,
+    this.nodes.set(d.data, {
+      id: d.data, kind: kind(tree, d.data), x: cx - o.elementWidth / 2, y, w: o.elementWidth, h: hgt,
+      level: d.depth + 1, hidden: n.collapsed ? this.hiddenBelow(n) : 0, collapsible: n.children.length > 0,
     });
-    if (showActs) {
-      placeActivities(n, cx - o.elementWidth / 2, y + hgt);
-    } // flush with the parent's left edge
+    if (this.hasActs(n)) {
+      this.placeActivities(n, cx - o.elementWidth / 2, y + hgt); // flush with the parent's left edge
+    }
     if (d.parent) {
       const px = d.parent.x + shift;
-      const pBottom = rowTop[d.parent.depth] + elementHeight(element(tree, d.parent.data));
+      const pBottom = rowTop[d.parent.depth] + this.elementHeight(element(tree, d.parent.data));
       const mid = y - o.vGap / 2; // the bus runs just above the child row, below any activities hanging in between
-      edges.push({ from: d.parent.data, to: d.data, points: [[px, pBottom], [px, mid], [cx, mid], [cx, y]] });
+      this.edges.push({ from: d.parent.data, to: d.data, points: [[px, pBottom], [px, mid], [cx, mid], [cx, y]] });
     }
-  });
-
-  let width = 0;
-  let height = 0;
-  for (const p of nodes.values()) {
-    width = Math.max(width, p.x + p.w);
-    height = Math.max(height, p.y + p.h);
   }
-  return { nodes, edges, width, height };
+}
+
+export function layout(tree: Tree, options: Partial<LayoutOptions> = {}): LayoutResult {
+  return new Layouter(tree, { ...DEFAULTS, ...options }).run();
 }
