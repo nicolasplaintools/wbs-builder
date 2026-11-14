@@ -1,6 +1,7 @@
 // Progress maths: per-activity values and status, rolled up to every WBS element. Pure; all values in hours.
 import { hoursOf } from './rollup.js';
 import { node, type ActivityNode, type ElementNode, type Tree } from './tree.js';
+import { ACT, DONE, EST, TODO, WIP } from './vocab.js';
 
 export type Status = 'notStarted' | 'inProgress' | 'done' | 'needsEstimate';
 
@@ -41,7 +42,7 @@ export function activityProgress(n: ActivityNode, hoursPerDay: number): Progress
   const forecast = actual + remaining;
   const done = isDone(n);
   const needsEstimate = !done && stated === null && actual > 0 && actual >= planned;
-  const status: Status = done ? 'done' : needsEstimate ? 'needsEstimate' : actual > 0 ? 'inProgress' : 'notStarted';
+  const status: Status = done ? DONE : needsEstimate ? EST : actual > 0 ? WIP : TODO;
   return { planned, actual, remaining, forecast, percent: percentOf(actual, forecast, done), status, needsEstimate,
     rough: false, empty: false };
 }
@@ -61,7 +62,7 @@ const emptySums = (): Sums => ({ planned: 0, actual: 0, remaining: 0, activities
   needsEstimate: false, rough: false });
 
 const activitySums = (p: Progress): Sums => ({ planned: p.planned, actual: p.actual, remaining: p.remaining,
-  activities: 1, done: p.status === 'done' ? 1 : 0, planning: 0, needsEstimate: p.needsEstimate, rough: false });
+  activities: 1, done: p.status === DONE ? 1 : 0, planning: 0, needsEstimate: p.needsEstimate, rough: false });
 
 // a childless element (not the project) is a planning package; a rough estimate is all plan and all remaining
 function planningSums(n: ElementNode, hoursPerDay: number): Sums {
@@ -90,7 +91,7 @@ function groupProgress(s: Sums): Progress {
   const forecast = s.actual + s.remaining;
   const done = s.activities > 0 && s.done === s.activities && s.planning === 0;
   return { planned: s.planned, actual: s.actual, remaining: s.remaining, forecast,
-    percent: percentOf(s.actual, forecast, done), status: done ? 'done' : s.actual > 0 ? 'inProgress' : 'notStarted',
+    percent: percentOf(s.actual, forecast, done), status: done ? DONE : s.actual > 0 ? WIP : TODO,
     needsEstimate: s.needsEstimate, rough: s.rough, empty: s.activities === 0 && !s.rough };
 }
 
@@ -100,7 +101,7 @@ export function progressOf(tree: Tree): Map<string, Progress> {
   const { hoursPerDay } = tree.settings;
   const walk = (id: string): Sums => {
     const n = node(tree, id);
-    if (n.type === 'activity') {
+    if (n.type === ACT) {
       const p = activityProgress(n, hoursPerDay);
       out.set(id, p);
       return activitySums(p);

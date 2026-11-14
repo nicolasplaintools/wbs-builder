@@ -3,6 +3,10 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
 
+const VOCAB = ['activity', 'element', 'project', 'summary', 'workPackage', 'planningPackage', 'plan', 'progress', 'ph',
+  'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate'].join('|');
+const USE_VOCAB = 'Use the constant from src/model/vocab.ts.';
+
 // A module that imports many others is usually doing many jobs: the import count is a cheap proxy for that.
 const maxImports = {
   meta: { type: 'suggestion', schema: [{ type: 'object', properties: { max: { type: 'integer' } } }],
@@ -63,6 +67,19 @@ export default tseslint.config(
     },
   },
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
+  {
+    // the model's words (node types, views, units, statuses) are compared and stored through the constants of
+    // src/model/vocab.ts, never as bare strings
+    files: ['src/**/*.ts'],
+    ignores: ['src/model/vocab.ts'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        { selector: `BinaryExpression[operator=/^[!=]==$/] > Literal[value=/^(${VOCAB})$/]`, message: USE_VOCAB },
+        { selector: `Property[key.name=/^(type|kind|view|unit|displayUnit|status)$/] > Literal[value=/^(${VOCAB})$/]`,
+          message: USE_VOCAB },
+      ],
+    },
+  },
   {
     // named constants instead of bare numbers where the logic lives; the drawing code (view, print, layout) is
     // mostly coordinates and sizes and is left out

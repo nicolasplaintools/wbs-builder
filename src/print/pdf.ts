@@ -9,6 +9,7 @@ import { MARGIN_MM, plan, rowLetter, sheetSize, type Orientation, type Paper, ty
 import { progressOf } from '../model/progress.js';
 import type { Tree, View } from '../model/tree.js';
 import { progressHeading } from '../view/progress-format.js';
+import { PLAN, PROG } from '../model/vocab.js';
 
 const SANS = 'PlexSans';
 const FONT_FILES = [
@@ -219,7 +220,7 @@ function newDocument(size: Size, orientation: 'p' | 'l', docTitle: string, fonts
 }
 
 const EXPORT_DEFAULTS: Required<Pick<ExportOptions, 'content' | 'view' | 'paper' | 'orientation' | 'overlapMm'
-| 'fontBase'>> = { content: 'full', view: 'plan', paper: 'A4', orientation: 'landscape', overlapMm: 5,
+| 'fontBase'>> = { content: 'full', view: PLAN, paper: 'A4', orientation: 'landscape', overlapMm: 5,
   fontBase: 'fonts/' };
 
 const withDefaults = (o: ExportOptions) => ({ ...EXPORT_DEFAULTS, ...o, rootId: o.rootId ?? o.tree.rootId });
@@ -231,7 +232,7 @@ function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx 
   const { tree, rootId, content, view, measureText } = o;
   const t0 = performance.now();
   const model = buildPrintModel(tree, { rootId, content, view, measureText });
-  const heading = model.view === 'progress'
+  const heading = model.view === PROG
     ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
       rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
   const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: o.scale,

@@ -4,6 +4,7 @@ import { hierarchy, tree as d3tree } from 'd3-hierarchy';
 import type { HierarchyPointNode } from 'd3-hierarchy';
 import { element, kind, node, type ActivityNode, type ElementNode, type Kind, type Tree } from '../model/tree.js';
 import { wrapText } from './text.js';
+import { ACT, ELEM } from '../model/vocab.js';
 
 export interface LayoutOptions {
   elementWidth: number;
@@ -100,7 +101,7 @@ class Layouter {
   }
 
   private elementKids(n: ElementNode): string[] {
-    return n.collapsed ? [] : n.children.filter((c) => node(this.tree, c).type === 'element');
+    return n.collapsed ? [] : n.children.filter((c) => node(this.tree, c).type === ELEM);
   }
 
   // x: tidy tree over visible elements, every slot as wide as an element plus the gap
@@ -117,7 +118,7 @@ class Layouter {
 
   private hasActs(n: ElementNode): boolean {
     return this.o.showActivities && !n.collapsed && n.children.length > 0
-      && node(this.tree, n.children[0]).type === 'activity';
+      && node(this.tree, n.children[0]).type === ACT;
   }
 
   private stackHeight(n: ElementNode): number {
@@ -176,7 +177,7 @@ class Layouter {
     let y = bottom + o.packageGap;
     for (const a of n.children) {
       const ah = this.activityHeight(node(tree, a) as ActivityNode);
-      this.nodes.set(a, { id: a, kind: 'activity', x: left, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
+      this.nodes.set(a, { id: a, kind: ACT, x: left, y, w: o.activityWidth, h: ah, level: null, hidden: 0 });
       y += ah + o.activityGap;
     }
   }
@@ -185,7 +186,7 @@ class Layouter {
     let c = 0;
     const walk = (id: string): void => {
       const m = node(this.tree, id);
-      if (m.type === 'activity') {
+      if (m.type === ACT) {
         if (this.o.showActivities) {
           c++;
         }

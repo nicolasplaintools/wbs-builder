@@ -9,6 +9,7 @@ import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { fmtTotal } from './format.js';
 import { createProgressFields } from './progress-fields.js';
+import { ACT, ELEM, PD, PH, PROG } from '../model/vocab.js';
 
 export interface OverlayHandlers {
   getTree: () => Tree;
@@ -71,7 +72,7 @@ function button(label: string, run: () => void,
   return b;
 }
 
-const hasActivities = (t: Tree, id: string): boolean => subtreeIds(t, id).some((i) => node(t, i).type === 'activity');
+const hasActivities = (t: Tree, id: string): boolean => subtreeIds(t, id).some((i) => node(t, i).type === ACT);
 
 function effortRow(label: string, effort: Effort | null | undefined, defaultUnit: Unit): EffortRow {
   const value = h('input',
@@ -81,7 +82,7 @@ function effortRow(label: string, effort: Effort | null | undefined, defaultUnit
     value.value = String(effort.value);
   }
   const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` },
-    h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
+    h('option', { value: PD }, 'person-days'), h('option', { value: PH }, 'person-hours'));
   unit.value = effort?.unit ?? defaultUnit;
   return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
 }
@@ -102,8 +103,8 @@ function planLockRows(effort: EffortRow): HTMLElement[] {
 // the effort rows an edit form offers for this kind of node
 function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
   const parts: EffortParts = { rows: [], effort: null, rough: null, progress: null };
-  if (n.type === 'activity') {
-    const tracking = t.view === 'progress';
+  if (n.type === ACT) {
+    const tracking = t.view === PROG;
     const effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
     parts.effort = effort;
     parts.rows.push(effort.row);
@@ -197,16 +198,16 @@ class Overlays {
       els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
     }
     els.push(button('Edit', () => this.openForm(id), { title: 'Rename and edit effort (F2)' }));
-    if (t.view === 'progress') {
+    if (t.view === PROG) {
       const n = node(t, id);
-      if (n.type === 'activity' && isDone(n)) {
+      if (n.type === ACT && isDone(n)) {
         els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
       }
       else if (hasActivities(t, id)) {
         els.push(button('Mark done', () => this.openMarkDone(id), { title: 'Mark done (D)' }));
       }
     }
-    if (id !== t.rootId && node(t, id).type === 'element') {
+    if (id !== t.rootId && node(t, id).type === ELEM) {
       els.push(button('Print branch', () => onPrintBranch(id), { title: 'Print this branch to PDF' }));
     }
     if (id !== t.rootId) {
@@ -245,13 +246,13 @@ class Overlays {
   // marking a package done touches every activity below it, so it asks first and names how many
   openMarkDone(id: string): void {
     const t = this.handlers.getTree();
-    if (node(t, id).type === 'activity') {
+    if (node(t, id).type === ACT) {
       this.handlers.onMarkDone(id);
       return;
     }
     const open = subtreeIds(t, id).filter((i) => {
       const m = node(t, i);
-      return m.type === 'activity' && !isDone(m);
+      return m.type === ACT && !isDone(m);
     }).length;
     if (!open) {
       this.bar.replaceChildren(h('span', { class: 'ctx-text' }, 'Everything below is already done.'));
@@ -268,7 +269,7 @@ class Overlays {
     const t = this.handlers.getTree();
     const n = node(t, id);
     const name = h('input',
-      { type: 'text', name: 'name', placeholder: n.type === 'activity' ? NAME_HINT.activity : NAME_HINT.element,
+      { type: 'text', name: 'name', placeholder: n.type === ACT ? NAME_HINT.activity : NAME_HINT.element,
         'aria-label': 'Name', maxlength: String(NAME_MAX) });
     name.value = n.name;
     const { rows, ...parts } = effortParts(t, id, n);
@@ -304,7 +305,7 @@ class Overlays {
   }
 
   private clearButton(id: string, n: WbsNode, form: FormParts): HTMLButtonElement | null {
-    if (!form.progress || n.type !== 'activity' || !(n.actual || n.remaining)) {
+    if (!form.progress || n.type !== ACT || !(n.actual || n.remaining)) {
       return null;
     }
     return button('Clear progress', () => {
@@ -349,7 +350,7 @@ class Overlays {
   private refreshActions(t: Tree, id: string): void {
     const n = node(t, id);
     const sig = `${id}|${kind(t, id)}|${canAddElement(t, id)}|${canAddActivity(t, id)}|${t.view}`
-      + `|${n.type === 'activity' && isDone(n)}`;
+      + `|${n.type === ACT && isDone(n)}`;
     if (sig !== this.barSig) {
       this.barSig = sig;
       this.buildActions(id);
@@ -387,7 +388,7 @@ class Overlays {
       this.refreshActions(t, id);
     }
     // above the node; for activities below it, so the work package header stays visible
-    this.place(bar, rect, { below: node(t, id).type === 'activity' });
+    this.place(bar, rect, { below: node(t, id).type === ACT });
   }
 
   private onPointerDown(e: PointerEvent): void {

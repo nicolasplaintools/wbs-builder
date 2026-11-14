@@ -1,6 +1,7 @@
 // Collapse / expand by level. "Level" counts WBS elements only (project = 1); activities have no level.
 import { level, node, setCollapsed, type ElementNode, type Tree } from './tree.js';
 import { element } from './tree.js';
+import { ELEM } from './vocab.js';
 
 // visible elements with their level; an element is visible when no ancestor is collapsed
 function visibleElements(tree: Tree): { n: ElementNode; level: number }[] {
@@ -12,7 +13,7 @@ function visibleElements(tree: Tree): { n: ElementNode; level: number }[] {
       return;
     }
     for (const c of n.children) {
-      if (node(tree, c).type === 'element') {
+      if (node(tree, c).type === ELEM) {
         walk(c);
       }
     }
@@ -22,7 +23,7 @@ function visibleElements(tree: Tree): { n: ElementNode; level: number }[] {
 }
 
 const elementChildren = (tree: Tree,
-  n: ElementNode): string[] => n.children.filter((c) => node(tree, c).type === 'element');
+  n: ElementNode): string[] => n.children.filter((c) => node(tree, c).type === ELEM);
 
 export function maxDepth(tree: Tree): number {
   let d = 1;

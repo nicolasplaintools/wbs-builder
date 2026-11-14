@@ -1,5 +1,6 @@
 import { History, addActivity, addElement } from '../model/commands.js';
 import { createTree, type Tree } from '../model/tree.js';
+import { PD, PH } from '../model/vocab.js';
 
 const ELEMENT_SHARE = 0.15; // of the nodes are elements, the rest activities
 const CHILDREN = 4; // per element
@@ -19,7 +20,7 @@ export function demoTree(n = 500): Tree {
   const leaves = elements.slice(Math.ceil(elements.length / CHILDREN));
   for (let i = 0; count < n; i++) {
     h.execute(addActivity(leaves[i % leaves.length], `Do task ${i + 1}`,
-      { value: 1 + (i % EFFORT_STEPS), unit: i % HOURS_EVERY ? 'pd' : 'ph' }));
+      { value: 1 + (i % EFFORT_STEPS), unit: i % HOURS_EVERY ? PD : PH }));
     count++;
   }
   return tree;

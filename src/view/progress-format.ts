@@ -4,6 +4,7 @@ import { toUnit } from '../model/rollup.js';
 import type { Status, Progress } from '../model/progress.js';
 import type { Unit, WbsNode } from '../model/tree.js';
 import { fmtNumber, unitName } from './format.js';
+import { ACT, DONE, EST } from '../model/vocab.js';
 
 export const STATUS_TEXT: Record<Status, string> = {
   notStarted: 'not started',
@@ -32,7 +33,7 @@ export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): str
   }
   const base = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)} / ${shown(p.forecast, unit, hoursPerDay)}`
     + (p.needsEstimate ? '?' : '');
-  const pct = p.actual > 0 || p.status === 'done' ? ` · ${p.percent}%` : '';
+  const pct = p.actual > 0 || p.status === DONE ? ` · ${p.percent}%` : '';
   return [...new Set([`${base} ${unit}${pct}`, `${base}${pct}`, base])];
 }
 
@@ -49,7 +50,7 @@ export function barPieces(p: Progress, width: number): BarPiece[] {
     return [{ x: 0, w: width, fill: (width * p.percent) / 100, thin: false }];
   }
   const planW = (width * p.planned) / p.forecast;
-  const done = p.status === 'done' ? width : Math.min((width * p.actual) / p.forecast, width);
+  const done = p.status === DONE ? width : Math.min((width * p.actual) / p.forecast, width);
   return [
     { x: 0, w: planW, fill: Math.min(done, planW), thin: true },
     { x: planW, w: width - planW, fill: Math.max(done - planW, 0), thin: false },
@@ -83,7 +84,7 @@ export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number
     + STATUS_TEXT[p.status];
   const over = overrunToken(p, unit, hoursPerDay);
   const o = over ? `, ${over.slice(1)} ${unitName(unit, Number(over.slice(1)))} over plan` : '';
-  return (p.needsEstimate && p.status !== 'needsEstimate' ? `${text}, some work needs a remaining estimate` : text) + o;
+  return (p.needsEstimate && p.status !== EST ? `${text}, some work needs a remaining estimate` : text) + o;
 }
 
 // " · +5 over plan" when the forecast is beyond the plan, else nothing
@@ -104,7 +105,7 @@ const CHAR_WIDTH = 6.4; // approx. glyph width of 11.5 px tabular figures
 
 // an activity shows its progress in the unit its effort was entered in, everything else in the display unit
 export const progressUnit = (n: WbsNode, displayUnit: Unit): Unit =>
-  (n.type === 'activity' ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? displayUnit;
+  (n.type === ACT ? (n.effort ?? n.actual ?? n.remaining)?.unit : undefined) ?? displayUnit;
 
 // the longest effort line that fits in `room` px; the shortest one when none does
 export function effortLine(p: Progress, unit: Unit, hoursPerDay: number, room: number): string {

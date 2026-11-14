@@ -7,6 +7,7 @@ import { setProgress } from './progress-commands.js';
 import { rollup } from './rollup.js';
 import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
   type Tree, type WbsNode } from './tree.js';
+import { ACT, ELEM } from './vocab.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';
@@ -54,14 +55,14 @@ function renameEdit(n: WbsNode, name: string | undefined): Command | null {
 }
 
 function effortEdit(n: WbsNode, effort: Effort | null | undefined): Command | null {
-  return effort !== undefined && n.type === 'activity' && !same(effort, n.effort) ? setEffort(n.id, effort) : null;
+  return effort !== undefined && n.type === ACT && !same(effort, n.effort) ? setEffort(n.id, effort) : null;
 }
 
 function roughEdit(t: Tree, n: WbsNode, rough: Effort | null | undefined): Command | null {
   if (rough === undefined || !canSetRough(t, n.id)) {
     return null;
   }
-  return same(rough, n.type === 'element' ? n.roughEffort : undefined) ? null : setRough(n.id, rough);
+  return same(rough, n.type === ELEM ? n.roughEffort : undefined) ? null : setRough(n.id, rough);
 }
 
 function editCommands(t: Tree, n: WbsNode, fields: NodeFields): Command[] {
@@ -69,7 +70,7 @@ function editCommands(t: Tree, n: WbsNode, fields: NodeFields): Command[] {
     renameEdit(n, fields.name),
     effortEdit(n, fields.effort),
     roughEdit(t, n, fields.rough),
-    n.type === 'activity' ? progressEdit(n, fields) : null,
+    n.type === ACT ? progressEdit(n, fields) : null,
   ].filter((c): c is Command => c !== null);
 }
 

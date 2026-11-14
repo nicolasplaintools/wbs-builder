@@ -7,6 +7,7 @@ import { canAddActivity, canAddElement, node, setCollapsed } from '../model/tree
 import { navigate } from '../view/nav.js';
 import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
 import type { App } from './app.js';
+import { ACT, PROG } from '../model/vocab.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
@@ -77,7 +78,7 @@ function onInsertKey(app: App, shift: boolean, id: string): void {
 
 function onMarkDoneKey(app: App, id: string): void {
   const n = node(app.tree, id);
-  if (n.type === 'activity' && isDone(n)) {
+  if (n.type === ACT && isDone(n)) {
     app.attempt(() => app.history.execute(reopen(id)));
   }
   else {
@@ -116,7 +117,7 @@ interface KeyRule {
 const PLAIN_KEYS: KeyRule[] = [
   { when: (_a, e) => SELECTION_KEY.test(e.key), run: (a, e, id) => onSelectionKey(a, e.key, id) },
   { when: (_a, e) => e.key === 'F2' || e.key === 'Enter', run: (a, _e, id) => a.overlays.openForm(id) },
-  { when: (a, e) => /^d$/i.test(e.key) && a.tree.view === 'progress', run: (a, _e, id) => onMarkDoneKey(a, id) },
+  { when: (a, e) => /^d$/i.test(e.key) && a.tree.view === PROG, run: (a, _e, id) => onMarkDoneKey(a, id) },
   { when: (a, e, id) => /^(Delete|Backspace)$/.test(e.key) && id !== a.tree.rootId,
     run: (a, _e, id) => a.overlays.openConfirm(id) },
   { when: (_a, e) => e.key === 'Insert', run: (a, e, id) => onInsertKey(a, e.shiftKey, id) },

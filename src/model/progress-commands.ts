@@ -1,13 +1,15 @@
 // Edits of recorded progress (actual and remaining effort of activities). Each is one undoable step.
 import type { Command } from './commands.js';
-import { ModelError, node, subtreeIds, validEffort, type ActivityNode, type Effort, type Tree } from './tree.js';
+import { ModelError, node, subtreeIds, validEffort, type ActivityNode, type Effort, type Tree,
+  type WbsNode } from './tree.js';
+import { ACT } from './vocab.js';
 
 export interface ProgressPatch { actual?: Effort | null; remaining?: Effort | null }
 type Saved = { n: ActivityNode; actual: Effort | null | undefined; remaining: Effort | null | undefined };
 
 const activity = (t: Tree, id: string): ActivityNode => {
   const n = node(t, id);
-  if (n.type !== 'activity') {
+  if (n.type !== ACT) {
     throw new ModelError('Only activities carry progress.');
   }
   return n;
@@ -21,7 +23,7 @@ const restore = (saved: Saved[]): void => {
 
 // the activities at or below a node
 const activitiesBelow = (t: Tree, id: string): ActivityNode[] =>
-  subtreeIds(t, id).map((i) => node(t, i)).filter((n): n is ActivityNode => n.type === 'activity');
+  subtreeIds(t, id).map((i) => node(t, i)).filter((n): n is ActivityNode => n.type === ACT);
 
 // a value of null clears; a key left out is untouched
 export function setProgress(id: string, patch: ProgressPatch): Command {
@@ -51,6 +53,11 @@ export function setProgress(id: string, patch: ProgressPatch): Command {
 
 // remaining = 0. An activity with nothing recorded gets its planned effort as actual first. On a package, every
 // activity below it that is not done yet.
+// the planned effort that marking this node done takes as its actual, when nothing is recorded; else null
+export function assumedActual(n: WbsNode): Effort | null {
+  return n.type === ACT && !n.actual && n.remaining?.value !== 0 ? n.effort : null;
+}
+
 export function markDone(id: string): Command {
   let saved: Saved[] = [];
   return {

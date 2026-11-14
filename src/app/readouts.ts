@@ -9,6 +9,7 @@ import { byId as $ } from '../view/dom.js';
 import { summaryText } from '../view/progress-format.js';
 import { scalePercent, type Viewport } from '../view/viewport.js';
 import type { App } from './app.js';
+import { PROG } from '../model/vocab.js';
 
 export function openAutosave(): ReturnType<typeof createAutosave> | null {
   try {
@@ -67,7 +68,7 @@ export function createReadouts(): { update: (app: App) => void } {
       $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
       $<HTMLButtonElement>('undo').disabled = !history.canUndo;
       $<HTMLButtonElement>('redo').disabled = !history.canRedo;
-      const progress = tree.view === 'progress';
+      const progress = tree.view === PROG;
       $('view-plan').setAttribute('aria-pressed', String(!progress));
       $('view-progress').setAttribute('aria-pressed', String(progress));
       $('progress-summary').textContent = progress

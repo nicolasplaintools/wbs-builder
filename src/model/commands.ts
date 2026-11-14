@@ -4,6 +4,7 @@ import {
   makeElement, node, removeSubtree, restoreSubtree, validEffort, validHoursPerDay,
   type ActivityNode, type ElementNode, type Effort, type Removed, type Settings, type Tree,
 } from './tree.js';
+import { ACT } from './vocab.js';
 
 // one undoable edit; `id` is the node a command created, when it created one
 export interface Command {
@@ -146,7 +147,7 @@ export function setEffort(id: string, effort: Effort | null): Command {
     label: 'Set effort',
     do(t: Tree) {
       const n = node(t, id);
-      if (n.type !== 'activity') {
+      if (n.type !== ACT) {
         throw new ModelError('Only activities carry effort.');
       }
       if (!validEffort(effort)) {
@@ -156,7 +157,7 @@ export function setEffort(id: string, effort: Effort | null): Command {
       n.effort = effort;
     },
     undo(t: Tree) {
-      const n = node(t, id); if (n.type === 'activity') {
+      const n = node(t, id); if (n.type === ACT) {
         n.effort = before;
       }
     },

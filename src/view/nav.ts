@@ -1,6 +1,7 @@
 // Arrow-key navigation over the visible nodes of the chart.
 import { element, node, parentOf, type Tree } from '../model/tree.js';
 import type { LayoutResult } from '../layout/layout.js';
+import { ACT } from '../model/vocab.js';
 
 type Step = { select: string } | { expand: string } | null;
 
@@ -24,7 +25,7 @@ function neighbourOnLevel(result: LayoutResult, id: string, key: string): Step {
   if (!me) {
     return null;
   }
-  const row = [...result.nodes.values()].filter((p) => p.kind !== 'activity'
+  const row = [...result.nodes.values()].filter((p) => p.kind !== ACT
     && p.level === me.level).sort((a, b) => a.x - b.x);
   const j = row.findIndex((p) => p.id === id) + (key === 'ArrowLeft' ? -1 : 1);
   return row[j] ? { select: row[j].id } : null;
@@ -62,7 +63,7 @@ export function navigate(tree: Tree, result: LayoutResult, id: string, key: stri
   if (key === 'Home') {
     return { select: tree.rootId };
   }
-  if (node(tree, id).type === 'activity') {
+  if (node(tree, id).type === ACT) {
     return navigateActivity(tree, result, id, key);
   }
   const step = Object.hasOwn(ELEMENT_STEPS, key) ? ELEMENT_STEPS[key] : undefined;

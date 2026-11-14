@@ -10,6 +10,7 @@ import { ChartInput } from './chart-input.js';
 import { createEdgeSync } from './edge-sync.js';
 import type { ChartOptions, Preview } from './chart-types.js';
 import { fit, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
+import { PROG } from '../model/vocab.js';
 
 interface NodeView { g: SVGGElement; sig: string }
 interface NodeData {
@@ -117,7 +118,7 @@ class ChartView {
   }
 
   private syncNodes(t: Tree, res: LayoutResult): void {
-    const progress = t.view === 'progress' ? progressOf(t) : null;
+    const progress = t.view === PROG ? progressOf(t) : null;
     const data: NodeData = { totals: rollup(t), code: codes(t), progress };
     for (const p of res.nodes.values()) {
       this.syncNode(t, res, p, data);

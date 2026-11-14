@@ -9,6 +9,7 @@ import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { buildPanel, defaultOptions, makeDraggable, type Controls, type PrintOptions } from './print-controls.js';
 import type { Viewport } from './viewport.js';
+import { ELEM, PLAN } from '../model/vocab.js';
 
 export interface PrintContext {
   tree: Tree;
@@ -106,7 +107,7 @@ class PrintPanel {
 
   private selectedElement(): string | null {
     const { tree, selected } = this.getContext();
-    return selected && node(tree, selected).type === 'element' ? selected : null;
+    return selected && node(tree, selected).type === ELEM ? selected : null;
   }
 
   private rootId(): string {
@@ -116,7 +117,7 @@ class PrintPanel {
   }
 
   private effectiveView(): View {
-    return this.o.content === 'names' ? 'plan' : this.o.view;
+    return this.o.content === 'names' ? PLAN : this.o.view;
   }
 
   private scaleOpt(): Scale {

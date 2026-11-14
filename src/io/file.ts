@@ -4,6 +4,7 @@
 import { codes } from '../model/numbering.js';
 import { ModelError, cleanName, isUnit, subtreeIds, validEffort, validHoursPerDay, type Tree,
   type Effort, type Unit, type View, type WbsNode } from '../model/tree.js';
+import { ACT, ELEM, PLAN, PROG } from '../model/vocab.js';
 
 export interface WbsFile {
   format: string;
@@ -21,10 +22,10 @@ export function serialize(tree: Tree): WbsFile {
   return {
     format: FORMAT,
     version: VERSION,
-    project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === 'progress' ? { view: tree.view } : {}) },
+    project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === PROG ? { view: tree.view } : {}) },
     nodes: subtreeIds(tree, tree.rootId).map((id) => {
       const n = structuredClone(tree.nodes[id]);
-      if (n.type === 'activity') { // progress is written only when recorded
+      if (n.type === ACT) { // progress is written only when recorded
         if (!n.actual) {
           delete n.actual;
         }
@@ -82,7 +83,7 @@ function parseElement(id: string, name: string, n: Rec): ElementNode {
   if (!validEffort(rough)) {
     fail(`Package ${id} has an invalid rough estimate.`);
   }
-  return { id, type: 'element', name, children: [...(children as string[])], collapsed: !!n['collapsed'],
+  return { id, type: ELEM, name, children: [...(children as string[])], collapsed: !!n['collapsed'],
     roughEffort: rough as Effort | null };
 }
 
@@ -91,7 +92,7 @@ function parseActivity(id: string, name: string, n: Rec, dropped: string[]): Wbs
   if (!validEffort(effort)) {
     fail(`Activity ${id} has an invalid effort.`);
   }
-  return { id, type: 'activity', name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
+  return { id, type: ACT, name, effort: effort as Effort | null, ...progressOf(n, id, dropped) };
 }
 
 function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
@@ -111,10 +112,10 @@ function parseNode(tree: Tree, raw: unknown, dropped: string[]): void {
     fail(`Node ${id} has no name.`);
   }
   const name = cleanName(typed as string); // names are cut at NAME_MAX characters, like typed ones
-  if (n['type'] === 'element') {
+  if (n['type'] === ELEM) {
     tree.nodes[id] = parseElement(id, name, n);
   }
-  else if (n['type'] === 'activity') {
+  else if (n['type'] === ACT) {
     tree.nodes[id] = parseActivity(id, name, n, dropped);
   }
   else {
@@ -160,7 +161,7 @@ function emptyTree(project: Rec, nodeCount: number): Tree {
     settings: { hoursPerDay: hoursPerDay as number, displayUnit: displayUnit as Unit },
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
-    view: project['view'] === 'progress' ? 'progress' : 'plan',
+    view: project['view'] === PROG ? PROG : PLAN,
     seq: nodeCount,
     parents: new Map(),
   };
@@ -189,7 +190,7 @@ function linkTree(tree: Tree, nodeCount: number): void {
     }
     seen.add(id);
     const n = tree.nodes[id];
-    if (n.type !== 'element') {
+    if (n.type !== ELEM) {
       return;
     }
     let activities = 0;
@@ -199,7 +200,7 @@ function linkTree(tree: Tree, nodeCount: number): void {
         fail(`Node ${id} lists a missing child ${c}.`);
       }
       tree.parents.set(c, id);
-      if (child?.type === 'activity') {
+      if (child?.type === ACT) {
         activities++;
       }
       walk(c);
@@ -230,7 +231,7 @@ export function parseFileChecked(input: unknown): { tree: Tree; warnings: string
   for (const raw of list) {
     parseNode(tree, raw, dropped);
   }
-  if (tree.nodes[tree.rootId]?.type !== 'element') {
+  if (tree.nodes[tree.rootId]?.type !== ELEM) {
     fail('The project root is missing.');
   }
   linkTree(tree, list.length);

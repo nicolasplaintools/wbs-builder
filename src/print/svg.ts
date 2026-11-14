@@ -11,6 +11,7 @@ import { fmtEffort, fmtElementTotal } from '../view/format.js';
 import {
   barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressUnit,
 } from '../view/progress-format.js';
+import { ACT, DONE, EST, PLAN, PROG, TODO, WIP } from '../model/vocab.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -81,8 +82,8 @@ function totalText(c: PrintCtx, p: Placed, n: WbsNode, room: number): string {
   if (!c.mode.totals) {
     return '';
   }
-  if (p.kind === 'activity') {
-    return fmtEffort(n.type === 'activity' ? n.effort : null);
+  if (p.kind === ACT) {
+    return fmtEffort(n.type === ACT ? n.effort : null);
   }
   return fmtElementTotal(p.kind, c.totals.get(p.id)!, displayUnit, hoursPerDay);
 }
@@ -90,7 +91,7 @@ function totalText(c: PrintCtx, p: Placed, n: WbsNode, room: number): string {
 function printNode(c: PrintCtx, p: Placed): PrintNode {
   const n = node(c.tree, p.id);
   const { displayUnit, hoursPerDay } = c.tree.settings;
-  const isAct = p.kind === 'activity';
+  const isAct = p.kind === ACT;
   const pr = c.prog?.get(p.id);
   const code = c.code.get(p.id)!;
   const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
@@ -107,15 +108,15 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
 
 export function buildPrintModel(
   tree: Tree,
-  { rootId = tree.rootId, content = 'full', view = 'plan', measureText }: PrintModelOptions = {},
+  { rootId = tree.rootId, content = 'full', view = PLAN, measureText }: PrintModelOptions = {},
 ): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });
-  const prog = view === 'progress' && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
+  const prog = view === PROG && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
   const ctx: PrintCtx = { tree, mode, totals: rollup(tree), code: codes(tree), prog,
     measure: measureText ?? ((s) => s.length * 6) };
   const nodes = [...result.nodes.values()].map((p) => printNode(ctx, p));
-  return { content, view: prog ? 'progress' : 'plan', mode, result, nodes, edges: result.edges,
+  return { content, view: prog ? PROG : PLAN, mode, result, nodes, edges: result.edges,
     bounds: { width: result.width, height: Math.max(result.height, ...nodes.map(
       (it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0))) }, rootId };
 }
@@ -167,9 +168,9 @@ function progressBarShapes(it: PrintNode, pr: Progress, pad: number, out: PartsO
 }
 
 function statusBadge(pr: Progress, out: PartsOut): void {
-  const status = pr.needsEstimate ? 'needsEstimate' : pr.status;
+  const status = pr.needsEstimate ? EST : pr.status;
   out.shapes.push(...statusShapes(status));
-  if (status === 'needsEstimate') {
+  if (status === EST) {
     out.text(BADGE, BADGE + 2.8, '?', { size: 7.5, fill: INK, anchor: 'middle' });
   }
 }
@@ -194,7 +195,7 @@ function nodeTexts(it: PrintNode, pad: number, out: PartsOut): void {
     out.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
     out.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
   }
-  const done = !!it.progress && it.isAct && it.progress.status === 'done'; // muted, never struck through
+  const done = !!it.progress && it.isAct && it.progress.status === DONE; // muted, never struck through
   it.lines.forEach((line, i) => {
     out.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, line, { size: 13, fill: done ? MUTED : INK });
   });
@@ -235,15 +236,15 @@ function nodeParts(it: PrintNode): { shapes: string; texts: PrintText[] } {
 // the chart); centred at (5.5, 5.5), clear of the code and the effort line. The "?" text is added by the caller.
 const BADGE = 5.5;
 function statusShapes(status: Status): string[] {
-  if (status === 'notStarted') {
+  if (status === TODO) {
     return [];
   }
   const at = `<g transform="translate(${BADGE} ${BADGE})">`;
   const ring = (fill: string) => `<circle r="4.5" fill="${fill}" stroke="${INK}" stroke-width="1.25"/>`;
-  if (status === 'inProgress') {
+  if (status === WIP) {
     return [at, ring('#fff'), `<path d="M0 -2.8 A2.8 2.8 0 0 1 0 2.8 Z" fill="${INK}"/>`, '</g>'];
   }
-  if (status === 'done') {
+  if (status === DONE) {
     return [at, ring(INK), '<path d="M-2.3 0.3 L-0.7 2 L2.3 -1.6" fill="none" stroke="#fff" stroke-width="1.4" '
       + 'stroke-linecap="round" stroke-linejoin="round"/>', '</g>'];
   }

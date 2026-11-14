@@ -1,3 +1,4 @@
+import { ACT, ELEM, PD, PH, PLAN, PP, PROJ, SUM, WP } from './vocab.js';
 // The WBS tree: the single source of truth. Kinds, codes and totals are derived elsewhere, never stored.
 
 export class ModelError extends Error {}
@@ -36,7 +37,7 @@ export interface Tree {
 export type Kind = 'project' | 'summary' | 'workPackage' | 'planningPackage' | 'activity';
 export type Verdict = { ok: true } | { ok: false; reason: string };
 
-export const UNITS: readonly Unit[] = ['ph', 'pd'];
+export const UNITS: readonly Unit[] = [PH, PD];
 export const NAME_MAX = 200;
 
 // one line, no tabs or zero-width characters, trimmed, at most NAME_MAX characters ('' when nothing visible is left)
@@ -44,12 +45,12 @@ export const cleanName = (s: string | null | undefined): string =>
   (s ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[\t\r\n\v\f]+/g, ' ').trim().slice(0,
     NAME_MAX).trimEnd();
 
-export function createTree(projectName: string, { hoursPerDay = 8, displayUnit = 'pd' }: Partial<Settings> = {}): Tree {
+export function createTree(projectName: string, { hoursPerDay = 8, displayUnit = PD }: Partial<Settings> = {}): Tree {
   const tree: Tree = {
     settings: { hoursPerDay, displayUnit },
     nodes: {},
     rootId: '',
-    view: 'plan',
+    view: PLAN,
     seq: 0,
     parents: new Map(), // id -> parent id; derived, rebuilt on load, never saved
   };
@@ -73,11 +74,11 @@ export function newId(tree: Tree): string {
 }
 
 export function makeElement(tree: Tree, name: string): ElementNode {
-  return { id: newId(tree), type: 'element', name, children: [], collapsed: false, roughEffort: null };
+  return { id: newId(tree), type: ELEM, name, children: [], collapsed: false, roughEffort: null };
 }
 
 export function makeActivity(tree: Tree, name: string, effort: Effort | null = null): ActivityNode {
-  return { id: newId(tree), type: 'activity', name, effort };
+  return { id: newId(tree), type: ACT, name, effort };
 }
 
 export function node(tree: Tree, id: string): WbsNode {
@@ -91,7 +92,7 @@ export function node(tree: Tree, id: string): WbsNode {
 // the node as an element; throws when it is an activity
 export function element(tree: Tree, id: string): ElementNode {
   const n = node(tree, id);
-  if (n.type !== 'element') {
+  if (n.type !== ELEM) {
     throw new ModelError(`${id} is an activity`);
   }
   return n;
@@ -102,22 +103,22 @@ export const parentOf = (tree: Tree, id: string): string | null => tree.parents.
 // 'elements' | 'activities' | 'none': what an element currently holds
 export function childMode(tree: Tree, id: string): 'elements' | 'activities' | 'none' {
   const n = node(tree, id);
-  if (n.type !== 'element' || n.children.length === 0) {
+  if (n.type !== ELEM || n.children.length === 0) {
     return 'none';
   }
-  return node(tree, n.children[0]).type === 'activity' ? 'activities' : 'elements';
+  return node(tree, n.children[0]).type === ACT ? 'activities' : 'elements';
 }
 
 // 'project' | 'summary' | 'workPackage' | 'planningPackage' | 'activity'
 export function kind(tree: Tree, id: string): Kind {
-  if (node(tree, id).type === 'activity') {
-    return 'activity';
+  if (node(tree, id).type === ACT) {
+    return ACT;
   }
   if (id === tree.rootId) {
-    return 'project';
+    return PROJ;
   }
   const mode = childMode(tree, id);
-  return mode === 'elements' ? 'summary' : mode === 'activities' ? 'workPackage' : 'planningPackage';
+  return mode === 'elements' ? SUM : mode === 'activities' ? WP : PP;
 }
 
 export function level(tree: Tree, id: string): number {
@@ -143,7 +144,7 @@ export function subtreeIds(tree: Tree, id: string): string[] {
   const walk = (i: string) => {
     out.push(i);
     const n = node(tree, i);
-    if (n.type === 'element') {
+    if (n.type === ELEM) {
       n.children.forEach(walk);
     }
   };
@@ -152,24 +153,24 @@ export function subtreeIds(tree: Tree, id: string): string[] {
 }
 
 export const canAddElement = (tree: Tree, parentId: string): boolean =>
-  node(tree, parentId).type === 'element' && childMode(tree, parentId) !== 'activities';
+  node(tree, parentId).type === ELEM && childMode(tree, parentId) !== 'activities';
 
 // the project root is the total deliverable and holds WBS elements only
 export const canAddActivity = (tree: Tree, parentId: string): boolean =>
-  node(tree, parentId).type === 'element' && parentId !== tree.rootId && childMode(tree, parentId) !== 'elements';
+  node(tree, parentId).type === ELEM && parentId !== tree.rootId && childMode(tree, parentId) !== 'elements';
 
 // a rough top-down estimate belongs to a planning package: a childless element that is not the project
 export const canSetRough = (tree: Tree, id: string): boolean => {
   const n = node(tree, id);
-  return n.type === 'element' && id !== tree.rootId && n.children.length === 0;
+  return n.type === ELEM && id !== tree.rootId && n.children.length === 0;
 };
 
 // why a node of this type cannot go to another parent, if it cannot
 function typeRefusal(tree: Tree, n: WbsNode, newParentId: string): string | null {
-  if (n.type === 'element' && !canAddElement(tree, newParentId)) {
+  if (n.type === ELEM && !canAddElement(tree, newParentId)) {
     return 'A work package holds activities, so it cannot take child packages.';
   }
-  if (n.type === 'activity' && !canAddActivity(tree, newParentId)) {
+  if (n.type === ACT && !canAddActivity(tree, newParentId)) {
     return 'Activities go only onto work packages or planning packages.';
   }
   return null;
@@ -181,7 +182,7 @@ export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
   if (id === tree.rootId) {
     return refuse('The project root cannot be moved.');
   }
-  if (node(tree, newParentId).type === 'activity') {
+  if (node(tree, newParentId).type === ACT) {
     return refuse('Nothing can be dropped onto an activity.');
   }
   if (id === newParentId || isDescendant(tree, newParentId, id)) {
@@ -255,7 +256,7 @@ export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
 
 export function setCollapsed(tree: Tree, id: string, collapsed: boolean): void {
   const n = node(tree, id);
-  if (n.type === 'element') {
+  if (n.type === ELEM) {
     n.collapsed = !!collapsed;
   }
 }

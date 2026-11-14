@@ -4,6 +4,7 @@
 // is its rough estimate, allowed only on a planning package (one that ends up with no children).
 import { attach, childMode, cleanName, element, makeActivity, makeElement, node, type Effort, type Settings, type Tree,
   type Unit } from '../model/tree.js';
+import { ACT, PD, PLAN } from '../model/vocab.js';
 
 const EFFORT = /^(\d+(?:\.\d+)?)\s*(person-hours?|person-days?|ph|pd)$/i;
 const UNIT_OF: Record<string,
@@ -54,8 +55,8 @@ class OutlineParser {
   private readonly stack: Stack = [];
   private readonly roughLine = new Map<string, number>(); // package id -> line that gave it a rough estimate
 
-  constructor({ hoursPerDay = 8, displayUnit = 'pd' }: Partial<Settings>) {
-    this.tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: 'plan', seq: 0,
+  constructor({ hoursPerDay = 8, displayUnit = PD }: Partial<Settings>) {
+    this.tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: PLAN, seq: 0,
       parents: new Map() };
   }
 
@@ -117,7 +118,7 @@ class OutlineParser {
     stack.length = depth; // close deeper levels
     const parentId = stack[depth - 1].id;
     const parent = node(tree, parentId);
-    if (parent.type === 'activity') {
+    if (parent.type === ACT) {
       return 'An activity cannot have children.';
     }
     const mode = childMode(tree, parentId);
@@ -165,7 +166,7 @@ export function toOutline(tree: Tree): string {
   const walk = (id: string, depth: number): void => {
     const n = node(tree, id);
     const pad = '  '.repeat(depth);
-    if (n.type === 'activity') {
+    if (n.type === ACT) {
       lines.push(`${pad}- ${n.name}${fmt(n.effort)}`);
     }
     else {

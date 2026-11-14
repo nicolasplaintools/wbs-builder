@@ -1,11 +1,12 @@
 // Effort roll-up. Effort is stored as entered and converted at display time.
 import { roundHundredths } from './effort.js';
 import { node, type Effort, type Tree, type Unit } from './tree.js';
+import { ACT, PD } from './vocab.js';
 
 export interface Roll { hours: number; incomplete: boolean; rough: boolean }
 
 export const hoursOf = (effort: Effort | null | undefined, hoursPerDay: number): number =>
-  effort ? effort.value * (effort.unit === 'pd' ? hoursPerDay : 1) : 0;
+  effort ? effort.value * (effort.unit === PD ? hoursPerDay : 1) : 0;
 
 // -> Map id -> { hours, incomplete, rough }
 //   rough: the total includes a rough estimate (a planning package's own, or one below)
@@ -18,7 +19,7 @@ export function rollup(tree: Tree): Map<string, Roll> {
   const walk = (id: string): Roll => {
     const n = node(tree, id);
     let r: Roll;
-    if (n.type === 'activity') {
+    if (n.type === ACT) {
       r = { hours: hoursOf(n.effort, hoursPerDay), incomplete: n.effort === null, rough: false };
     }
     else if (n.children.length === 0) {
@@ -43,6 +44,6 @@ export function rollup(tree: Tree): Map<string, Roll> {
 
 // hours -> number in the unit, rounded half up to two decimals from the exact value (+ 0 turns -0 into 0)
 export function toUnit(hours: number, unit: Unit, hoursPerDay: number): number {
-  const v = unit === 'pd' ? hours / hoursPerDay : hours;
+  const v = unit === PD ? hours / hoursPerDay : hours;
   return roundHundredths(v + Number.EPSILON * Math.sign(v));
 }

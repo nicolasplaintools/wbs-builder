@@ -1,5 +1,6 @@
 import { toUnit, type Roll } from '../model/rollup.js';
 import type { Effort, Kind, Unit } from '../model/tree.js';
+import { PP } from '../model/vocab.js';
 
 // stored units are 'pd' and 'ph'; people see them spelled out
 export const UNIT_NAMES: Record<Unit,
@@ -28,7 +29,7 @@ export const fmtTotal = (hours: number, unit: Unit, hoursPerDay: number): string
 // an element whose total includes rough figures reads "~39 person-days"; a plain planning package shows none
 export const fmtElementTotal = (kind: Kind, { hours, rough }: Pick<Roll, 'hours' | 'rough'>, unit: Unit,
   hoursPerDay: number): string => {
-  if (kind === 'planningPackage') {
+  if (kind === PP) {
     return rough ? `rough ${fmtTotal(hours, unit, hoursPerDay)}` : '';
   }
   return `${rough ? '~' : ''}${fmtTotal(hours, unit, hoursPerDay)}`;

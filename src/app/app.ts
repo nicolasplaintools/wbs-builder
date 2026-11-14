@@ -2,7 +2,7 @@
 // keep them in step. Keyboard, toolbar and startup are in their own modules and work through this object.
 import { addChildActivity, addChildElement, deleteNode, editNode } from '../model/actions.js';
 import { History, move, setSettings } from '../model/commands.js';
-import { clearProgress, markDone, reopen } from '../model/progress-commands.js';
+import { assumedActual, clearProgress, markDone, reopen } from '../model/progress-commands.js';
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
 import { createBar } from '../view/bar.js';
 import { createChart, type Chart } from '../view/chart.js';
@@ -179,7 +179,7 @@ export class App {
   // an activity with nothing recorded takes its planned effort as actual: said in one line, with a way back
   markNodeDone(id: string): void {
     const n = node(this.tree, id);
-    const assumed = n.type === 'activity' && !n.actual && n.remaining?.value !== 0 ? n.effort : null;
+    const assumed = assumedActual(n);
     if (this.attempt(() => this.history.execute(markDone(id))) && assumed) {
       this.bar.ask({ text: `Actual set to planned ${fmtEffort(assumed)}.`,
         actions: [{ label: 'Undo', run: () => {

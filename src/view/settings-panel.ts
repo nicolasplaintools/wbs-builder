@@ -2,6 +2,7 @@
 // showing activities lives here too; main.ts wires it (a view option, not saved with the project).
 import type { Settings, Unit } from '../model/tree.js';
 import { h } from './dom.js';
+import { PD, PH } from '../model/vocab.js';
 
 export function createSettingsPanel(el: HTMLElement, toggle: HTMLElement, deps: {
   get: () => Settings;
@@ -9,7 +10,7 @@ export function createSettingsPanel(el: HTMLElement, toggle: HTMLElement, deps: 
 }) {
   const hours = h('input', { id: 'set-hours', name: 'hours', type: 'number', min: '0.5', max: '24', step: '0.5' });
   const unit = h('select', { id: 'set-unit', name: 'unit' },
-    h('option', { value: 'pd' }, 'person-days'), h('option', { value: 'ph' }, 'person-hours'));
+    h('option', { value: PD }, 'person-days'), h('option', { value: PH }, 'person-hours'));
   const activities = h('input', { id: 'show-activities', type: 'checkbox', checked: '' });
   const close = h('button', { type: 'button', class: 'side-close', 'aria-label': 'Close settings' }, '×');
 

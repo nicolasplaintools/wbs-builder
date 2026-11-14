@@ -3,13 +3,14 @@ import { CONTENT, type ContentKind } from '../print/svg.js';
 import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, type Paper } from '../print/tiling.js';
 import type { View } from '../model/tree.js';
 import { h } from './dom.js';
+import { PLAN, PROG } from '../model/vocab.js';
 
 export interface PrintOptions {
   scope: 'whole' | 'branch'; content: ContentKind; view: View; paper: Paper; orientation: Orientation;
   scaleMode: 'fit' | 'fixed'; sheetsWide: number; percent: number; overlap: number;
 }
 
-export const defaultOptions = (): PrintOptions => ({ scope: 'whole', content: 'full', view: 'plan', paper: 'A4',
+export const defaultOptions = (): PrintOptions => ({ scope: 'whole', content: 'full', view: PLAN, paper: 'A4',
   orientation: 'landscape', scaleMode: 'fit', sheetsWide: 1, percent: 100, overlap: 5 });
 
 const select = (name: string, options: [string | number, string][], value: string | number): HTMLSelectElement => {
@@ -45,7 +46,7 @@ function buildControls(o: PrintOptions): Controls {
     scopeBranch: h('input', { type: 'radio', name: 'scope', value: 'branch' }),
     branchLabel: h('span', { class: 'ellipsis' }, 'This branch'),
     content: select('content', Object.entries(CONTENT).map(([k, v]) => [k, v.label]), o.content),
-    view: select('view', [['plan', 'Plan'], ['progress', 'Progress']], o.view),
+    view: select('view', [[PLAN, 'Plan'], [PROG, 'Progress']], o.view),
     paper: select('paper', Object.keys(PAPERS).map((p) => [p, p]), o.paper),
     orientation: select('orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']], o.orientation),
     modeFit: h('input', { type: 'radio', name: 'scaleMode', value: 'fit' }),
