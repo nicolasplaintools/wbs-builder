@@ -10,6 +10,7 @@ import { h } from './dom.js';
 import { buildPanel, defaultOptions, makeDraggable, type Controls, type PrintOptions } from './print-controls.js';
 import type { Viewport } from './viewport.js';
 import { ELEM, PLAN } from '../model/vocab.js';
+import { BRANCH, FIT, FIXED, NAMES, WHOLE } from '../print/words.js';
 
 export interface PrintContext {
   tree: Tree;
@@ -113,26 +114,26 @@ class PrintPanel {
   private rootId(): string {
     const { tree } = this.getContext();
     const sel = this.selectedElement();
-    return this.o.scope === 'branch' && sel ? sel : tree.rootId;
+    return this.o.scope === BRANCH && sel ? sel : tree.rootId;
   }
 
   private effectiveView(): View {
-    return this.o.content === 'names' ? PLAN : this.o.view;
+    return this.o.content === NAMES ? PLAN : this.o.view;
   }
 
   private scaleOpt(): Scale {
     const { o } = this;
-    return o.scaleMode === 'fit' ? { mode: 'fit', sheetsWide: o.sheetsWide } : { mode: 'fixed', percent: o.percent };
+    return o.scaleMode === FIT ? { mode: FIT, sheetsWide: o.sheetsWide } : { mode: FIXED, percent: o.percent };
   }
 
   private readControls(): void {
     const { o, c } = this;
-    o.scope = c.scopeBranch.checked ? 'branch' : 'whole';
+    o.scope = c.scopeBranch.checked ? BRANCH : WHOLE;
     o.content = c.content.value as ContentKind;
     o.view = c.view.value as View;
     o.paper = c.paper.value as Paper;
     o.orientation = c.orientation.value as Orientation;
-    o.scaleMode = c.modeFixed.checked ? 'fixed' : 'fit';
+    o.scaleMode = c.modeFixed.checked ? FIXED : FIT;
     o.sheetsWide = Number(c.sheetsWide.value) || 1;
     o.percent = Number(c.percent.value) || 100;
     o.overlap = Number(c.overlap.value);
@@ -140,20 +141,20 @@ class PrintPanel {
 
   private writeControls(): void {
     const { o, c } = this;
-    c.scopeWhole.checked = o.scope === 'whole';
-    c.scopeBranch.checked = o.scope === 'branch';
+    c.scopeWhole.checked = o.scope === WHOLE;
+    c.scopeBranch.checked = o.scope === BRANCH;
     c.content.value = o.content;
     c.view.value = this.effectiveView();
-    c.view.disabled = o.content === 'names'; // names and codes only carry no figures
+    c.view.disabled = o.content === NAMES; // names and codes only carry no figures
     c.paper.value = o.paper;
     c.orientation.value = o.orientation;
-    c.modeFit.checked = o.scaleMode === 'fit';
-    c.modeFixed.checked = o.scaleMode === 'fixed';
+    c.modeFit.checked = o.scaleMode === FIT;
+    c.modeFixed.checked = o.scaleMode === FIXED;
     c.sheetsWide.value = String(o.sheetsWide);
     c.percent.value = String(o.percent);
     c.overlap.value = String(o.overlap);
-    c.sheetsWide.disabled = o.scaleMode !== 'fit';
-    c.percent.disabled = o.scaleMode !== 'fixed';
+    c.sheetsWide.disabled = o.scaleMode !== FIT;
+    c.percent.disabled = o.scaleMode !== FIXED;
   }
 
   // "This branch" needs a selected package; without one the scope falls back to the whole chart
@@ -163,8 +164,8 @@ class PrintPanel {
     c.scopeBranch.disabled = !sel;
     c.branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
     c.branchLabel.title = c.branchLabel.textContent;
-    if (o.scope === 'branch' && !sel) {
-      o.scope = 'whole';
+    if (o.scope === BRANCH && !sel) {
+      o.scope = WHOLE;
     }
     this.writeControls();
   }
@@ -172,11 +173,11 @@ class PrintPanel {
   // a branch is shown fitted; the view you had before comes back with the whole chart
   private showScope(root: string): void {
     const { chart, o } = this;
-    if (o.scope === 'branch' && !this.savedView) {
+    if (o.scope === BRANCH && !this.savedView) {
       this.savedView = chart.viewport;
     }
-    if (chart.setViewRoot(o.scope === 'branch' ? root : null)) {
-      if (o.scope === 'branch') {
+    if (chart.setViewRoot(o.scope === BRANCH ? root : null)) {
+      if (o.scope === BRANCH) {
         chart.fit();
       }
       else {
@@ -194,7 +195,7 @@ class PrintPanel {
     if (n) {
       const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
       b.addEventListener('click', () => {
-        o.scaleMode = 'fit';
+        o.scaleMode = FIT;
         o.sheetsWide = n;
         this.update();
       });
@@ -310,7 +311,7 @@ class PrintPanel {
     const d = defaultScale({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
       overlapMm: o.overlap });
     o.scaleMode = d.mode;
-    if (d.mode === 'fit') {
+    if (d.mode === FIT) {
       o.sheetsWide = d.sheetsWide;
     }
     else {
@@ -319,7 +320,7 @@ class PrintPanel {
   }
 
   // scope 'branch' prints the selected package and everything visible below it
-  openPanel({ scope = 'whole' } = {}): void {
+  openPanel({ scope = WHOLE } = {}): void {
     const ctx = this.getContext();
     const wasOpen = this.open;
     if (!wasOpen) {
@@ -327,7 +328,7 @@ class PrintPanel {
     }
     this.open = true;
     this.panel.hidden = false;
-    this.o.scope = scope === 'branch' && this.selectedElement() ? 'branch' : 'whole';
+    this.o.scope = scope === BRANCH && this.selectedElement() ? BRANCH : WHOLE;
     if (!wasOpen) {
       this.o.view = ctx.tree.view; // the view on screen
       this.chooseDefaultScale(ctx);
@@ -361,6 +362,7 @@ class PrintPanel {
 // `open` is the public name of openPanel (a class cannot have a method and a field both called open)
 export interface PrintPanelApi {
   open(options?: { scope?: 'whole' | 'branch' }): void;
+  openBranch(): void; // the selected branch only
   close(): void;
   refresh(): void;
   readonly isOpen: boolean;
@@ -369,7 +371,8 @@ export interface PrintPanelApi {
 export function createPrintPanel(container: HTMLElement,
   { chart, getContext }: { chart: Chart; getContext: () => PrintContext }): PrintPanelApi {
   const p = new PrintPanel(container, chart, getContext);
-  return { open: (options) => p.openPanel(options), close: () => p.close(), refresh: () => p.refresh(),
+  return { open: (options) => p.openPanel(options), openBranch: () => p.openPanel({ scope: BRANCH }),
+    close: () => p.close(), refresh: () => p.refresh(),
     get isOpen() {
       return p.isOpen;
     } };

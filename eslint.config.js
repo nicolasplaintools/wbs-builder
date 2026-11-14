@@ -3,9 +3,22 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
 
-const VOCAB = ['activity', 'element', 'project', 'summary', 'workPackage', 'planningPackage', 'plan', 'progress', 'ph',
-  'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate'].join('|');
-const USE_VOCAB = 'Use the constant from src/model/vocab.ts.';
+// the words kept as constants, and the property names they are stored under
+const WORD_GROUPS = [
+  { from: 'src/model/vocab.ts', props: 'type|kind|view|unit|displayUnit|status',
+    words: ['activity', 'element', 'project', 'summary', 'workPackage', 'planningPackage', 'plan', 'progress', 'ph',
+      'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate'] },
+  { from: 'src/print/words.ts', props: 'mode|scope|content|orientation|scaleMode',
+    words: ['branch', 'whole', 'full', 'effort', 'names', 'landscape', 'portrait', 'fit', 'fixed'] },
+];
+const wordRules = ({ from, props, words }) => {
+  const value = `Literal[value=/^(${words.join('|')})$/]`;
+  const message = `Use the constant from ${from}.`;
+  return [
+    { selector: `BinaryExpression[operator=/^[!=]==$/] > ${value}`, message },
+    { selector: `Property[key.name=/^(${props})$/] > ${value}`, message },
+  ];
+};
 
 // A module that imports many others is usually doing many jobs: the import count is a cheap proxy for that.
 const maxImports = {
@@ -68,17 +81,10 @@ export default tseslint.config(
   },
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
   {
-    // the model's words (node types, views, units, statuses) are compared and stored through the constants of
-    // src/model/vocab.ts, never as bare strings
+    // the model's and the print options' words are compared and stored through the constants of
+    // src/model/vocab.ts and src/print/words.ts, never as bare strings
     files: ['src/**/*.ts'],
-    ignores: ['src/model/vocab.ts'],
-    rules: {
-      'no-restricted-syntax': ['error',
-        { selector: `BinaryExpression[operator=/^[!=]==$/] > Literal[value=/^(${VOCAB})$/]`, message: USE_VOCAB },
-        { selector: `Property[key.name=/^(type|kind|view|unit|displayUnit|status)$/] > Literal[value=/^(${VOCAB})$/]`,
-          message: USE_VOCAB },
-      ],
-    },
+    rules: { 'no-restricted-syntax': ['error', ...WORD_GROUPS.flatMap(wordRules)] },
   },
   {
     // named constants instead of bare numbers where the logic lives; the drawing code (view, print, layout) is

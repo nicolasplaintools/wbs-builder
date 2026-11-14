@@ -26,8 +26,10 @@
 - No bare numbers in `src/model`, `src/io` and `src/app` (`@typescript-eslint/no-magic-numbers`, error; 0, 1, 2 and -1 are
   allowed): name them as constants. The drawing code (view, print, layout) is exempt.
 - The model's words (node types, views, effort units, statuses) are constants with short names in `src/model/vocab.ts`
-  (`ACT`, `ELEM`, `PLAN`, `PROG`, `PH`, `PD`, `DONE`…). Compare and store through them, never as bare strings (ESLint
-  `no-restricted-syntax`). A new word of that kind goes into `vocab.ts` first. Tests and scripts may use literals.
+  (`ACT`, `ELEM`, `PLAN`, `PROG`, `PH`, `PD`, `DONE`…); the print options' words (scope, content, orientation, scale
+  mode) are in `src/print/words.ts` (`BRANCH`, `WHOLE`, `FULL`, `FIT`…). Compare and store through them, never as bare
+  strings (ESLint `no-restricted-syntax`, list in `eslint.config.js`). A new word of that kind goes into its file first.
+  Tests and scripts may use literals.
 - Untrusted input (files, storage) is validated at the edge. Checks the type checker calls "unnecessary" because
   `noUncheckedIndexedAccess` is off (for example `tree.nodes[id]`) are real; keep them.
 

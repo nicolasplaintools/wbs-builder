@@ -4,14 +4,15 @@ import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, ty
 import type { View } from '../model/tree.js';
 import { h } from './dom.js';
 import { PLAN, PROG } from '../model/vocab.js';
+import { BRANCH, FIT, FIXED, FULL, LAND, PORT, WHOLE } from '../print/words.js';
 
 export interface PrintOptions {
   scope: 'whole' | 'branch'; content: ContentKind; view: View; paper: Paper; orientation: Orientation;
   scaleMode: 'fit' | 'fixed'; sheetsWide: number; percent: number; overlap: number;
 }
 
-export const defaultOptions = (): PrintOptions => ({ scope: 'whole', content: 'full', view: PLAN, paper: 'A4',
-  orientation: 'landscape', scaleMode: 'fit', sheetsWide: 1, percent: 100, overlap: 5 });
+export const defaultOptions = (): PrintOptions => ({ scope: WHOLE, content: FULL, view: PLAN, paper: 'A4',
+  orientation: LAND, scaleMode: FIT, sheetsWide: 1, percent: 100, overlap: 5 });
 
 const select = (name: string, options: [string | number, string][], value: string | number): HTMLSelectElement => {
   const s = h('select', { name }, ...options.map(([v, label]) => h('option', { value: v }, label)));
@@ -42,15 +43,15 @@ export interface Controls {
 
 function buildControls(o: PrintOptions): Controls {
   return {
-    scopeWhole: h('input', { type: 'radio', name: 'scope', value: 'whole' }),
-    scopeBranch: h('input', { type: 'radio', name: 'scope', value: 'branch' }),
+    scopeWhole: h('input', { type: 'radio', name: 'scope', value: WHOLE }),
+    scopeBranch: h('input', { type: 'radio', name: 'scope', value: BRANCH }),
     branchLabel: h('span', { class: 'ellipsis' }, 'This branch'),
     content: select('content', Object.entries(CONTENT).map(([k, v]) => [k, v.label]), o.content),
     view: select('view', [[PLAN, 'Plan'], [PROG, 'Progress']], o.view),
     paper: select('paper', Object.keys(PAPERS).map((p) => [p, p]), o.paper),
-    orientation: select('orientation', [['landscape', 'Landscape'], ['portrait', 'Portrait']], o.orientation),
-    modeFit: h('input', { type: 'radio', name: 'scaleMode', value: 'fit' }),
-    modeFixed: h('input', { type: 'radio', name: 'scaleMode', value: 'fixed' }),
+    orientation: select('orientation', [[LAND, 'Landscape'], [PORT, 'Portrait']], o.orientation),
+    modeFit: h('input', { type: 'radio', name: 'scaleMode', value: FIT }),
+    modeFixed: h('input', { type: 'radio', name: 'scaleMode', value: FIXED }),
     sheetsWide: h('input', { type: 'number', name: 'sheetsWide', min: '1', max: String(MAX_SHEETS_WIDE), step: '1',
       'aria-label': 'Sheets wide' }),
     percent: h('input', { type: 'number', name: 'percent', min: String(MIN_PERCENT), max: String(MAX_PERCENT),

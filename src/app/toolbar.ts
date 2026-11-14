@@ -5,11 +5,12 @@ import { byId as $ } from '../view/dom.js';
 import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
 import type { App } from './app.js';
 import { PLAN, PROG } from '../model/vocab.js';
+import { WHOLE } from '../print/words.js';
 
 export function installToolbar(app: App): void {
   $('undo').addEventListener('click', () => app.undo());
   $('redo').addEventListener('click', () => app.redo());
-  $('print').addEventListener('click', () => app.printPanel.open({ scope: 'whole' }));
+  $('print').addEventListener('click', () => app.printPanel.open({ scope: WHOLE }));
   // the view is saved with the project but is not an undo step
   for (const view of [PLAN, PROG] as const) {
     $(`view-${view}`).addEventListener('click', () => {

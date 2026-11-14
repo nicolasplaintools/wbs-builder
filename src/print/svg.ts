@@ -12,6 +12,7 @@ import {
   barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressUnit,
 } from '../view/progress-format.js';
 import { ACT, DONE, EST, PLAN, PROG, TODO, WIP } from '../model/vocab.js';
+import { EFF, FULL, NAMES } from './words.js';
 
 export const FONT = 'PlexCond';
 const INK = '#000';
@@ -46,9 +47,9 @@ export interface PrintModel {
 export interface Rect { x: number; y: number; w: number; h: number }
 
 export const CONTENT: Record<ContentKind, ContentMode> = {
-  full: { label: 'WBS with activities and effort', activities: true, totals: true },
-  effort: { label: 'WBS with effort, no activities', activities: false, totals: true },
-  names: { label: 'Names and codes only', activities: false, totals: false },
+  [FULL]: { label: 'WBS with activities and effort', activities: true, totals: true },
+  [EFF]: { label: 'WBS with effort, no activities', activities: false, totals: true },
+  [NAMES]: { label: 'Names and codes only', activities: false, totals: false },
 };
 
 const esc = (s: unknown): string => String(s).replace(/[&<>"]/g,
@@ -108,7 +109,7 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
 
 export function buildPrintModel(
   tree: Tree,
-  { rootId = tree.rootId, content = 'full', view = PLAN, measureText }: PrintModelOptions = {},
+  { rootId = tree.rootId, content = FULL, view = PLAN, measureText }: PrintModelOptions = {},
 ): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });

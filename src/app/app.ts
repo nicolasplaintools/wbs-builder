@@ -63,7 +63,7 @@ export class App {
     onClearProgress: (id) => this.attempt(() => this.history.execute(clearProgress(id))),
     onDiscardNew: (id) => this.discardNew(id),
     onDelete: (id) => this.attempt(() => this.chart.select(deleteNode(this.history, id))),
-    onPrintBranch: () => this.printPanel.open({ scope: 'branch' }),
+    onPrintBranch: () => this.printPanel.openBranch(),
     isBarSuppressed: () => this.printPanel.isOpen, // the print dialog is the only thing to act on
   });
   readonly printPanel: PrintPanel = createPrintPanel($('canvas'), {

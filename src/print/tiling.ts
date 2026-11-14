@@ -1,3 +1,4 @@
+import { FIT, FIXED, LAND, PORT } from './words.js';
 // Sheet tiling: how a chart of a given size is cut into sheets. Pure maths, no DOM.
 
 export type Paper = 'A4' | 'A3' | 'Letter' | 'Tabloid';
@@ -37,7 +38,7 @@ export const PAPERS: Record<Paper, Size> = {
 
 export function sheetSize(paper: Paper, orientation: Orientation): Size {
   const { w, h } = PAPERS[paper];
-  return orientation === 'portrait' ? { w: h, h: w } : { w, h };
+  return orientation === PORT ? { w: h, h: w } : { w, h };
 }
 
 export function printableSize(paper: Paper, orientation: Orientation): Size {
@@ -63,13 +64,13 @@ const count = (extent: number, printable: number, overlap: number): number =>
 // scale: { mode: 'fit', sheetsWide: 1..10 } | { mode: 'fixed', percent: 25..200 }
 // -> { mmPerPx, cols, rows, count, tiles, printable, minTextPt, tooSmall, label }
 //    tile = { col, row, label, world: { x, y, w, h } } in chart pixels, row-major
-export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, overlapMm = 5 }: PlanOptions): Plan {
+export function plan({ bounds, paper = 'A4', orientation = LAND, scale, overlapMm = 5 }: PlanOptions): Plan {
   const printable = printableSize(paper, orientation);
   const width = Math.max(bounds.width, 1);
   const height = Math.max(bounds.height, 1);
 
   let mmPerPx: number;
-  if (scale.mode === 'fit') {
+  if (scale.mode === FIT) {
     const n = Math.min(MAX_SHEETS_WIDE, Math.max(1, Math.round(scale.sheetsWide)));
     // fit fills the full width of N sheets; a small chart is enlarged for it, up to the largest fixed scale
     mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
@@ -106,7 +107,7 @@ export function plan({ bounds, paper = 'A4', orientation = 'landscape', scale, o
 // the narrowest "fit to N sheets wide" whose text stays readable, or null if even 10 is too small
 export function suggestSheetsWide(opts: Omit<PlanOptions, 'scale'>): number | null {
   for (let n = 1; n <= MAX_SHEETS_WIDE; n++) {
-    if (!plan({ ...opts, scale: { mode: 'fit', sheetsWide: n } }).tooSmall) {
+    if (!plan({ ...opts, scale: { mode: FIT, sheetsWide: n } }).tooSmall) {
       return n;
     }
   }
@@ -115,6 +116,6 @@ export function suggestSheetsWide(opts: Omit<PlanOptions, 'scale'>): number | nu
 
 // default: fit to 1 sheet wide when that stays readable, else 100%
 export function defaultScale(opts: Omit<PlanOptions, 'scale'>): Scale {
-  return plan({ ...opts, scale: { mode: 'fit', sheetsWide: 1 } }).tooSmall ? { mode: 'fixed',
-    percent: 100 } : { mode: 'fit', sheetsWide: 1 };
+  return plan({ ...opts, scale: { mode: FIT, sheetsWide: 1 } }).tooSmall ? { mode: FIXED,
+    percent: 100 } : { mode: FIT, sheetsWide: 1 };
 }

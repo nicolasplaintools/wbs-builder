@@ -10,6 +10,7 @@ import { progressOf } from '../model/progress.js';
 import type { Tree, View } from '../model/tree.js';
 import { progressHeading } from '../view/progress-format.js';
 import { PLAN, PROG } from '../model/vocab.js';
+import { FULL, LAND, PORT } from './words.js';
 
 const SANS = 'PlexSans';
 const FONT_FILES = [
@@ -220,7 +221,7 @@ function newDocument(size: Size, orientation: 'p' | 'l', docTitle: string, fonts
 }
 
 const EXPORT_DEFAULTS: Required<Pick<ExportOptions, 'content' | 'view' | 'paper' | 'orientation' | 'overlapMm'
-| 'fontBase'>> = { content: 'full', view: PLAN, paper: 'A4', orientation: 'landscape', overlapMm: 5,
+| 'fontBase'>> = { content: FULL, view: PLAN, paper: 'A4', orientation: LAND, overlapMm: 5,
   fontBase: 'fonts/' };
 
 const withDefaults = (o: ExportOptions) => ({ ...EXPORT_DEFAULTS, ...o, rootId: o.rootId ?? o.tree.rootId });
@@ -238,7 +239,7 @@ function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx 
   const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: o.scale,
     overlapMm: o.overlapMm });
   const size = sheetSize(o.paper, o.orientation);
-  const orientation = o.orientation === 'portrait' ? 'p' : 'l';
+  const orientation = o.orientation === PORT ? 'p' : 'l';
   clock('model', t0);
   const doc = newDocument(size, orientation, `${o.title} (${heading ? 'WBS progress' : 'WBS'})`, fonts);
   return { doc, model, pl, size, orientation, title: o.title, date: o.date, heading };

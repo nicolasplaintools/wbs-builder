@@ -8,6 +8,7 @@ import { navigate } from '../view/nav.js';
 import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
 import type { App } from './app.js';
 import { ACT, PROG } from '../model/vocab.js';
+import { WHOLE } from '../print/words.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
@@ -188,7 +189,7 @@ function fileKeys(app: App, e: KeyboardEvent): void {
   // the app's own print dialog, never the browser's
   else if (key === 'p') {
     e.preventDefault();
-    app.printPanel.open({ scope: 'whole' });
+    app.printPanel.open({ scope: WHOLE });
   }
 }
 
