@@ -5,7 +5,8 @@ import { progressOf } from '../model/progress.js';
 import { rollup } from '../model/rollup.js';
 import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
-import { ariaFor, div, drawNode, el, nodeInfo, nodeSignature, type Drawable } from './chart-node.js';
+import { ariaFor, div, el, nodeInfo, nodeSignature, type Drawable } from './chart-node.js';
+import { NodeDrawer } from './node-drawer.js';
 import { ChartInput } from './chart-input.js';
 import { EdgeSync } from './edge-sync.js';
 import type { ChartOptions, Preview } from './chart-types.js';
@@ -114,7 +115,7 @@ class ChartView {
     for (const [k, v] of Object.entries(aria)) {
       view.g.setAttribute(k, String(v));
     }
-    drawNode(view.g, d, this.measureText);
+    new NodeDrawer(view.g, d, this.measureText).draw();
   }
 
   private syncNodes(t: Tree, res: LayoutResult): void {

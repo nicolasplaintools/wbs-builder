@@ -33,6 +33,10 @@
   Tests and scripts may use literals.
 - DOM ids looked up with `byId`/`$` are the `DomId` union in `src/view/dom.ts` (a typo is a compile error;
   `tests/dom-ids.test.ts` checks each exists in `index.html`). A new id goes into the union first.
+- Anything with state or a lifecycle (a panel, a parser, a command, a painter) is a class, one class per file
+  (`max-classes-per-file`); the file also holds the small helper functions it needs. Pure functions over plain data
+  (`model/`, `layout/text`, `print/tiling`, the `app/` wiring that installs handlers) stay functions. Public
+  `createX`/`addElement`-style functions may wrap a class so callers do not change.
 - Untrusted input (files, storage) is validated at the edge. `Tree.nodes` is typed `WbsNode | undefined` per id, so a
   lookup must be checked (or go through `node(tree, id)`, which throws). `noUncheckedIndexedAccess` is off, so array
   indexes are not checked by the compiler: where an index can miss, say so in the type.
