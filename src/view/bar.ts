@@ -76,25 +76,27 @@ function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefin
   (Object.values(inputs).at(0) ?? form.querySelector('button'))?.focus();
 }
 
-export function createBar(el: HTMLElement, { onClose }: { onClose?: () => void } = {}) {
-  const clear = () => {
-    el.hidden = true;
-    el.replaceChildren();
-    el.classList.remove('error');
+export class Bar {
+  constructor(private readonly el: HTMLElement, private readonly options: { onClose?: () => void } = {}) {}
+
+  readonly clear = (): void => {
+    this.el.hidden = true;
+    this.el.replaceChildren();
+    this.el.classList.remove('error');
   };
 
-  return {
-    clear,
-    message(text: string | null | undefined, error = false): void {
-      if (!text) {
-        return clear();
-      }
-      el.replaceChildren(text);
-      el.hidden = false;
-      el.classList.toggle('error', error);
-    },
-    // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +
-    // actions [{ label, primary, run(values) }]
-    ask: (spec: AskSpec): void => ask(el, clear, onClose, spec),
-  };
+  message(text: string | null | undefined, error = false): void {
+    if (!text) {
+      return this.clear();
+    }
+    this.el.replaceChildren(text);
+    this.el.hidden = false;
+    this.el.classList.toggle('error', error);
+  }
+
+  // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +
+  // actions [{ label, primary, run(values) }]
+  ask(spec: AskSpec): void {
+    ask(this.el, this.clear, this.options.onClose, spec);
+  }
 }

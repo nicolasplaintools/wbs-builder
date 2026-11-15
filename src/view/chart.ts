@@ -7,7 +7,7 @@ import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
 import { ariaFor, div, drawNode, el, nodeInfo, nodeSignature, type Drawable } from './chart-node.js';
 import { ChartInput } from './chart-input.js';
-import { createEdgeSync } from './edge-sync.js';
+import { EdgeSync } from './edge-sync.js';
 import type { ChartOptions, Preview } from './chart-types.js';
 import { fit, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
 import { PROG } from '../model/vocab.js';
@@ -27,7 +27,7 @@ class ChartView {
   private readonly nodeLayer = el('g');
   private readonly previewLayer = el('g', { 'pointer-events': 'none' });
   private readonly indicatorLayer = el('g', { 'pointer-events': 'none' });
-  private readonly syncEdges = createEdgeSync(this.edgeLayer);
+  private readonly edges = new EdgeSync(this.edgeLayer);
   private readonly nodeViews = new Map<string, NodeView>();
   private readonly listeners = new Set<() => void>();
   private readonly input: ChartInput;
@@ -139,7 +139,7 @@ class ChartView {
     this.result = layout(tree, { rootId: this.viewRoot && tree.nodes[this.viewRoot] ? this.viewRoot : tree.rootId,
       showActivities: this.options.showActivities, measureText: this.measureText });
     this.syncNodes(tree, this.result);
-    this.syncEdges(this.result.edges);
+    this.edges.sync(this.result.edges);
     this.notify();
   }
 

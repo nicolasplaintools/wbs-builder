@@ -2,30 +2,36 @@
 import type { Edge } from '../layout/layout.js';
 import { el } from './chart-node.js';
 
-export function createEdgeSync(layer: SVGGElement): (edges: Edge[]) => void {
-  const views = new Map<string, { path: SVGPathElement; sig: string }>();
-  return (edges) => {
+export class EdgeSync {
+  private readonly views = new Map<string, { path: SVGPathElement; sig: string }>();
+
+  constructor(private readonly layer: SVGGElement) {}
+
+  sync(edges: Edge[]): void {
     const live = new Set<string>();
     for (const e of edges) {
       const key = `${e.from}>${e.to}`;
       live.add(key);
-      const d = 'M' + e.points.map((q) => q.join(' ')).join(' L');
-      let view = views.get(key);
-      if (!view) {
-        view = { path: el('path', { class: 'edge' }), sig: '' };
-        layer.append(view.path);
-        views.set(key, view);
-      }
-      if (view.sig !== d) {
-        view.sig = d;
-        view.path.setAttribute('d', d);
-      }
+      this.draw(key, 'M' + e.points.map((q) => q.join(' ')).join(' L'));
     }
-    for (const [key, view] of views) {
+    for (const [key, view] of this.views) {
       if (!live.has(key)) {
         view.path.remove();
-        views.delete(key);
+        this.views.delete(key);
       }
     }
-  };
+  }
+
+  private draw(key: string, d: string): void {
+    let view = this.views.get(key);
+    if (!view) {
+      view = { path: el('path', { class: 'edge' }), sig: '' };
+      this.layer.append(view.path);
+      this.views.set(key, view);
+    }
+    if (view.sig !== d) {
+      view.sig = d;
+      view.path.setAttribute('d', d);
+    }
+  }
 }

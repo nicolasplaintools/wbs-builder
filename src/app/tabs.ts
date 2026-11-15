@@ -5,37 +5,43 @@ import { byId } from '../view/dom.js';
 
 const STARTUP_MS = 600; // a tab answers "here" only within this time of starting
 
-export function watchOtherTabs({ onUse }: { onUse: () => void }): { readonly active: boolean } {
-  const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;
-  let active = true;
-  const setActive = (on: boolean): void => {
-    active = on;
-    byId('tab-banner').hidden = on;
-  };
-  if (tabs) {
-    let starting = true;
+export class TabWatcher {
+  private isActive = true;
+  private starting = true;
+  private readonly channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('wbs-builder') : null;
+
+  constructor(private readonly onUse: () => void) {
+    const { channel } = this;
+    if (!channel) {
+      return;
+    }
     setTimeout(() => {
-      starting = false;
+      this.starting = false;
     }, STARTUP_MS);
-    tabs.onmessage = (e) => {
-      if (e.data === 'hello' && active) {
-        tabs.postMessage('here');
-      }
-      else if (e.data === 'here' && starting) {
-        setActive(false);
-      }
-      else if (e.data === 'claim') {
-        setActive(false);
-      }
-    };
+    channel.onmessage = (e) => this.onMessage(channel, String(e.data));
     byId('use-tab').addEventListener('click', () => {
-      setActive(true);
-      tabs.postMessage('claim');
-      onUse();
+      this.setActive(true);
+      channel.postMessage('claim');
+      this.onUse();
     });
-    tabs.postMessage('hello');
+    channel.postMessage('hello');
   }
-  return { get active() {
-    return active;
-  } };
+
+  get active(): boolean {
+    return this.isActive;
+  }
+
+  private setActive(on: boolean): void {
+    this.isActive = on;
+    byId('tab-banner').hidden = on;
+  }
+
+  private onMessage(channel: BroadcastChannel, data: string): void {
+    if (data === 'hello' && this.isActive) {
+      channel.postMessage('here');
+    }
+    else if ((data === 'here' && this.starting) || data === 'claim') {
+      this.setActive(false);
+    }
+  }
 }

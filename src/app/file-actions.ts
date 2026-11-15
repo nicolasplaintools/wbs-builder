@@ -2,14 +2,14 @@
 import { FileError, parseFileChecked, toJson } from '../io/file.js';
 import { parseOutline } from '../io/outline.js';
 import { createTree, node, type Tree } from '../model/tree.js';
-import type { createBar } from '../view/bar.js';
+import type { Bar } from '../view/bar.js';
 import { byId } from '../view/dom.js';
 
 const $ = byId;
 const MAX_SHOWN_ERRORS = 8; // outline errors listed in the bar before "…and n more"
 
 export interface FileDeps {
-  bar: ReturnType<typeof createBar>;
+  bar: Bar;
   getTree: () => Tree;
   setTree: (tree: Tree) => void;
   isDirty: () => boolean;

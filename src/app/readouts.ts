@@ -57,22 +57,21 @@ function createEmptyHint(canvas: HTMLElement): HTMLElement {
   return hint;
 }
 
-export function createReadouts(): { update: (app: App) => void } {
-  const emptyHint = createEmptyHint($('canvas'));
-  return {
-    update({ tree, history }) {
-      const kids = element(tree, tree.rootId).children;
-      emptyHint.hidden = !(kids.length === 0
-        || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME
-          && element(tree, kids[0]).children.length === 0));
-      $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
-      $<HTMLButtonElement>('undo').disabled = !history.canUndo;
-      $<HTMLButtonElement>('redo').disabled = !history.canRedo;
-      const progress = tree.view === PROG;
-      $('view-plan').setAttribute('aria-pressed', String(!progress));
-      $('view-progress').setAttribute('aria-pressed', String(progress));
-      $('progress-summary').textContent = progress
-        ? summaryText(progressOf(tree).get(tree.rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay) : '';
-    },
-  };
+export class Readouts {
+  private readonly emptyHint = createEmptyHint($('canvas'));
+
+  update({ tree, history }: App): void {
+    const kids = element(tree, tree.rootId).children;
+    this.emptyHint.hidden = !(kids.length === 0
+      || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME
+        && element(tree, kids[0]).children.length === 0));
+    $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
+    $<HTMLButtonElement>('undo').disabled = !history.canUndo;
+    $<HTMLButtonElement>('redo').disabled = !history.canRedo;
+    const progress = tree.view === PROG;
+    $('view-plan').setAttribute('aria-pressed', String(!progress));
+    $('view-progress').setAttribute('aria-pressed', String(progress));
+    $('progress-summary').textContent = progress
+      ? summaryText(progressOf(tree).get(tree.rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay) : '';
+  }
 }

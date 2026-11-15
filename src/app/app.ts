@@ -4,21 +4,20 @@ import { addChildActivity, addChildElement, deleteNode, editNode } from '../mode
 import { History, move, setSettings } from '../model/commands.js';
 import { assumedActual, clearProgress, markDone, reopen } from '../model/progress-commands.js';
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
-import { createBar } from '../view/bar.js';
+import { Bar } from '../view/bar.js';
 import { createChart, type Chart } from '../view/chart.js';
 import { createMeasurer } from '../view/chart-node.js';
 import { byId as $ } from '../view/dom.js';
 import { fmtEffort } from '../view/format.js';
 import { createOverlays } from '../view/overlays.js';
 import { createPrintPanel } from '../view/print-panel.js';
-import { createSettingsPanel } from '../view/settings-panel.js';
+import { SettingsPanel } from '../view/settings-panel.js';
 import { FileActions } from './file-actions.js';
-import { createReadouts, openAutosave, showViewport } from './readouts.js';
-import { watchOtherTabs } from './tabs.js';
+import { Readouts, openAutosave, showViewport } from './readouts.js';
+import { TabWatcher } from './tabs.js';
 
 type Overlays = ReturnType<typeof createOverlays>;
 type PrintPanel = ReturnType<typeof createPrintPanel>;
-type SettingsPanel = ReturnType<typeof createSettingsPanel>;
 
 export class App {
   tree!: Tree; // set by setTree before anything reads it
@@ -26,7 +25,7 @@ export class App {
   showActivities = true;
   dirty = false; // changed since the last save to a file
   readonly measureText = createMeasurer();
-  readonly bar = createBar($('message'));
+  readonly bar = new Bar($('message'));
   readonly autosave = openAutosave();
   readonly chart: Chart = createChart($('canvas'), {
     measureText: this.measureText,
@@ -49,8 +48,8 @@ export class App {
     }),
     onRefused: (reason) => this.bar.message(reason, true),
   });
-  private readonly readouts = createReadouts();
-  readonly otherTabs = watchOtherTabs({ onUse: () => this.autosave?.schedule(this.tree) });
+  private readonly readouts = new Readouts();
+  readonly otherTabs = new TabWatcher(() => this.autosave?.schedule(this.tree));
   readonly overlays: Overlays = createOverlays($('canvas'), this.chart, {
     getTree: () => this.tree,
     onAddElement: (id) => this.addAndEdit(addChildElement, id),
@@ -75,7 +74,7 @@ export class App {
       projectName: node(this.tree, this.tree.rootId).name,
     }),
   });
-  readonly settingsPanel: SettingsPanel = createSettingsPanel($('side'), $('settings'), {
+  readonly settingsPanel = new SettingsPanel($('side'), $('settings'), {
     get: () => this.tree.settings,
     apply: (patch) => this.attempt(() => this.history.execute(setSettings(patch))),
   });

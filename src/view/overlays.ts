@@ -8,7 +8,7 @@ import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtr
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
 import { fmtTotal } from './format.js';
-import { createProgressFields } from './progress-fields.js';
+import { ProgressFields } from './progress-fields.js';
 import { ACT, ELEM, PD, PH, PROG } from '../model/vocab.js';
 
 export interface OverlayHandlers {
@@ -36,7 +36,7 @@ interface FormParts {
   name: HTMLInputElement;
   effort: EffortRow | null;
   rough: EffortRow | null;
-  progress: ReturnType<typeof createProgressFields> | null;
+  progress: ProgressFields | null;
 }
 
 type EffortParts = Omit<FormParts, 'name'> & { rows: HTMLElement[] };
@@ -110,7 +110,7 @@ function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
     parts.rows.push(effort.row);
     if (tracking) {
       parts.rows.push(...planLockRows(effort));
-      parts.progress = createProgressFields(n, t, effort);
+      parts.progress = new ProgressFields(n, t, effort);
       parts.rows.push(...parts.progress.rows);
     }
   }

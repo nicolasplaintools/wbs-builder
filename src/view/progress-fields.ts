@@ -22,21 +22,6 @@ const shownIn = (e: Effort | null | undefined, unit: Unit, hoursPerDay: number):
   return fmtNumber(e.unit === unit ? e.value : toUnit(hoursOf(e, hoursPerDay), unit, hoursPerDay));
 };
 
-interface Fields {
-  n: ActivityNode;
-  hoursPerDay: number;
-  planned: Planned;
-  actual: HTMLInputElement;
-  remaining: HTMLInputElement;
-  suffixes: HTMLElement[];
-  auto: HTMLElement;
-  forecast: HTMLElement;
-}
-
-const unitOf = (f: Fields): Unit => f.planned.unit.value as Unit;
-const effortOf = (f: Fields, v: number | null | undefined): Effort | null =>
-  (v == null ? null : { value: v, unit: unitOf(f) });
-
 const progressInput = (name: string, label: string): HTMLInputElement => h('input',
   { type: 'text', inputmode: 'decimal', autocomplete: 'off', name, class: 'progress-input', 'aria-label': label });
 
@@ -45,73 +30,80 @@ function numberIn(input: HTMLInputElement): number | null | undefined { // undef
   return p.error === undefined ? p.value : undefined;
 }
 
-// the placeholder, the "auto" tag and the forecast follow what is typed
-function refresh(f: Fields): void {
-  const unit = unitOf(f);
-  for (const suffix of f.suffixes) {
-    suffix.textContent = unit;
-    suffix.title = unitName(unit, 2);
-  }
-  f.auto.hidden = f.remaining.value.trim() !== '';
-  const [p, a, r] = [numberIn(f.planned.value), numberIn(f.actual), numberIn(f.remaining)];
-  if (p === undefined || a === undefined || r === undefined) {
-    f.forecast.textContent = '';
-    return;
-  }
-  const probe: ActivityNode = { ...f.n, effort: effortOf(f, p), actual: effortOf(f, a), remaining: effortOf(f, r) };
-  const result = activityProgress(probe, f.hoursPerDay);
-  const asUnit = (hours: number) => fmtNumber(toUnit(hours, unit, f.hoursPerDay));
-  f.remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
-  f.forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit} · ${result.percent}%`;
-  const over = overrunToken(result, unit, f.hoursPerDay);
-  if (over) {
-    f.forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
-  }
-}
+export class ProgressFields {
+  readonly actual = progressInput('actual', 'Actual value');
+  readonly rows: HTMLElement[];
+  private readonly remaining = progressInput('remaining', 'Remaining value');
+  private readonly suffixes = [h('span', { class: 'unit' }), h('span', { class: 'unit' })];
+  private readonly auto = h('span', { class: 'auto', title: 'Worked out from the plan and the actual effort' }, 'auto');
+  private readonly forecast = h('p', { class: 'forecast', 'aria-live': 'polite' });
+  private readonly hoursPerDay: number;
+  private readonly initial: Record<'actual' | 'remaining', string>;
 
-// only what was changed is returned, so an untouched field keeps its stored value and unit
-function readFields(f: Fields, initial: Record<'actual' | 'remaining', string>): ProgressRead {
-  const out: { actual?: Effort | null; remaining?: Effort | null } = {};
-  for (const key of ['actual', 'remaining'] as const) {
-    const input = f[key];
-    if (input.value === initial[key]) {
-      continue;
+  constructor(private readonly n: ActivityNode, t: Tree, private readonly planned: Planned) {
+    this.hoursPerDay = t.settings.hoursPerDay;
+    this.actual.value = shownIn(n.actual, this.unit, this.hoursPerDay);
+    this.remaining.value = shownIn(n.remaining, this.unit, this.hoursPerDay);
+    this.initial = { actual: this.actual.value, remaining: this.remaining.value };
+    for (const input of [planned.value, this.actual, this.remaining]) {
+      input.addEventListener('input', () => this.refresh());
     }
-    const parsed = parseEffortInput(input.value);
-    if (parsed.error !== undefined) {
-      return { error: parsed.error, field: input };
+    planned.unit.addEventListener('change', () => this.refresh());
+    this.refresh();
+    this.rows = [
+      h('label', { class: 'row' }, h('span', {}, 'Actual'), this.actual, this.suffixes[0]),
+      h('label', { class: 'row' }, h('span', {}, 'Remaining'), this.remaining, this.suffixes[1], this.auto),
+      this.forecast,
+    ];
+  }
+
+  // only what was changed is returned, so an untouched field keeps its stored value and unit
+  read(): ProgressRead {
+    const out: { actual?: Effort | null; remaining?: Effort | null } = {};
+    for (const key of ['actual', 'remaining'] as const) {
+      const input = this[key];
+      if (input.value === this.initial[key]) {
+        continue;
+      }
+      const parsed = parseEffortInput(input.value);
+      if (parsed.error !== undefined) {
+        return { error: parsed.error, field: input };
+      }
+      out[key] = this.effortOf(parsed.value);
     }
-    out[key] = effortOf(f, parsed.value);
+    return out;
   }
-  return out;
-}
 
-export function createProgressFields(n: ActivityNode, t: Tree, planned: Planned) {
-  const { hoursPerDay } = t.settings;
-  const f: Fields = {
-    n, hoursPerDay, planned,
-    actual: progressInput('actual', 'Actual value'),
-    remaining: progressInput('remaining', 'Remaining value'),
-    suffixes: [h('span', { class: 'unit' }), h('span', { class: 'unit' })],
-    auto: h('span', { class: 'auto', title: 'Worked out from the plan and the actual effort' }, 'auto'),
-    forecast: h('p', { class: 'forecast', 'aria-live': 'polite' }),
-  };
-  f.actual.value = shownIn(n.actual, unitOf(f), hoursPerDay);
-  f.remaining.value = shownIn(n.remaining, unitOf(f), hoursPerDay);
-  const initial = { actual: f.actual.value, remaining: f.remaining.value };
-  for (const input of [planned.value, f.actual, f.remaining]) {
-    input.addEventListener('input', () => refresh(f));
+  private get unit(): Unit {
+    return this.planned.unit.value as Unit;
   }
-  planned.unit.addEventListener('change', () => refresh(f));
-  refresh(f);
 
-  return {
-    rows: [
-      h('label', { class: 'row' }, h('span', {}, 'Actual'), f.actual, f.suffixes[0]),
-      h('label', { class: 'row' }, h('span', {}, 'Remaining'), f.remaining, f.suffixes[1], f.auto),
-      f.forecast,
-    ],
-    actual: f.actual,
-    read: (): ProgressRead => readFields(f, initial),
-  };
+  private effortOf(v: number | null | undefined): Effort | null {
+    return v == null ? null : { value: v, unit: this.unit };
+  }
+
+  // the placeholder, the "auto" tag and the forecast follow what is typed
+  private refresh(): void {
+    const { unit, hoursPerDay, forecast } = this;
+    for (const suffix of this.suffixes) {
+      suffix.textContent = unit;
+      suffix.title = unitName(unit, 2);
+    }
+    this.auto.hidden = this.remaining.value.trim() !== '';
+    const [p, a, r] = [numberIn(this.planned.value), numberIn(this.actual), numberIn(this.remaining)];
+    if (p === undefined || a === undefined || r === undefined) {
+      forecast.textContent = '';
+      return;
+    }
+    const probe: ActivityNode = { ...this.n, effort: this.effortOf(p), actual: this.effortOf(a),
+      remaining: this.effortOf(r) };
+    const result = activityProgress(probe, hoursPerDay);
+    const asUnit = (hours: number): string => fmtNumber(toUnit(hours, unit, hoursPerDay));
+    this.remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
+    forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit} · ${result.percent}%`;
+    const over = overrunToken(result, unit, hoursPerDay);
+    if (over) {
+      forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
+    }
+  }
 }
