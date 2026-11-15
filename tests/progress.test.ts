@@ -204,7 +204,7 @@ test('PRG-17 switching the display unit pd -> ph -> pd changes no stored value a
   const h = new History(createTree('P', { hoursPerDay: 7.5 }));
   const wp = h.execute(addElement(h.tree.rootId, 'WP')).id!;
   const a = h.execute(addActivity(wp, 'A')).id!;
-  h.execute({ ...setProgress(a, { actual: pd(0.33), remaining: pd(1.1) }) });
+  h.execute(setProgress(a, { actual: pd(0.33), remaining: pd(1.1) }));
   (node(h.tree, a) as ActivityNode).effort = pd(2);
   const snap = () => JSON.stringify([h.tree.nodes, [...progressOf(h.tree)].map(([k, v]) => [k, v.percent, v.status])]);
   const before = snap();
