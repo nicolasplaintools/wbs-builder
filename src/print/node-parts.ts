@@ -1,0 +1,145 @@
+// One node of the print as SVG shapes (source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
+// svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still include them
+// (texts: true) so the SVG alone stays a complete picture.
+import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../layout/layout.js';
+import type { Progress, Status } from '../model/progress.js';
+import type { Kind } from '../model/tree.js';
+import { DONE, EST, TODO, WIP } from '../model/vocab.js';
+import { barPieces, barRow, collapsedWidth, overPill } from '../view/progress-format.js';
+import type { PrintNode, PrintText } from './print-types.js';
+import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, SMALL_CHAR, SOFT, num } from './print-style.js';
+
+const RECT_STYLE = {
+  project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
+  summary: { fill: '#fff', stroke: EDGE, sw: 1.25 },
+  workPackage: { fill: '#fff', stroke: EDGE, sw: 2 },
+  planningPackage: { fill: 'none', stroke: EDGE, sw: 1.25, dash: '5 3' },
+  activity: { fill: '#fff', stroke: SOFT, sw: 1 },
+} as Record<Kind, { fill: string; stroke: string; sw: number; dash?: string }>;
+
+interface TextStyle { size: number; fill: string; anchor?: PrintText['anchor'] }
+
+// the status badge inside the top-left corner of a box (a badge on the corner itself would be cut off at the edge of
+// the chart); centred at (5.5, 5.5), clear of the code and the effort line. The "?" text is added by the caller.
+function statusShapes(status: Status): string[] {
+  if (status === TODO) {
+    return [];
+  }
+  const at = `<g transform="translate(${BADGE} ${BADGE})">`;
+  const ring = (fill: string): string => `<circle r="4.5" fill="${fill}" stroke="${INK}" stroke-width="1.25"/>`;
+  if (status === WIP) {
+    return [at, ring('#fff'), `<path d="M0 -2.8 A2.8 2.8 0 0 1 0 2.8 Z" fill="${INK}"/>`, '</g>'];
+  }
+  if (status === DONE) {
+    return [at, ring(INK), '<path d="M-2.3 0.3 L-0.7 2 L2.3 -1.6" fill="none" stroke="#fff" stroke-width="1.4" '
+      + 'stroke-linecap="round" stroke-linejoin="round"/>', '</g>'];
+  }
+  return [at, ring('#fff'), '</g>'];
+}
+
+export class NodeParts {
+  private readonly shapes: string[];
+  private readonly texts: PrintText[] = [];
+  private readonly pad: number;
+
+  constructor(private readonly it: PrintNode) {
+    const { p } = it;
+    this.pad = it.isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+    this.shapes = [`<g transform="translate(${num(p.x)} ${num(p.y)})">`, ...this.boxShapes()];
+  }
+
+  build(): { shapes: string; texts: PrintText[] } {
+    const { it } = this;
+    this.nodeTexts();
+    if (it.progress && !it.progress.empty) {
+      this.progressBarShapes(it.progress);
+    }
+    if (it.progress) {
+      this.statusBadge(it.progress);
+    }
+    if (it.p.hidden) {
+      this.collapsedPill();
+    }
+    this.shapes.push('</g>');
+    return { shapes: this.shapes.join(''), texts: this.texts };
+  }
+
+  private text(x: number, y: number, str: string, { size, fill, anchor = 'start' }: TextStyle): void {
+    const { p } = this.it;
+    this.texts.push({ x: p.x + x, y: p.y + y, size, fill, str, anchor });
+  }
+
+  private boxShapes(): string[] {
+    const { it } = this;
+    const { p } = it;
+    const rect = RECT_STYLE[p.kind];
+    const dash = rect.dash ? ` stroke-dasharray="${rect.dash}"` : '';
+    const out = [`<rect width="${p.w}" height="${p.h}" rx="${it.isAct ? 4 : 6}" fill="${rect.fill}" `
+      + `stroke="${rect.stroke}" stroke-width="${rect.sw}"${dash}/>`];
+    if (it.isAct) {
+      out.push(`<rect width="${ACTIVITY_BAR}" height="${p.h}" fill="${INK}"/>`);
+    }
+    return out;
+  }
+
+  // the code, the effort line, the incomplete mark and the name lines
+  private nodeTexts(): void {
+    const { it, pad } = this;
+    const { p } = it;
+    this.text(pad, 19, it.code, { size: 11.5, fill: MUTED });
+    if (it.total) {
+      this.text(p.w - ELEMENT_PAD, 19, it.total, { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
+    }
+    if (it.incomplete) {
+      const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
+      this.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
+      this.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
+    }
+    const done = !!it.progress && it.isAct && it.progress.status === DONE; // muted, never struck through
+    it.lines.forEach((line, i) => {
+      this.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, line, { size: 13, fill: done ? MUTED : INK });
+    });
+  }
+
+  // black and white: outlined pieces with a solid fill
+  private progressBarShapes(pr: Progress): void {
+    const { it, pad } = this;
+    const { p } = it;
+    const w = p.w - pad - ELEMENT_PAD;
+    const pieces = barPieces(pr, w);
+    for (const q of pieces) {
+      const [y, h] = barRow(q, pieces.length, p.h);
+      const track = !q.thin && pieces.length > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
+      this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
+        + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
+      if (q.fill > 0) {
+        this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
+          + `fill="${INK}"/>`);
+      }
+    }
+    if (it.over && pieces[1]) { // a gray marker above the part beyond the plan; the names are drawn over it
+      const pill = overPill(it.over, pieces[1], pad, w);
+      this.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
+        + 'fill="#C8C8C8"/>');
+      this.text(num(pill.x + pill.w / 2), p.h - 10, it.over, { size: 9, fill: INK, anchor: 'middle' });
+    }
+  }
+
+  private statusBadge(pr: Progress): void {
+    const status = pr.needsEstimate ? EST : pr.status;
+    this.shapes.push(...statusShapes(status));
+    if (status === EST) {
+      this.text(BADGE, BADGE + 2.8, '?', { size: 7.5, fill: INK, anchor: 'middle' });
+    }
+  }
+
+  // a collapsed node shows how many nodes it hides
+  private collapsedPill(): void {
+    const { p } = this.it;
+    const label = `+${p.hidden}`;
+    const w = collapsedWidth(label);
+    this.shapes.push(`<rect x="${num(p.w / 2 - w / 2)}" y="${p.h + 1}" width="${w}" height="${CHEVRON_HEIGHT}" rx="7" `
+      + `fill="#fff" stroke="${EDGE}" stroke-width="1.25"/>`);
+    this.text(num(p.w / 2), p.h + 12, label, { size: 11, fill: INK, anchor: 'middle' });
+  }
+}
