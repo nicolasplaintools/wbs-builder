@@ -1,7 +1,8 @@
 import {
   ModelError, attach, canAddElement, detach, dropNode, makeElement, type ElementNode, type Effort, type Tree,
 } from '../../tree.js';
-import { giveRough, requireName, takeRough, type Command } from './command.js';
+import type { Command } from '../command.js';
+import { giveRough, requireName, takeRough } from './node-helpers.js';
 
 export class AddElement implements Command {
   readonly label = 'Add package';

@@ -1,5 +1,6 @@
 import { ModelError, attach, canMove, detach, node, type Effort, type Tree } from '../../tree.js';
-import { giveRough, takeRough, type Command } from './command.js';
+import type { Command } from '../command.js';
+import { giveRough, takeRough } from './node-helpers.js';
 
 // index = position among the new parent's children after the node has been taken out
 export class Move implements Command {

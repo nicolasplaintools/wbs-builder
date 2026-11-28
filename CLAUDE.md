@@ -10,7 +10,7 @@
 
 ## Folders and layers (enforced by `.dependency-cruiser.cjs`)
 Each folder of `src/` imports only itself and the folders in brackets:
-- `model` (none): the domain; editing in `edit/`, calculations in `calc/`
+- `model` (none): the domain; editing in `edit-commands/`, calculations in `calc/`
 - `present` (model): text formatting and wrapping shared by screen and PDF
 - `layout` (model, present), `files` (model; `formats/`, `storage/`, `samples/`), `ui` (none)
 - `chart` (model, present, layout; `render/` and `input/` do not import each other), `panels` (model, present,

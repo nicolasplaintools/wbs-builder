@@ -1,14 +1,14 @@
 // Edits of recorded progress (actual and remaining effort of activities). Each is one undoable step; the classes are
-// in commands/.
-import type { Command } from './commands/command.js';
-import { ClearProgress } from './commands/clear-progress.js';
-import { MarkDone } from './commands/mark-done.js';
-import { Reopen } from './commands/reopen.js';
-import { SetProgress, type ProgressPatch } from './commands/set-progress.js';
+// in progress/.
+import type { Command } from './command.js';
+import { ClearProgress } from './progress/clear-progress.js';
+import { MarkDone } from './progress/mark-done.js';
+import { Reopen } from './progress/reopen.js';
+import { SetProgress, type ProgressPatch } from './progress/set-progress.js';
 import type { Effort, WbsNode } from '../tree.js';
 import { ACT } from '../vocab.js';
 
-export type { ProgressPatch } from './commands/set-progress.js';
+export type { ProgressPatch } from './progress/set-progress.js';
 
 // the planned effort that marking this node done takes as its actual, when nothing is recorded; else null
 export function assumedActual(n: WbsNode): Effort | null {

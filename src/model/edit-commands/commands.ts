@@ -1,18 +1,18 @@
-// Every edit is a command with do/undo, so undo, redo and autosave share one path. The classes are in commands/; these
-// functions are how the rest of the code makes them.
-import { AddActivity } from './commands/add-activity.js';
-import { AddElement } from './commands/add-element.js';
-import type { Command } from './commands/command.js';
-import { Composite } from './commands/composite.js';
-import { Move } from './commands/move.js';
-import { Remove } from './commands/remove.js';
-import { Rename } from './commands/rename.js';
-import { SetEffort } from './commands/set-effort.js';
-import { SetRough } from './commands/set-rough.js';
-import { SetSettings } from './commands/set-settings.js';
+// Every edit is a command with do/undo, so undo, redo and autosave share one path. The classes are in the files and
+// folders beside this one; these functions are how the rest of the code makes them.
+import { AddActivity } from './nodes/add-activity.js';
+import { AddElement } from './nodes/add-element.js';
+import type { Command } from './command.js';
+import { Composite } from './composite.js';
+import { Move } from './nodes/move.js';
+import { Remove } from './nodes/remove.js';
+import { Rename } from './nodes/rename.js';
+import { SetEffort } from './estimates/set-effort.js';
+import { SetRough } from './estimates/set-rough.js';
+import { SetSettings } from './set-settings.js';
 import type { Effort, Settings } from '../tree.js';
 
-export type { Command } from './commands/command.js';
+export type { Command } from './command.js';
 export { History } from './history.js';
 
 export const addElement = (parentId: string, name: string, index?: number): Command =>

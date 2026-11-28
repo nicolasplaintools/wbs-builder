@@ -1,5 +1,5 @@
 // Shared by the spec-*.test.ts files: test-spec cases keyed by ID, see the "Test spec: WBS builder" doc.
-import { History, addActivity, addElement } from '../src/model/edit/commands.js';
+import { History, addActivity, addElement } from '../src/model/edit-commands/commands.js';
 import { createTree, type Effort, type Tree } from '../src/model/tree.js';
 import { rollup, toUnit } from '../src/model/calc/rollup.js';
 import { asEl } from './helpers.js';

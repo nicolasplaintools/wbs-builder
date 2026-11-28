@@ -1,10 +1,9 @@
 import type { Tree } from '../../tree.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 import { activity, restore, save, type Saved } from './progress-state.js';
 
-// a finished activity goes back to a derived remaining effort
-export class Reopen implements Command {
-  readonly label = 'Reopen';
+export class ClearProgress implements Command {
+  readonly label = 'Clear progress';
   private saved: Saved[] = [];
 
   constructor(private readonly target: string) {}
@@ -12,6 +11,7 @@ export class Reopen implements Command {
   do(t: Tree): void {
     const n = activity(t, this.target);
     this.saved = save([n]);
+    n.actual = null;
     n.remaining = null;
   }
 

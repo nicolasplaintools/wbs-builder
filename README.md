@@ -11,7 +11,7 @@ Full specification: [docs/SPEC.md](docs/SPEC.md)
 ## Layout
 
 ```
-src/model/     tree, numbering, levels; edit/ (commands, undo), calc/ (effort, roll-up, progress)
+src/model/     tree, numbering, levels; edit-commands/ (commands, undo), calc/ (effort, roll-up, progress)
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
 src/files/     formats/ (json, outline), storage/ (autosave), samples/

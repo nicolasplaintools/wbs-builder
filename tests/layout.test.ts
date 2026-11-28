@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, addActivity, addElement } from '../src/model/edit/commands.js';
+import { History, addActivity, addElement } from '../src/model/edit-commands/commands.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src/model/levels.js';
 import { createTree, setCollapsed } from '../src/model/tree.js';
 import { estimateLines, layout, type LayoutResult, type Placed } from '../src/layout/layout.js';

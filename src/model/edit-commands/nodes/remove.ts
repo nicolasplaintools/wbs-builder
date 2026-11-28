@@ -1,5 +1,5 @@
 import { ModelError, node, removeSubtree, restoreSubtree, type Removed, type Tree } from '../../tree.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 
 export class Remove implements Command {
   readonly label = 'Delete';

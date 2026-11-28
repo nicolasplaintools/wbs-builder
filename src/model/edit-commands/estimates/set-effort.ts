@@ -1,6 +1,6 @@
 import { ModelError, node, validEffort, type Effort, type Tree } from '../../tree.js';
 import { ACT } from '../../vocab.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 
 export class SetEffort implements Command {
   readonly label = 'Set effort';

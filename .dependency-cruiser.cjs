@@ -1,5 +1,5 @@
 // Each folder of src/ may import itself and the folders listed for it here, nothing else. app is the top layer.
-//   model         the domain: tree, editing (edit/), calculations (calc/)
+//   model         the domain: tree, editing (edit-commands/), calculations (calc/)
 //   present       text formatting and wrapping shared by the screen and the PDF
 //   layout        node boxes and edges from a tree
 //   files         file formats, autosave, sample projects

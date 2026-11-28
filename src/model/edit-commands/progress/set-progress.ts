@@ -1,5 +1,5 @@
 import { ModelError, validEffort, type Effort, type Tree } from '../../tree.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 import { activity, restore, save, type Saved } from './progress-state.js';
 
 export interface ProgressPatch { actual?: Effort | null; remaining?: Effort | null }

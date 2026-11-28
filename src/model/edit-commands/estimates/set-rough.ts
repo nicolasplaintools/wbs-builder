@@ -1,5 +1,5 @@
 import { ModelError, canSetRough, element, validEffort, type Effort, type Tree } from '../../tree.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 
 // the rough estimate of a planning package; null clears it
 export class SetRough implements Command {

@@ -1,4 +1,4 @@
-import { ModelError, UNITS, validHoursPerDay, type Settings, type Tree } from '../../tree.js';
+import { ModelError, UNITS, validHoursPerDay, type Settings, type Tree } from '../tree.js';
 import type { Command } from './command.js';
 
 export class SetSettings implements Command {

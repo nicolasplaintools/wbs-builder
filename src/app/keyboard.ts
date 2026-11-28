@@ -1,8 +1,8 @@
 // Keyboard shortcuts: zoom, the chart's keys (select, reorder, cut and paste, edit, delete, insert), undo and redo,
 // save and print.
-import { addChildActivity, addChildElement, pasteAsChild, reorder } from '../model/edit/actions.js';
+import { addChildActivity, addChildElement, pasteAsChild, reorder } from '../model/edit-commands/actions.js';
 import { isDone } from '../model/calc/progress.js';
-import { reopen } from '../model/edit/progress-commands.js';
+import { reopen } from '../model/edit-commands/progress-commands.js';
 import { canAddActivity, canAddElement, node, setCollapsed } from '../model/tree.js';
 import { navigate } from '../chart/input/nav.js';
 import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';

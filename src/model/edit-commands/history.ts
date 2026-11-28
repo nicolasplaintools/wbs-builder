@@ -1,5 +1,5 @@
 // The undo and redo stacks of one project: every edit goes through execute.
-import type { Command } from './commands/command.js';
+import type { Command } from './command.js';
 import type { Tree } from '../tree.js';
 
 export class History {

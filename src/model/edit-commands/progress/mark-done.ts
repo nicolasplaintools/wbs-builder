@@ -1,5 +1,5 @@
 import { ModelError, type Tree } from '../../tree.js';
-import type { Command } from './command.js';
+import type { Command } from '../command.js';
 import { activitiesBelow, restore, save, type Saved } from './progress-state.js';
 
 // remaining = 0. An activity with nothing recorded gets its planned effort as actual first. On a package, every

@@ -1,13 +1,5 @@
-// One undoable edit, and the helpers the edits share.
+// What the commands on nodes share: checking a name, and the rough estimate a package loses when it gains a child.
 import { ModelError, element, type Effort, type Tree } from '../../tree.js';
-
-// one undoable edit; `id` is the node a command created, when it created one
-export interface Command {
-  label: string;
-  readonly id?: string | undefined;
-  do(t: Tree): void;
-  undo(t: Tree): void;
-}
 
 export const requireName = (name: string | null | undefined): string => {
   const s = (name ?? '').trim();

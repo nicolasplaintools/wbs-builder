@@ -1,5 +1,6 @@
 import { node, type Tree } from '../../tree.js';
-import { requireName, type Command } from './command.js';
+import type { Command } from '../command.js';
+import { requireName } from './node-helpers.js';
 
 export class Rename implements Command {
   readonly label = 'Rename';

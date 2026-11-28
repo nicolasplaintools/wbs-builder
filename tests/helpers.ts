@@ -1,4 +1,4 @@
-import { History, addActivity, addElement } from '../src/model/edit/commands.js';
+import { History, addActivity, addElement } from '../src/model/edit-commands/commands.js';
 import { createTree, element, node, type ActivityNode, type ElementNode, type Tree,
   type WbsNode } from '../src/model/tree.js';
 
