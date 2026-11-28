@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { addActivity, addElement, move, remove, setRough } from '../src/model/commands.js';
 import { kind, node, ModelError, cleanName, canSetRough } from '../src/model/tree.js';
 import { rollup } from '../src/model/rollup.js';
-import { fmtElementTotal } from '../src/view/format.js';
+import { fmtElementTotal } from '../src/present/format.js';
 import { parseFile, serialize, toJson } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
 import { asEl, byName, must } from './helpers.js';

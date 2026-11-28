@@ -5,8 +5,8 @@ import { activityProgress } from '../model/progress.js';
 import { hoursOf, toUnit } from '../model/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
 import { h } from './dom.js';
-import { fmtNumber, unitName } from './format.js';
-import { overrunToken } from './progress-format.js';
+import { fmtNumber, unitName } from '../present/format.js';
+import { overrunToken } from '../present/progress-format.js';
 
 export type ProgressRead =
   | { error: string; field: HTMLInputElement }

@@ -5,7 +5,7 @@ import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../lay
 import type { Progress, Status } from '../model/progress.js';
 import type { Kind } from '../model/tree.js';
 import { DONE, EST, TODO, WIP } from '../model/vocab.js';
-import { barPieces, barRow, collapsedWidth, overPill } from '../view/progress-format.js';
+import { barPieces, barRow, collapsedWidth, overPill } from '../present/progress-format.js';
 import type { PrintNode, PrintText } from './print-types.js';
 import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, SMALL_CHAR, SOFT, num } from './print-style.js';
 

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Progress } from '../src/model/progress.js';
 import { barPieces, overrunToken, progressDescription, progressHeading, progressLines, summaryText }
-  from '../src/view/progress-format.js';
+  from '../src/present/progress-format.js';
 
 const base: Progress = { planned: 56, actual: 24, remaining: 32, forecast: 56, percent: 42, status: 'inProgress',
   needsEstimate: false, rough: false, empty: false }; // hours, 8 hours a day

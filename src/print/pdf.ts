@@ -5,7 +5,7 @@ import { FONT, buildPrintModel, type ContentKind } from './svg.js';
 import { plan, sheetSize, type Orientation, type Paper, type Scale, type Size } from './tiling.js';
 import { progressOf } from '../model/progress.js';
 import type { Tree, View } from '../model/tree.js';
-import { progressHeading } from '../view/progress-format.js';
+import { progressHeading } from '../present/progress-format.js';
 import { PLAN, PROG } from '../model/vocab.js';
 import { SANS, SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
 import { FULL, LAND, PORT } from './words.js';

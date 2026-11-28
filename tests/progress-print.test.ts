@@ -6,7 +6,7 @@ import { progressOf } from '../src/model/progress.js';
 import { pdfFileName } from '../src/print/meta.js';
 import { buildPrintModel, tileSvg, tileTexts } from '../src/print/svg.js';
 import { PAPERS, plan, type Orientation, type Paper } from '../src/print/tiling.js';
-import { progressHeading } from '../src/view/progress-format.js';
+import { progressHeading } from '../src/present/progress-format.js';
 import { sample } from './helpers.js';
 
 const pd = (value: number) => ({ value, unit: 'pd' as const });

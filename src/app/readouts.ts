@@ -6,7 +6,7 @@ import { maxDepth, visibleDepth } from '../model/levels.js';
 import { progressOf } from '../model/progress.js';
 import { element, node } from '../model/tree.js';
 import { byId as $ } from '../view/dom.js';
-import { summaryText } from '../view/progress-format.js';
+import { summaryText } from '../present/progress-format.js';
 import { scalePercent, type Viewport } from '../view/viewport.js';
 import type { App } from './app.js';
 import { PROG } from '../model/vocab.js';

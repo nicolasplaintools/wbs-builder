@@ -3,7 +3,7 @@
 import { hierarchy, tree as d3tree } from 'd3-hierarchy';
 import type { HierarchyPointNode } from 'd3-hierarchy';
 import { element, kind, node, type ActivityNode, type ElementNode, type Kind, type Tree } from '../model/tree.js';
-import { wrapText } from './text.js';
+import { wrapText } from '../present/text.js';
 import { ACT, ELEM } from '../model/vocab.js';
 
 export interface LayoutOptions {

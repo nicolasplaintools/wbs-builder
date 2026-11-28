@@ -5,8 +5,8 @@ import type { Roll } from '../model/rollup.js';
 import { element, parentOf, type Kind, type Unit, type Tree, type WbsNode } from '../model/tree.js';
 import type { LayoutResult, Placed } from '../layout/layout.js';
 import type { DropTarget } from './drop.js';
-import { fmtEffort, fmtElementTotal, fmtTotal } from './format.js';
-import { progressDescription, progressUnit } from './progress-format.js';
+import { fmtEffort, fmtElementTotal, fmtTotal } from '../present/format.js';
+import { progressDescription, progressUnit } from '../present/progress-format.js';
 import { ACT, ELEM, PP } from '../model/vocab.js';
 
 const NS = 'http://www.w3.org/2000/svg';

@@ -8,7 +8,7 @@ import { Bar } from '../view/bar.js';
 import { createChart, type Chart } from '../view/chart.js';
 import { createMeasurer } from '../view/chart-node.js';
 import { byId as $ } from '../view/dom.js';
-import { fmtEffort } from '../view/format.js';
+import { fmtEffort } from '../present/format.js';
 import { createOverlays } from '../view/overlays.js';
 import { createPrintPanel } from '../view/print-panel.js';
 import { SettingsPanel } from '../view/settings-panel.js';

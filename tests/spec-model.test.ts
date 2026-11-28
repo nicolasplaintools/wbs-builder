@@ -6,7 +6,7 @@ import { kind, ModelError } from '../src/model/tree.js';
 import { rollup, toUnit } from '../src/model/rollup.js';
 import { codes } from '../src/model/numbering.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src/model/levels.js';
-import { fmtTotal, fmtEffort } from '../src/view/format.js';
+import { fmtTotal, fmtEffort } from '../src/present/format.js';
 import { serialize } from '../src/io/file.js';
 import { asAct, asEl } from './helpers.js';
 import { pd, ph, fresh, total } from './spec-helpers.js';

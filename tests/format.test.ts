@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtEffort, fmtTotal } from '../src/view/format.js';
+import { fmtEffort, fmtTotal } from '../src/present/format.js';
 
 test('effort and totals spell the units out, singular only for exactly one', () => {
   assert.equal(fmtEffort({ value: 1, unit: 'pd' }), '1 person-day');

@@ -7,7 +7,7 @@ import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtr
   type Unit, type WbsNode } from '../model/tree.js';
 import type { Chart } from './chart.js';
 import { h } from './dom.js';
-import { fmtTotal } from './format.js';
+import { fmtTotal } from '../present/format.js';
 import { ProgressFields } from './progress-fields.js';
 import { ACT, ELEM, PD, PH, PROG } from '../model/vocab.js';
 
