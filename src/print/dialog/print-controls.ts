@@ -1,10 +1,10 @@
 // The controls of the print panel: building them, and dragging the panel by its heading. No print logic here.
-import { CONTENT, type ContentKind } from '../print/svg.js';
-import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, type Paper } from '../print/tiling.js';
-import type { View } from '../model/tree.js';
-import { h } from './dom.js';
-import { PLAN, PROG } from '../model/vocab.js';
-import { BRANCH, FIT, FIXED, FULL, LAND, PORT, WHOLE } from '../print/words.js';
+import { CONTENT, type ContentKind } from '../engine/svg.js';
+import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, type Paper } from '../engine/tiling.js';
+import type { View } from '../../model/tree.js';
+import { h } from '../../ui/dom.js';
+import { PLAN, PROG } from '../../model/vocab.js';
+import { BRANCH, FIT, FIXED, FULL, LAND, PORT, WHOLE } from '../engine/words.js';
 
 export interface PrintOptions {
   scope: 'whole' | 'branch'; content: ContentKind; view: View; paper: Paper; orientation: Orientation;

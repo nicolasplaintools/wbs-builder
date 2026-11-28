@@ -4,11 +4,11 @@ import { addChildActivity, addChildElement, pasteAsChild, reorder } from '../mod
 import { isDone } from '../model/progress.js';
 import { reopen } from '../model/progress-commands.js';
 import { canAddActivity, canAddElement, node, setCollapsed } from '../model/tree.js';
-import { navigate } from '../view/nav.js';
-import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
+import { navigate } from '../chart/nav.js';
+import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { ACT, PROG } from '../model/vocab.js';
-import { WHOLE } from '../print/words.js';
+import { WHOLE } from '../print/engine/words.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 

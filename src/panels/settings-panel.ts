@@ -1,7 +1,7 @@
 // The settings side panel: opens on the right of the chart, applies each change as it is made. The checkbox for
 // showing activities lives here too; main.ts wires it (a view option, not saved with the project).
 import type { Settings, Unit } from '../model/tree.js';
-import { h } from './dom.js';
+import { h } from '../ui/dom.js';
 import { PD, PH } from '../model/vocab.js';
 
 interface SettingsDeps {

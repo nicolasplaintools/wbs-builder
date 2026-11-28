@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { addElement, move } from '../src/model/commands.js';
 import { layout, type LayoutResult } from '../src/layout/layout.js';
 import { setCollapsed } from '../src/model/tree.js';
-import { dropTarget } from '../src/view/drop.js';
-import { navigate } from '../src/view/nav.js';
+import { dropTarget } from '../src/chart/drop.js';
+import { navigate } from '../src/chart/nav.js';
 import { asEl, sample } from './helpers.js';
 
 // world point inside a node at fractions (fx, fy) of its box

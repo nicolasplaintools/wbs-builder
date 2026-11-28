@@ -28,10 +28,10 @@
   allowed): name them as constants. The drawing code (view, print, layout) is exempt.
 - The model's words (node types, views, effort units, statuses) are constants with short names in `src/model/vocab.ts`
   (`ACT`, `ELEM`, `PLAN`, `PROG`, `PH`, `PD`, `DONE`…); the print options' words (scope, content, orientation, scale
-  mode) are in `src/print/words.ts` (`BRANCH`, `WHOLE`, `FULL`, `FIT`…). Compare and store through them, never as bare
+  mode) are in `src/print/engine/words.ts` (`BRANCH`, `WHOLE`, `FULL`, `FIT`…). Compare and store through them, never as bare
   strings (ESLint `no-restricted-syntax`, list in `eslint.config.js`). A new word of that kind goes into its file first.
   Tests and scripts may use literals.
-- DOM ids looked up with `byId`/`$` are the `DomId` union in `src/view/dom.ts` (a typo is a compile error;
+- DOM ids looked up with `byId`/`$` are the `DomId` union in `src/ui/dom.ts` (a typo is a compile error;
   `tests/dom-ids.test.ts` checks each exists in `index.html`). A new id goes into the union first.
 - Anything with state or a lifecycle (a panel, a parser, a command, a painter) is a class, one class per file
   (`max-classes-per-file`); the file also holds the small helper functions it needs. Pure functions over plain data

@@ -8,7 +8,7 @@ const WORD_GROUPS = [
   { from: 'src/model/vocab.ts', props: 'type|kind|view|unit|displayUnit|status',
     words: ['activity', 'element', 'project', 'summary', 'workPackage', 'planningPackage', 'plan', 'progress', 'ph',
       'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate'] },
-  { from: 'src/print/words.ts', props: 'mode|scope|content|orientation|scaleMode',
+  { from: 'src/print/engine/words.ts', props: 'mode|scope|content|orientation|scaleMode',
     words: ['branch', 'whole', 'full', 'effort', 'names', 'landscape', 'portrait', 'fit', 'fixed'] },
 ];
 const wordRules = ({ from, props, words }) => {
@@ -41,7 +41,7 @@ const maxImports = {
 };
 
 export default tseslint.config(
-  { ignores: ['.dependency-cruiser.cjs', 'dist/', 'node_modules/', 'spike/', 'public/', 'src/print/glyphs.ts'] },
+  { ignores: ['.dependency-cruiser.cjs', 'dist/', 'node_modules/', 'spike/', 'public/', 'src/print/engine/glyphs.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   sonarjs.configs.recommended,
@@ -82,7 +82,7 @@ export default tseslint.config(
   { files: ['src/**/*.ts'], rules: { 'local/max-imports': ['error', { max: 15 }] } },
   {
     // the model's and the print options' words are compared and stored through the constants of
-    // src/model/vocab.ts and src/print/words.ts, never as bare strings
+    // src/model/vocab.ts and src/print/engine/words.ts, never as bare strings
     files: ['src/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error', ...WORD_GROUPS.flatMap(wordRules)] },
   },

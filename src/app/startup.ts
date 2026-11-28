@@ -1,7 +1,7 @@
 // Starting and leaving: restoring the saved project (or the sample), and saving what is pending on the way out.
 import { demoTree } from '../io/demo.js';
 import { SAMPLE_OUTLINE } from '../io/sample.js';
-import { byId as $ } from '../view/dom.js';
+import { byId as $ } from '../ui/dom.js';
 import type { App } from './app.js';
 import { hhmm } from './readouts.js';
 

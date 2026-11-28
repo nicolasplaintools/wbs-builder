@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONTENT, buildPrintModel, tileSvg, tileTexts, type PrintModel } from '../src/print/svg.js';
+import { CONTENT, buildPrintModel, tileSvg, tileTexts, type PrintModel } from '../src/print/engine/svg.js';
 import { addActivity } from '../src/model/commands.js';
 import { setCollapsed } from '../src/model/tree.js';
 import { must, sample } from './helpers.js';

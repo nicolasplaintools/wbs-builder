@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_SCALE, MIN_SCALE, fit, reveal, zoomAt, type Viewport } from '../src/view/viewport.js';
+import { MAX_SCALE, MIN_SCALE, fit, reveal, zoomAt, type Viewport } from '../src/chart/viewport.js';
 import { wrapText } from '../src/present/text.js';
 
 const toScreen = (vp: Viewport, x: number, y: number): [number, number] => [x * vp.scale + vp.tx, y * vp.scale + vp.ty];

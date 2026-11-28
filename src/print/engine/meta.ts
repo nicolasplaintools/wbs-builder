@@ -1,8 +1,8 @@
 // Small print helpers that the page needs before the (lazy) PDF module is loaded.
-import { codes } from '../model/numbering.js';
-import { node, parentOf, type Tree, type View, type WbsNode } from '../model/tree.js';
+import { codes } from '../../model/numbering.js';
+import { node, parentOf, type Tree, type View, type WbsNode } from '../../model/tree.js';
 import { GLYPHS } from './glyphs.js';
-import { ELEM, PLAN, PROG } from '../model/vocab.js';
+import { ELEM, PLAN, PROG } from '../../model/vocab.js';
 
 const pad2 = (v: number): string => String(v).padStart(2, '0');
 

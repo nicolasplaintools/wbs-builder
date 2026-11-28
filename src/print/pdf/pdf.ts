@@ -1,14 +1,14 @@
 // Vector PDF export: the chart is cut into sheets and every sheet is the same SVG, clipped to its tile.
 // Loaded on demand (jsPDF is large). Fonts are fetched from /fonts and embedded as TrueType.
 import { jsPDF } from 'jspdf';
-import { FONT, buildPrintModel, type ContentKind } from './svg.js';
-import { plan, sheetSize, type Orientation, type Paper, type Scale, type Size } from './tiling.js';
-import { progressOf } from '../model/progress.js';
-import type { Tree, View } from '../model/tree.js';
-import { progressHeading } from '../present/progress-format.js';
-import { PLAN, PROG } from '../model/vocab.js';
+import { FONT, buildPrintModel, type ContentKind } from '../engine/svg.js';
+import { plan, sheetSize, type Orientation, type Paper, type Scale, type Size } from '../engine/tiling.js';
+import { progressOf } from '../../model/progress.js';
+import type { Tree, View } from '../../model/tree.js';
+import { progressHeading } from '../../present/progress-format.js';
+import { PLAN, PROG } from '../../model/vocab.js';
 import { SANS, SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
-import { FULL, LAND, PORT } from './words.js';
+import { FULL, LAND, PORT } from '../engine/words.js';
 
 const FONT_FILES = [
   { family: FONT, style: 'normal', file: 'IBMPlexSansCondensed-Regular.ttf' },

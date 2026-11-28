@@ -5,8 +5,8 @@ import { parseEffortInput } from '../model/effort.js';
 import { isDone } from '../model/progress.js';
 import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtreeIds, type Effort, type Tree,
   type Unit, type WbsNode } from '../model/tree.js';
-import type { Chart } from './chart.js';
-import { h } from './dom.js';
+import type { Chart } from '../chart/chart.js';
+import { h } from '../ui/dom.js';
 import { fmtTotal } from '../present/format.js';
 import { ProgressFields } from './progress-fields.js';
 import { ACT, ELEM, PD, PH, PROG } from '../model/vocab.js';

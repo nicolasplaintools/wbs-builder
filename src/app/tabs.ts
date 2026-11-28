@@ -1,7 +1,7 @@
 // Two tabs on one stored project: the last write wins, nothing is merged. A tab that finds the project open
 // elsewhere shows a banner and does not autosave until "Use this tab" is pressed; that tab then asks the others to step
 // aside.
-import { byId } from '../view/dom.js';
+import { byId } from '../ui/dom.js';
 
 const STARTUP_MS = 600; // a tab answers "here" only within this time of starting
 

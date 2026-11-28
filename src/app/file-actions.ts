@@ -2,8 +2,8 @@
 import { FileError, parseFileChecked, toJson } from '../io/file.js';
 import { parseOutline } from '../io/outline.js';
 import { createTree, node, type Tree } from '../model/tree.js';
-import type { Bar } from '../view/bar.js';
-import { byId } from '../view/dom.js';
+import type { Bar } from '../ui/bar.js';
+import { byId } from '../ui/dom.js';
 
 const $ = byId;
 const MAX_SHOWN_ERRORS = 8; // outline errors listed in the bar before "…and n more"

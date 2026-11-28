@@ -1,11 +1,11 @@
 // The toolbar and the Plan / Progress switch: each button calls into the app.
 import { collapseOneLevel, expandOneLevel } from '../model/levels.js';
 import { setView } from '../model/tree.js';
-import { byId as $ } from '../view/dom.js';
-import { ZOOM_IN, ZOOM_OUT } from '../view/viewport.js';
+import { byId as $ } from '../ui/dom.js';
+import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { PLAN, PROG } from '../model/vocab.js';
-import { WHOLE } from '../print/words.js';
+import { WHOLE } from '../print/engine/words.js';
 
 export function installToolbar(app: App): void {
   $('undo').addEventListener('click', () => app.undo());

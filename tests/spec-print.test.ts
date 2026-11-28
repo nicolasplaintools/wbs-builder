@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addElement } from '../src/model/commands.js';
-import { pdfFileName, printHeading } from '../src/print/meta.js';
-import { LARGE_SHEETS, MIN_TEXT_PT, PAPERS, plan, rowLetter, sheetSize, type Paper } from '../src/print/tiling.js';
+import { pdfFileName, printHeading } from '../src/print/engine/meta.js';
+import { LARGE_SHEETS, MIN_TEXT_PT, PAPERS, plan, rowLetter, sheetSize, type Paper }
+  from '../src/print/engine/tiling.js';
 import { fresh } from './spec-helpers.js';
 
 // ---- print helpers ----

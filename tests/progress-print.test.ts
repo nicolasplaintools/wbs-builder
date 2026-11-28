@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markDone, setProgress } from '../src/model/progress-commands.js';
 import { progressOf } from '../src/model/progress.js';
-import { pdfFileName } from '../src/print/meta.js';
-import { buildPrintModel, tileSvg, tileTexts } from '../src/print/svg.js';
-import { PAPERS, plan, type Orientation, type Paper } from '../src/print/tiling.js';
+import { pdfFileName } from '../src/print/engine/meta.js';
+import { buildPrintModel, tileSvg, tileTexts } from '../src/print/engine/svg.js';
+import { PAPERS, plan, type Orientation, type Paper } from '../src/print/engine/tiling.js';
 import { progressHeading } from '../src/present/progress-format.js';
 import { sample } from './helpers.js';
 

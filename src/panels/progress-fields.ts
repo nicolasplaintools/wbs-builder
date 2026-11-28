@@ -4,7 +4,7 @@ import { parseEffortInput } from '../model/effort.js';
 import { activityProgress } from '../model/progress.js';
 import { hoursOf, toUnit } from '../model/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
-import { h } from './dom.js';
+import { h } from '../ui/dom.js';
 import { fmtNumber, unitName } from '../present/format.js';
 import { overrunToken } from '../present/progress-format.js';
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MM_PER_PX, defaultScale, minTextPt, plan, printableSize, rowLetter, sheetSize, suggestSheetsWide,
-  type Orientation, type Paper, type Scale } from '../src/print/tiling.js';
+  type Orientation, type Paper, type Scale } from '../src/print/engine/tiling.js';
 import { must } from './helpers.js';
 
 const A4: { paper: Paper; orientation: Orientation; overlapMm: number } = { paper: 'A4', orientation: 'landscape',

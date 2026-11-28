@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isoDate, pdfFileName, printHeading, unsupportedNames } from '../src/print/meta.js';
+import { isoDate, pdfFileName, printHeading, unsupportedNames } from '../src/print/engine/meta.js';
 import { sample } from './helpers.js';
 
 test('file name is <project>-wbs-<yyyy-mm-dd>.pdf and safe for any file system', () => {

@@ -1,16 +1,16 @@
 // In-page print panel (not the browser's print dialog): options, a live sheet-grid preview over the
 // chart, readability warnings, and the PDF download.
-import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../print/meta.js';
-import { buildPrintModel, type ContentKind, type PrintModel } from '../print/svg.js';
+import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../engine/meta.js';
+import { buildPrintModel, type ContentKind, type PrintModel } from '../engine/svg.js';
 import { LARGE_SHEETS, MIN_TEXT_PT, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Plan,
-  type Scale } from '../print/tiling.js';
-import { node, type Tree, type View } from '../model/tree.js';
-import type { Chart } from './chart.js';
-import { h } from './dom.js';
+  type Scale } from '../engine/tiling.js';
+import { node, type Tree, type View } from '../../model/tree.js';
+import type { Chart } from '../../chart/chart.js';
+import { h } from '../../ui/dom.js';
 import { buildPanel, defaultOptions, makeDraggable, type Controls, type PrintOptions } from './print-controls.js';
-import type { Viewport } from './viewport.js';
-import { ELEM, PLAN } from '../model/vocab.js';
-import { BRANCH, FIT, FIXED, NAMES, WHOLE } from '../print/words.js';
+import type { Viewport } from '../../chart/viewport.js';
+import { ELEM, PLAN } from '../../model/vocab.js';
+import { BRANCH, FIT, FIXED, NAMES, WHOLE } from '../engine/words.js';
 
 export interface PrintContext {
   tree: Tree;
@@ -272,7 +272,7 @@ class PrintPanel {
     const root = this.rootId();
     this.setBusy(true);
     try {
-      const { exportPdf } = await import('../print/pdf.js');
+      const { exportPdf } = await import('../pdf/pdf.js');
       const date = new Date();
       const { blob, sheets, timings } = await exportPdf({
         tree: ctx.tree, rootId: root, content: o.content, view: this.effectiveView(), paper: o.paper,

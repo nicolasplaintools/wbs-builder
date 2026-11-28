@@ -5,9 +5,9 @@ import { NEW_ELEMENT_NAME } from '../model/actions.js';
 import { maxDepth, visibleDepth } from '../model/levels.js';
 import { progressOf } from '../model/progress.js';
 import { element, node } from '../model/tree.js';
-import { byId as $ } from '../view/dom.js';
+import { byId as $ } from '../ui/dom.js';
 import { summaryText } from '../present/progress-format.js';
-import { scalePercent, type Viewport } from '../view/viewport.js';
+import { scalePercent, type Viewport } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { PROG } from '../model/vocab.js';
 

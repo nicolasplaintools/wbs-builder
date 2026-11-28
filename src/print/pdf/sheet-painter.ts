@@ -1,9 +1,9 @@
 // One sheet of the PDF: header, crop marks, neighbour labels, the legend, the shapes through svg2pdf and the texts.
 import type { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
-import type { progressHeading } from '../present/progress-format.js';
-import { FONT, tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } from './svg.js';
-import { MARGIN_MM, rowLetter, type Plan, type Size, type Tile } from './tiling.js';
+import type { progressHeading } from '../../present/progress-format.js';
+import { FONT, tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } from '../engine/svg.js';
+import { MARGIN_MM, rowLetter, type Plan, type Size, type Tile } from '../engine/tiling.js';
 
 export const SANS = 'PlexSans';
 

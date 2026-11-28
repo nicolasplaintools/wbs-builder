@@ -1,4 +1,4 @@
-// Writes src/print/glyphs.ts: the code points each embedded font can draw, read from the fonts' own cmap tables.
+// Writes src/print/engine/glyphs.ts: the code points each embedded font can draw, read from the fonts' own cmap tables.
 //   tsx scripts/glyph-coverage.ts
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -89,5 +89,5 @@ for (const [k, f] of Object.entries(fonts)) {
   out += `  ${k}: ${JSON.stringify(cmapRanges(f))},\n`;
 }
 out += '};\n';
-writeFileSync('src/print/glyphs.ts', out);
-console.log('src/print/glyphs.ts written');
+writeFileSync('src/print/engine/glyphs.ts', out);
+console.log('src/print/engine/glyphs.ts written');
