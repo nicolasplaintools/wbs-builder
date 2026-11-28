@@ -52,6 +52,16 @@ export function memoryStore(): Store {
 // localStorage can be missing (no DOM) or blocked, so the default backup may be undefined
 const defaultBackup = (): Backup | undefined => globalThis.localStorage;
 
+// a corrupt record must never block starting fresh
+function revive(rec: SavedRecord): { tree: Tree; savedAt: Date } | null {
+  try {
+    return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
+  }
+  catch {
+    return null;
+  }
+}
+
 class Autosave {
   private readonly backup: Backup | undefined;
   private readonly delay: number;
@@ -110,24 +120,22 @@ class Autosave {
   }
 
   async restore(): Promise<{ tree: Tree; savedAt: Date } | null> {
-    let rec = (await this.store.get(KEY).catch(() => null)) as SavedRecord | null | undefined;
+    const stored = (await this.store.get(KEY).catch(() => null)) as SavedRecord | null | undefined;
+    const rec = this.newerOfParked(stored);
+    return rec ? revive(rec) : null;
+  }
+
+  // the copy parked on the way out, when it is at least as new as the stored one; it is used once
+  private newerOfParked(stored: SavedRecord | null | undefined): SavedRecord | null | undefined {
     try {
       const parked = JSON.parse(this.backup?.getItem(PENDING) ?? 'null') as SavedRecord | null;
       this.backup?.removeItem(PENDING);
-      if (parked && (!rec || parked.savedAt >= rec.savedAt)) {
-        rec = parked;
+      if (parked && (!stored || parked.savedAt >= stored.savedAt)) {
+        return parked;
       }
     }
     catch { /* an unreadable parked copy is dropped */ }
-    if (!rec) {
-      return null;
-    }
-    try {
-      return { tree: parseFile(rec.project), savedAt: new Date(rec.savedAt) };
-    }
-    catch {
-      return null; // a corrupt record must never block starting fresh
-    }
+    return stored;
   }
 }
 

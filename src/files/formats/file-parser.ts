@@ -82,23 +82,29 @@ function checkMix(tree: Tree, n: ElementNode, activities: number): void {
   }
 }
 
+// checks that this is a file of this version, with a project and a node list
+function readFile(input: unknown): { project: Rec; nodes: unknown[] } {
+  const data = readJson(input);
+  if (!isRec(data) || data['format'] !== FORMAT) {
+    fail('This is not a WBS file.');
+  }
+  checkVersion(data['version']);
+  const { project, nodes } = data;
+  if (!isRec(project) || !Array.isArray(nodes)) {
+    fail('The file is missing its project or nodes.');
+  }
+  return { project, nodes: nodes as unknown[] };
+}
+
 export class FileParser {
   private readonly tree: Tree;
   private readonly list: unknown[];
   private readonly dropped: string[] = []; // nodes whose invalid progress values were ignored
 
   constructor(input: unknown) {
-    const data = readJson(input);
-    if (!isRec(data) || data['format'] !== FORMAT) {
-      fail('This is not a WBS file.');
-    }
-    checkVersion(data['version']);
-    const { project, nodes } = data;
-    if (!isRec(project) || !Array.isArray(nodes)) {
-      fail('The file is missing its project or nodes.');
-    }
-    this.list = nodes as unknown[];
-    this.tree = emptyTree(project, this.list.length);
+    const { project, nodes } = readFile(input);
+    this.list = nodes;
+    this.tree = emptyTree(project, nodes.length);
   }
 
   // the tree, plus warnings for what was dropped on the way in (invalid progress values)
@@ -111,12 +117,15 @@ export class FileParser {
       fail('The project root is missing.');
     }
     this.linkTree();
-    const warnings: string[] = [];
-    if (this.dropped.length) {
-      const code = codes(tree);
-      warnings.push(`Ignored invalid progress values on ${this.dropped.map((id) => code.get(id) ?? id).join(', ')}.`);
+    return { tree, warnings: this.warnings() };
+  }
+
+  private warnings(): string[] {
+    if (!this.dropped.length) {
+      return [];
     }
-    return { tree, warnings };
+    const code = codes(this.tree);
+    return [`Ignored invalid progress values on ${this.dropped.map((id) => code.get(id) ?? id).join(', ')}.`];
   }
 
   private parseNode(raw: unknown): void {
@@ -124,26 +133,32 @@ export class FileParser {
       fail('A node has no id.');
     }
     const id = raw['id'];
+    this.checkId(id);
+    const typed = raw['name'];
+    if (typeof typed !== 'string' || !cleanName(typed)) {
+      fail(`Node ${id} has no name.`);
+    }
+    const name = cleanName(typed); // names are cut at NAME_MAX characters, like typed ones
+    this.tree.nodes[id] = this.nodeOfType(id, name, raw);
+  }
+
+  private checkId(id: string): void {
     if (RESERVED.has(id)) {
       fail(`The node id ${id} is not allowed.`);
     }
     if (this.tree.nodes[id]) {
       fail(`Duplicate node id ${id}.`);
     }
-    const typed = raw['name'];
-    if (typeof typed !== 'string' || !cleanName(typed)) {
-      fail(`Node ${id} has no name.`);
-    }
-    const name = cleanName(typed); // names are cut at NAME_MAX characters, like typed ones
+  }
+
+  private nodeOfType(id: string, name: string, raw: Rec): WbsNode {
     if (raw['type'] === ELEM) {
-      this.tree.nodes[id] = parseElement(id, name, raw);
+      return parseElement(id, name, raw);
     }
-    else if (raw['type'] === ACT) {
-      this.tree.nodes[id] = this.parseActivity(id, name, raw);
+    if (raw['type'] === ACT) {
+      return this.parseActivity(id, name, raw);
     }
-    else {
-      fail(`Node ${id} has an unknown type.`);
-    }
+    return fail(`Node ${id} has an unknown type.`);
   }
 
   private parseActivity(id: string, name: string, n: Rec): WbsNode {
@@ -186,27 +201,31 @@ export class FileParser {
   }
 
   private walk(id: string, seen: Set<string>): void {
-    const { tree } = this;
     if (seen.has(id)) {
       fail(`Node ${id} appears more than once in the tree.`);
     }
     seen.add(id);
-    const n = node(tree, id);
-    if (n.type !== ELEM) {
-      return;
+    const n = node(this.tree, id);
+    if (n.type === ELEM) {
+      checkMix(this.tree, n, this.linkChildren(n, seen));
     }
+  }
+
+  // records each child's parent and walks it; -> how many of the children are activities
+  private linkChildren(n: ElementNode, seen: Set<string>): number {
+    const { tree } = this;
     let activities = 0;
     for (const c of n.children) {
       const child = tree.nodes[c];
       if (!child) {
-        fail(`Node ${id} lists a missing child ${c}.`);
+        fail(`Node ${n.id} lists a missing child ${c}.`);
       }
-      tree.parents.set(c, id);
+      tree.parents.set(c, n.id);
       if (child.type === ACT) {
         activities++;
       }
       this.walk(c, seen);
     }
-    checkMix(tree, n, activities);
+    return activities;
   }
 }

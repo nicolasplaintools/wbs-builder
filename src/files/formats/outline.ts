@@ -18,6 +18,8 @@ interface Item { isActivity: boolean; effort: Effort | null; name: string }
 type Stack = { id: string; line: number }[]; // stack[depth] = { id, line }
 
 type Failed = { error: string };
+// where a line below the root goes
+interface Spot { parentId: string; parentName: string; depth: number; line: number }
 
 // the depth of an indentation, or the message that says why it is wrong
 function depthOf(indent: string): { depth: number } | Failed {
@@ -31,25 +33,29 @@ function depthOf(indent: string): { depth: number } | Failed {
     : { depth: indent.length / 2 };
 }
 
+// the effort after the last "|", when there is one, and the text before it
+function splitEffort(body: string): { effort: Effort | null; rest: string } | Failed {
+  const bar = body.lastIndexOf('|');
+  if (bar < 0) {
+    return { effort: null, rest: body };
+  }
+  const m = EFFORT.exec(body.slice(bar + 1).trim());
+  if (!m) {
+    return { error: 'Effort must look like "| 3 person-days" or "| 12 person-hours".' };
+  }
+  return { effort: { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] }, rest: body.slice(0, bar) };
+}
+
 // the kind, effort and name on a line (after its indentation), or the message that says why it is wrong
 function itemOf(text: string): Item | Failed {
-  let body = text.trimEnd();
+  const body = text.trimEnd();
   const isActivity = body === '-' || body.startsWith('- ');
-  if (isActivity) {
-    body = body.slice(1);
+  const split = splitEffort(isActivity ? body.slice(1) : body);
+  if ('error' in split) {
+    return split;
   }
-  let effort: Effort | null = null;
-  const bar = body.lastIndexOf('|');
-  if (bar >= 0) {
-    const m = EFFORT.exec(body.slice(bar + 1).trim());
-    if (!m) {
-      return { error: 'Effort must look like "| 3 person-days" or "| 12 person-hours".' };
-    }
-    effort = { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] };
-    body = body.slice(0, bar);
-  }
-  const name = cleanName(body);
-  return name ? { isActivity, effort, name } : { error: 'The name is empty.' };
+  const name = cleanName(split.rest);
+  return name ? { isActivity, effort: split.effort, name } : { error: 'The name is empty.' };
 }
 
 class OutlineParser {
@@ -64,22 +70,31 @@ class OutlineParser {
   }
 
   parse(text: string): void {
+    this.parseLines(text);
+    this.checkRoughEstimates();
+    if (this.tree.rootId === '' && !this.errors.length) {
+      this.errors.push({ line: 1, message: 'The outline is empty.' });
+    }
+    this.errors.sort((a, b) => a.line - b.line);
+  }
+
+  private parseLines(text: string): void {
     text.split(/\r\n|\r|\n/).forEach((raw, i) => {
       const message = this.parseLine(raw, i + 1);
       if (message) {
         this.errors.push({ line: i + 1, message });
       }
     });
+  }
+
+  // known only at the end: a package that took a rough estimate must have stayed empty
+  private checkRoughEstimates(): void {
     for (const [id, line] of this.roughLine) {
       if (element(this.tree, id).children.length) {
         this.errors.push({ line, message: 'Only a package with nothing below it takes a rough estimate; this one holds '
           + 'other lines. Start an activity line with "- " to give it effort.' });
       }
     }
-    if (this.tree.rootId === '' && !this.errors.length) {
-      this.errors.push({ line: 1, message: 'The outline is empty.' });
-    }
-    this.errors.sort((a, b) => a.line - b.line);
   }
 
   // -> the message when the line is wrong
@@ -125,29 +140,36 @@ class OutlineParser {
     if (parent.type === ACT) {
       return 'An activity cannot have children.';
     }
-    const mode = childMode(tree, parentId);
-    if (item.isActivity) {
-      if (parentId === tree.rootId) {
-        return 'Activities cannot sit directly under the project.';
-      }
-      if (mode === 'elements') {
-        return `"${parent.name}" already holds child packages, so it cannot take activities.`;
-      }
-      const a = makeActivity(tree, item.name, item.effort);
-      attach(tree, parentId, a);
-      stack[depth] = { id: a.id, line };
-      return undefined;
+    const at = { parentId, parentName: parent.name, depth, line };
+    return item.isActivity ? this.addActivity(item, at) : this.addPackage(item, at);
+  }
+
+  private addActivity({ name, effort }: Item, { parentId, parentName, depth, line }: Spot): string | undefined {
+    const { tree } = this;
+    if (parentId === tree.rootId) {
+      return 'Activities cannot sit directly under the project.';
     }
-    if (mode === 'activities') {
-      return `"${parent.name}" already holds activities, so it cannot take child packages.`;
+    if (childMode(tree, parentId) === 'elements') {
+      return `"${parentName}" already holds child packages, so it cannot take activities.`;
     }
-    const e = makeElement(tree, item.name);
-    if (item.effort) {
-      e.roughEffort = item.effort;
+    const a = makeActivity(tree, name, effort);
+    attach(tree, parentId, a);
+    this.stack[depth] = { id: a.id, line };
+    return undefined;
+  }
+
+  private addPackage({ name, effort }: Item, { parentId, parentName, depth, line }: Spot): string | undefined {
+    const { tree } = this;
+    if (childMode(tree, parentId) === 'activities') {
+      return `"${parentName}" already holds activities, so it cannot take child packages.`;
+    }
+    const e = makeElement(tree, name);
+    if (effort) {
+      e.roughEffort = effort;
       this.roughLine.set(e.id, line);
     }
     attach(tree, parentId, e);
-    stack[depth] = { id: e.id, line };
+    this.stack[depth] = { id: e.id, line };
     return undefined;
   }
 }

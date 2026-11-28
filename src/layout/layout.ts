@@ -79,13 +79,18 @@ class Layouter {
     this.placeSlots();
     this.rowTop = this.rowTops();
     this.pt.each((d) => this.placeElement(d));
+    return { nodes: this.nodes, edges: this.edges, ...this.extent() };
+  }
+
+  // how far the placed boxes reach
+  private extent(): { width: number; height: number } {
     let width = 0;
     let height = 0;
     for (const p of this.nodes.values()) {
       width = Math.max(width, p.x + p.w);
       height = Math.max(height, p.y + p.h);
     }
-    return { nodes: this.nodes, edges: this.edges, width, height };
+    return { width, height };
   }
 
   private count(text: string, widthPx: number): number {
@@ -200,25 +205,33 @@ class Layouter {
     return c;
   }
 
+  // an element, the activities hanging from it, and the edge from its parent
   private placeElement(d: HierarchyPointNode<string>): void {
-    const { o, tree, shift, rowTop } = this;
+    const { o, tree } = this;
     const n = element(tree, d.data);
-    const cx = d.x + shift;
+    const left = d.x + this.shift - o.elementWidth / 2;
     const hgt = this.elementHeight(n);
-    const y = rowTop[d.depth];
+    const y = this.rowTop[d.depth];
     this.nodes.set(d.data, {
-      id: d.data, kind: kind(tree, d.data), x: cx - o.elementWidth / 2, y, w: o.elementWidth, h: hgt,
+      id: d.data, kind: kind(tree, d.data), x: left, y, w: o.elementWidth, h: hgt,
       level: d.depth + 1, hidden: n.collapsed ? this.hiddenBelow(n) : 0, collapsible: n.children.length > 0,
     });
     if (this.hasActs(n)) {
-      this.placeActivities(n, cx - o.elementWidth / 2, y + hgt); // flush with the parent's left edge
+      this.placeActivities(n, left, y + hgt); // flush with the parent's left edge
     }
     if (d.parent) {
-      const px = d.parent.x + shift;
-      const pBottom = rowTop[d.parent.depth] + this.elementHeight(element(tree, d.parent.data));
-      const mid = y - o.vGap / 2; // the bus runs just above the child row, below any activities hanging in between
-      this.edges.push({ from: d.parent.data, to: d.data, points: [[px, pBottom], [px, mid], [cx, mid], [cx, y]] });
+      this.addEdge(d.parent, d, y);
     }
+  }
+
+  private addEdge(parent: HierarchyPointNode<string>, child: HierarchyPointNode<string>, childTop: number): void {
+    const { o, shift } = this;
+    const px = parent.x + shift;
+    const cx = child.x + shift;
+    const pBottom = this.rowTop[parent.depth] + this.elementHeight(element(this.tree, parent.data));
+    const mid = childTop - o.vGap / 2; // the bus runs just above the child row, below any activities hanging in between
+    this.edges.push({ from: parent.data, to: child.data,
+      points: [[px, pBottom], [px, mid], [cx, mid], [cx, childTop]] });
   }
 }
 

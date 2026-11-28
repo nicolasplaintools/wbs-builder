@@ -1,7 +1,7 @@
 // Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
 // Progress is optional: an activity may carry "actual" and "remaining", the project a "view"; plan-only files stay as
 // they were.
-import { node, subtreeIds, type Tree } from '../../model/tree.js';
+import { node, subtreeIds, type Tree, type WbsNode } from '../../model/tree.js';
 import { ACT, PROG } from '../../model/vocab.js';
 import { FORMAT, VERSION, type WbsFile } from './file-format.js';
 import { FileParser } from './file-parser.js';
@@ -9,23 +9,26 @@ import { FileParser } from './file-parser.js';
 export { FileError } from './file-error.js';
 export { FORMAT, VERSION, type WbsFile } from './file-format.js';
 
+// a copy of the node as the file holds it: progress is written only when recorded
+function fileNode(tree: Tree, id: string): WbsNode {
+  const n = structuredClone(node(tree, id));
+  if (n.type === ACT) {
+    if (!n.actual) {
+      delete n.actual;
+    }
+    if (!n.remaining) {
+      delete n.remaining;
+    }
+  }
+  return n;
+}
+
 export function serialize(tree: Tree): WbsFile {
   return {
     format: FORMAT,
     version: VERSION,
     project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === PROG ? { view: tree.view } : {}) },
-    nodes: subtreeIds(tree, tree.rootId).map((id) => {
-      const n = structuredClone(node(tree, id));
-      if (n.type === ACT) { // progress is written only when recorded
-        if (!n.actual) {
-          delete n.actual;
-        }
-        if (!n.remaining) {
-          delete n.remaining;
-        }
-      }
-      return n;
-    }),
+    nodes: subtreeIds(tree, tree.rootId).map((id) => fileNode(tree, id)),
   };
 }
 
