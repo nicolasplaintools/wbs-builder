@@ -1,33 +1,48 @@
-// Layers, lowest first. A layer may import itself and the layers listed for it, nothing above:
-//   model   the domain: tree, commands, progress. Imports nothing else.
-//   layout  node boxes and edges from a tree         -> model
-//   io      files, outline text, autosave            -> model
-//   print   printable model, tiling, PDF             -> model, layout, view/format* (text formatting only)
-//   view    SVG chart, panels, overlays              -> model, layout, print
-//   app     wiring: state, keyboard, toolbar, startup -> everything; only main.ts imports it
+// Each folder of src/ may import itself and the folders listed for it here, nothing else. app is the top layer.
+//   model         the domain: tree, editing (edit/), calculations (calc/)
+//   present       text formatting and wrapping shared by the screen and the PDF
+//   layout        node boxes and edges from a tree
+//   files         file formats, autosave, sample projects
+//   ui            page helpers: DOM builder, message bar
+//   chart         the SVG chart on screen and its input
+//   panels        edit popover and settings panel
+//   print/engine  printable model and sheet tiling
+//   print/pdf     PDF export (large, so loaded on demand)
+//   print/dialog  the print panel
 // Run with `npm run deps`.
-const layer = (from, forbidden, name, comment) => ({
-  name,
-  comment,
+const ALLOWED = {
+  model: [],
+  present: ['model'],
+  layout: ['model', 'present'],
+  files: ['model'],
+  ui: [],
+  chart: ['model', 'present', 'layout'],
+  panels: ['model', 'present', 'chart', 'ui'],
+  'print/engine': ['model', 'present', 'layout'],
+  'print/pdf': ['model', 'present', 'print/engine'],
+  'print/dialog': ['model', 'chart', 'ui', 'print/engine', 'print/pdf'],
+};
+
+const layers = Object.entries(ALLOWED).map(([folder, allowed]) => ({
+  name: `${folder.replace('/', '-')}-imports`,
+  comment: `${folder} may import only: ${[folder, ...allowed].join(', ')}.`,
   severity: 'error',
-  from: { path: `^src/${from}/` },
-  to: { path: forbidden },
-});
+  from: { path: `^src/${folder}/` },
+  to: { path: '^src/', pathNot: `^src/(${[folder, ...allowed].join('|')})/` },
+}));
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     { name: 'no-circular', severity: 'error', comment: 'Modules must not import each other in a ring.',
       from: {}, to: { circular: true } },
-    layer('model', '^src/(layout|files|print|view|chart|ui|panels|app)/', 'model-is-pure', 'The domain knows nothing of its users.'),
-    layer('layout', '^src/(files|print|view|chart|ui|panels|app)/', 'layout-uses-model-only', 'Layout is computed from the tree alone.'),
-    layer('files', '^src/(layout|print|view|chart|ui|panels|app)/', 'files-use-model-only', 'Files and storage know only the model.'),
-    { name: 'print-not-ui', severity: 'error', comment: 'Printing does not depend on the UI.',
-      from: { path: '^src/print/(engine|pdf)/' },
-      to: { path: '^src/(files|app|chart|ui|panels)/|^src/print/dialog/' } },
-    layer('(chart|ui|panels|print/dialog)', '^src/(files|app)/', 'view-not-app', 'Views take their data and callbacks; they do not reach into the app.'),
+    ...layers,
+    { name: 'pdf-on-demand', severity: 'error', comment: 'The PDF code is large: load it with import() only.',
+      from: { path: '^src/', pathNot: '^src/print/pdf/' }, to: { path: '^src/print/pdf/', dynamic: false } },
     { name: 'only-main-imports-app', severity: 'error', comment: 'src/app is the top layer.',
       from: { path: '^src/', pathNot: '^src/(main\\.ts|app/)' }, to: { path: '^src/app/' } },
+    { name: 'known-folders', severity: 'error', comment: 'A new folder of src/ needs its rule in ALLOWED.',
+      from: { path: '^src/', pathNot: `^src/((${Object.keys(ALLOWED).join('|')}|app)/|[^/]+$)` }, to: {} },
     { name: 'src-not-tests', severity: 'error', comment: 'Shipped code never depends on tests or scripts.',
       from: { path: '^src/' }, to: { path: '^(tests|scripts)/' } },
   ],

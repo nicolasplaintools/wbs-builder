@@ -87,8 +87,8 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...WORD_GROUPS.flatMap(wordRules)] },
   },
   {
-    // named constants instead of bare numbers where the logic lives; the drawing code (view, print, layout) is
-    // mostly coordinates and sizes and is left out
+    // named constants instead of bare numbers where the logic lives; the drawing code (chart, panels, ui, present,
+    // print, layout) is mostly coordinates and sizes and is left out
     files: ['src/model/**/*.ts', 'src/files/**/*.ts', 'src/app/**/*.ts'],
     rules: {
       '@typescript-eslint/no-magic-numbers': ['error', {

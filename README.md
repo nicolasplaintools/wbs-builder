@@ -11,14 +11,17 @@ Full specification: [docs/SPEC.md](docs/SPEC.md)
 ## Layout
 
 ```
-src/model/    tree, commands, roll-up, numbering
-src/*.ts      page wiring: main, file actions, other-tab guard, theme/menu shell
-src/layout/   layout engine
-src/view/     svg renderer, toolbar, panels
-src/io/       json, outline import, autosave
-src/print/    sheet tiling, pdf export
-tests/        unit tests for model, layout, io, tiling
-scripts/      build, browser tests (e2e, monkey), font and contrast tools
+src/model/     tree, numbering, levels; edit/ (commands, undo), calc/ (effort, roll-up, progress)
+src/present/   text formatting and wrapping shared by screen and PDF
+src/layout/    layout engine
+src/files/     formats/ (json, outline), storage/ (autosave), samples/
+src/chart/     svg chart, pointer and key input, zoom/pan
+src/panels/    edit popover, settings panel
+src/ui/        DOM helpers, message bar
+src/print/     engine/ (printable model, tiling), pdf/ (export), dialog/ (print panel)
+src/app/       page wiring: state, file actions, keyboard, toolbar, other-tab guard
+tests/         unit tests
+scripts/       build, browser tests (e2e, monkey), font and contrast tools
 ```
 
 Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and tsx all resolve them to the `.ts` file. `public/theme-init.js` stays plain JavaScript because the browser loads it as is.

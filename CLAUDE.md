@@ -8,9 +8,17 @@
 - `AUT-02`, `PRG-view` and `MOV-08` are timing-sensitive and have failed intermittently under CPU load, on code that
   did not touch them. Rerun alone before blaming a change; do not call a flake "pre-existing" without a comparison.
 
-## Layers (enforced by `.dependency-cruiser.cjs`)
-`model` (imports nothing else) < `layout`, `io` (model only) < `print` (model, layout, view/format*) <
-`view` (model, layout, print) < `app` (everything; only `src/main.ts` imports it).
+## Folders and layers (enforced by `.dependency-cruiser.cjs`)
+Each folder of `src/` imports only itself and the folders in brackets:
+- `model` (none): the domain; editing in `edit/`, calculations in `calc/`
+- `present` (model): text formatting and wrapping shared by screen and PDF
+- `layout` (model, present), `files` (model; `formats/`, `storage/`, `samples/`), `ui` (none)
+- `chart` (model, present, layout), `panels` (model, present, chart, ui)
+- `print/engine` (model, present, layout), `print/pdf` (model, present, print/engine)
+- `print/dialog` (model, chart, ui, print/engine, print/pdf); `print/pdf` is loaded with `import()` only
+- `app` (everything; only `src/main.ts` imports it)
+
+A new folder needs its rule in `ALLOWED` in `.dependency-cruiser.cjs`.
 - `src/main.ts` only builds the `App` and attaches handlers. Keep it a few lines.
 - `src/app/app.ts` holds project state and the operations on it; keyboard, toolbar, startup and readouts are separate
   modules that take the `App`. New behaviour goes in the module for its concern, not into `main.ts`.
@@ -24,8 +32,8 @@
   (fall-through, shared block scope). sonarjs rules (cognitive complexity 15 …) are errors too, and so are
   `no-unnecessary-condition`, `no-deprecated` and `no-dynamic-delete`. Lint has no warnings: fix the code, or disable a
   rule on that line with a reason.
-- No bare numbers in `src/model`, `src/io` and `src/app` (`@typescript-eslint/no-magic-numbers`, error; 0, 1, 2 and -1 are
-  allowed): name them as constants. The drawing code (view, print, layout) is exempt.
+- No bare numbers in `src/model`, `src/files` and `src/app` (`@typescript-eslint/no-magic-numbers`, error; 0, 1, 2 and -1 are
+  allowed): name them as constants. The drawing code (chart, panels, ui, present, print, layout) is exempt.
 - The model's words (node types, views, effort units, statuses) are constants with short names in `src/model/vocab.ts`
   (`ACT`, `ELEM`, `PLAN`, `PROG`, `PH`, `PD`, `DONE`…); the print options' words (scope, content, orientation, scale
   mode) are in `src/print/engine/words.ts` (`BRANCH`, `WHOLE`, `FULL`, `FIT`…). Compare and store through them, never as bare
@@ -35,7 +43,7 @@
   `tests/dom-ids.test.ts` checks each exists in `index.html`). A new id goes into the union first.
 - Anything with state or a lifecycle (a panel, a parser, a command, a painter) is a class, one class per file
   (`max-classes-per-file`); the file also holds the small helper functions it needs. Pure functions over plain data
-  (`model/`, `layout/text`, `print/tiling`, the `app/` wiring that installs handlers) stay functions. Public
+  (`model/`, `present/text`, `print/engine/tiling`, the `app/` wiring that installs handlers) stay functions. Public
   `createX`/`addElement`-style functions may wrap a class so callers do not change.
 - Untrusted input (files, storage) is validated at the edge. `Tree.nodes` is typed `WbsNode | undefined` per id, so a
   lookup must be checked (or go through `node(tree, id)`, which throws). `noUncheckedIndexedAccess` is off, so array
