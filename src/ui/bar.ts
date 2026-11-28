@@ -42,8 +42,9 @@ function actionButtons(actions: BarAction[], close: () => void): HTMLButtonEleme
 
 interface AskSpec { text?: string; fields?: BarField[]; actions: BarAction[] }
 
-function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefined,
-  { text, fields = [], actions }: AskSpec): void {
+// the question, then a labelled input per field
+function buildForm(text: string | undefined, fields: BarField[]):
+  { form: HTMLFormElement; inputs: Record<string, Input> } {
   const form = h('form', { class: 'bar-form' });
   if (text) {
     form.append(h('span', { class: 'bar-text' }, text));
@@ -54,25 +55,40 @@ function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefin
     inputs[f.name] = input;
     form.append(h('label', {}, f.label + ' ', input));
   }
-  const close = () => {
-    clear();
-    onClose?.();
-  };
-  form.append(...actionButtons(actions, close));
+  return { form, inputs };
+}
+
+// submit runs the first action with the field values; Escape only closes
+function bindForm(form: HTMLFormElement, inputs: Record<string, Input>, first: BarAction, close: () => void): void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const values = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
     close();
-    actions[0].run?.(values);
+    first.run?.(values);
   });
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       close();
     }
   });
+}
+
+function show(el: HTMLElement, form: HTMLFormElement): void {
   el.replaceChildren(form);
   el.hidden = false;
   el.classList.remove('error');
+}
+
+function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefined,
+  { text, fields = [], actions }: AskSpec): void {
+  const { form, inputs } = buildForm(text, fields);
+  const close = () => {
+    clear();
+    onClose?.();
+  };
+  form.append(...actionButtons(actions, close));
+  bindForm(form, inputs, actions[0], close);
+  show(el, form);
   (Object.values(inputs).at(0) ?? form.querySelector('button'))?.focus();
 }
 

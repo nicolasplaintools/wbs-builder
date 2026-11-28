@@ -19,15 +19,20 @@ export class SettingsPanel {
 
   constructor(private readonly el: HTMLElement, private readonly toggle: HTMLElement,
     private readonly deps: SettingsDeps) {
-    el.replaceChildren(
+    this.mount();
+    this.bindFields();
+    this.bindOpenClose();
+  }
+
+  private mount(): void {
+    this.el.replaceChildren(
       h('div', { class: 'side-head' }, h('strong', {}, 'Project settings'), this.close),
       h('form', { class: 'side-form' },
         h('label', { for: 'set-hours' }, 'Hours per person-day'), this.hours,
         h('label', { for: 'set-unit' }, 'Show totals in'), this.unit,
         h('label', { class: 'side-check' }, this.activities, ' Show activities')),
     );
-    el.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
-    this.bind();
+    this.el.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
   }
 
   get isOpen(): boolean {
@@ -41,7 +46,7 @@ export class SettingsPanel {
     this.unit.value = s.displayUnit;
   }
 
-  private bind(): void {
+  private bindFields(): void {
     this.hours.addEventListener('change', () => {
       this.deps.apply({ hoursPerDay: Number(this.hours.value) });
       this.refresh();
@@ -50,6 +55,9 @@ export class SettingsPanel {
       this.deps.apply({ displayUnit: this.unit.value as Unit });
       this.refresh();
     });
+  }
+
+  private bindOpenClose(): void {
     this.toggle.addEventListener('click', () => this.setOpen(!!this.el.hidden));
     this.close.addEventListener('click', () => this.closePanel());
     this.el.addEventListener('keydown', (e) => {

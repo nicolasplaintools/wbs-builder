@@ -45,12 +45,21 @@ export class ProgressFields {
     this.actual.value = shownIn(n.actual, this.unit, this.hoursPerDay);
     this.remaining.value = shownIn(n.remaining, this.unit, this.hoursPerDay);
     this.initial = { actual: this.actual.value, remaining: this.remaining.value };
-    for (const input of [planned.value, this.actual, this.remaining]) {
+    this.watchInputs();
+    this.refresh();
+    this.rows = this.buildRows();
+  }
+
+  // everything the forecast depends on
+  private watchInputs(): void {
+    for (const input of [this.planned.value, this.actual, this.remaining]) {
       input.addEventListener('input', () => this.refresh());
     }
-    planned.unit.addEventListener('change', () => this.refresh());
-    this.refresh();
-    this.rows = [
+    this.planned.unit.addEventListener('change', () => this.refresh());
+  }
+
+  private buildRows(): HTMLElement[] {
+    return [
       h('label', { class: 'row' }, h('span', {}, 'Actual'), this.actual, this.suffixes[0]),
       h('label', { class: 'row' }, h('span', {}, 'Remaining'), this.remaining, this.suffixes[1], this.auto),
       this.forecast,
@@ -84,12 +93,22 @@ export class ProgressFields {
 
   // the placeholder, the "auto" tag and the forecast follow what is typed
   private refresh(): void {
-    const { unit, hoursPerDay, forecast } = this;
+    this.showUnits();
+    this.auto.hidden = this.remaining.value.trim() !== '';
+    this.showForecast();
+  }
+
+  private showUnits(): void {
+    const { unit } = this;
     for (const suffix of this.suffixes) {
       suffix.textContent = unit;
       suffix.title = unitName(unit, 2);
     }
-    this.auto.hidden = this.remaining.value.trim() !== '';
+  }
+
+  // blank while a field holds something that is not a number
+  private showForecast(): void {
+    const { unit, hoursPerDay, forecast } = this;
     const [p, a, r] = [numberIn(this.planned.value), numberIn(this.actual), numberIn(this.remaining)];
     if (p === undefined || a === undefined || r === undefined) {
       forecast.textContent = '';

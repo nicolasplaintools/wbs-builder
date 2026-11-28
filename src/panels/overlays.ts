@@ -1,15 +1,14 @@
 // Floating UI next to the selected node: the context toolbar (with inline delete confirmation)
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
 import { subtreeSummary, type NodeFields } from '../model/edit-commands/actions.js';
-import { parseEffortInput } from '../model/calc/effort.js';
 import { isDone } from '../model/calc/progress.js';
-import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtreeIds, type Effort, type Tree,
-  type Unit, type WbsNode } from '../model/tree.js';
+import { canAddActivity, canAddElement, kind, node, subtreeIds, type Tree, type WbsNode } from '../model/tree.js';
 import type { Chart } from '../chart/chart.js';
+import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
 import { fmtTotal } from '../present/format.js';
-import { ProgressFields } from './progress-fields.js';
-import { ACT, ELEM, PD, PH, PROG } from '../model/vocab.js';
+import { formLayout, formParts, readForm, type FormParts } from './edit-form.js';
+import { ACT, ELEM, PROG } from '../model/vocab.js';
 
 export interface OverlayHandlers {
   getTree: () => Tree;
@@ -25,101 +24,14 @@ export interface OverlayHandlers {
   isBarSuppressed?: () => boolean;
 }
 interface Question { question: string; yesLabel: string; danger?: boolean; yes: () => void }
-interface EffortRow { row: HTMLElement; value: HTMLInputElement; unit: HTMLSelectElement }
-
-const NAME_HINT: Record<'element' | 'activity', string> = {
-  element: 'Deliverable, named with a noun (e.g. “User manual”)',
-  activity: 'Action, verb + noun (e.g. “Design API”)',
-};
-
-interface FormParts {
-  name: HTMLInputElement;
-  effort: EffortRow | null;
-  rough: EffortRow | null;
-  progress: ProgressFields | null;
-}
-
-type EffortParts = Omit<FormParts, 'name'> & { rows: HTMLElement[] };
-
-// the form's values as node fields, or the first problem and the field it belongs to
-function readForm(form: FormParts): { fields: NodeFields } | { error: string; field: HTMLInputElement } {
-  const fields: NodeFields = { name: form.name.value };
-  for (const [key, row] of [['effort', form.effort], ['rough', form.rough]] as const) {
-    if (!row) {
-      continue;
-    }
-    const parsed = parseEffortInput(row.value.value);
-    if (parsed.error !== undefined) {
-      return { error: parsed.error, field: row.value };
-    }
-    fields[key] = parsed.value === null ? null : { value: parsed.value, unit: row.unit.value as Unit };
-  }
-  const read = form.progress?.read();
-  if (read?.error !== undefined) {
-    return { error: read.error, field: read.field };
-  }
-  if (read) {
-    Object.assign(fields, read);
-  }
-  return { fields };
-}
-
-function button(label: string, run: () => void,
-  { danger = false, title }: { danger?: boolean; title?: string } = {}): HTMLButtonElement {
-  const b = h('button', { type: 'button', ...(danger ? { class: 'danger' } : {}), ...(title ? { title } : {}) },
-    label);
-  b.addEventListener('click', run);
-  return b;
-}
 
 const hasActivities = (t: Tree, id: string): boolean => subtreeIds(t, id).some((i) => node(t, i).type === ACT);
 
-function effortRow(label: string, effort: Effort | null | undefined, defaultUnit: Unit): EffortRow {
-  const value = h('input',
-    { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—',
-      'aria-label': `${label} value` });
-  if (effort) {
-    value.value = String(effort.value);
-  }
-  const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` },
-    h('option', { value: PD }, 'person-days'), h('option', { value: PH }, 'person-hours'));
-  unit.value = effort?.unit ?? defaultUnit;
-  return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
-}
-
-// while tracking, the plan is read-only until "Edit plan" is chosen
-function planLockRows(effort: EffortRow): HTMLElement[] {
-  const { value, unit } = effort;
-  value.disabled = unit.disabled = true;
-  const edit = button('Edit plan', () => {
-    value.disabled = unit.disabled = false;
-    edit.parentElement?.remove();
-    value.focus();
-  }, { title: 'Change the planned effort' });
-  edit.classList.add('link');
-  return [h('div', { class: 'row-link' }, edit)];
-}
-
-// the effort rows an edit form offers for this kind of node
-function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
-  const parts: EffortParts = { rows: [], effort: null, rough: null, progress: null };
-  if (n.type === ACT) {
-    const tracking = t.view === PROG;
-    const effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
-    parts.effort = effort;
-    parts.rows.push(effort.row);
-    if (tracking) {
-      parts.rows.push(...planLockRows(effort));
-      parts.progress = new ProgressFields(n, t, effort);
-      parts.rows.push(...parts.progress.rows);
-    }
-  }
-  else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
-    parts.rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
-    parts.rows.push(parts.rough.row);
-  }
-  return parts;
-}
+// the activities at or below a node that are not done yet
+const openActivities = (t: Tree, id: string): number => subtreeIds(t, id).filter((i) => {
+  const m = node(t, i);
+  return m.type === ACT && !isDone(m);
+}).length;
 
 // the text of the delete confirmation: what goes with the node
 function deleteQuestion(t: Tree, id: string): string {
@@ -145,14 +57,14 @@ class Overlays {
     container.append(this.bar, this.pop);
     chart.subscribe(() => this.update());
     document.addEventListener('pointerdown', (e) => this.onPointerDown(e));
-    this.bar.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.mode === 'confirm') {
-        e.stopPropagation();
-        this.endConfirm();
-        this.update();
-        this.returnFocus();
-      }
-    });
+    this.bar.addEventListener('keydown', (e) => this.onBarKeydown(e));
+  }
+
+  private onBarKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && this.mode === 'confirm') {
+      e.stopPropagation();
+      this.cancelConfirm();
+    }
   }
 
   get busy(): boolean {
@@ -189,7 +101,13 @@ class Overlays {
 
   private buildActions(id: string): void {
     const t = this.handlers.getTree();
-    const { onAddElement, onAddActivity, onReopen, onPrintBranch } = this.handlers;
+    this.bar.replaceChildren(...this.addButtons(t, id),
+      button('Edit', () => this.openForm(id), { title: 'Rename and edit effort (F2)' }),
+      ...this.progressButtons(t, id), ...this.nodeButtons(t, id));
+  }
+
+  private addButtons(t: Tree, id: string): HTMLElement[] {
+    const { onAddElement, onAddActivity } = this.handlers;
     const els: HTMLElement[] = [];
     if (canAddElement(t, id)) {
       els.push(button('+ Package', () => onAddElement(id), { title: 'Add child package (Insert)' }));
@@ -197,23 +115,32 @@ class Overlays {
     if (canAddActivity(t, id)) {
       els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
     }
-    els.push(button('Edit', () => this.openForm(id), { title: 'Rename and edit effort (F2)' }));
-    if (t.view === PROG) {
-      const n = node(t, id);
-      if (n.type === ACT && isDone(n)) {
-        els.push(button('Reopen', () => onReopen(id), { title: 'Reopen (D)' }));
-      }
-      else if (hasActivities(t, id)) {
-        els.push(button('Mark done', () => this.openMarkDone(id), { title: 'Mark done (D)' }));
-      }
+    return els;
+  }
+
+  // Reopen or Mark done, in the Progress view only
+  private progressButtons(t: Tree, id: string): HTMLElement[] {
+    if (t.view !== PROG) {
+      return [];
     }
-    if (id !== t.rootId && node(t, id).type === ELEM) {
-      els.push(button('Print branch', () => onPrintBranch(id), { title: 'Print this branch to PDF' }));
+    const n = node(t, id);
+    if (n.type === ACT && isDone(n)) {
+      return [button('Reopen', () => this.handlers.onReopen(id), { title: 'Reopen (D)' })];
     }
-    if (id !== t.rootId) {
-      els.push(button('Delete', () => this.openConfirm(id), { danger: true, title: 'Delete (Delete)' }));
+    return hasActivities(t, id)
+      ? [button('Mark done', () => this.openMarkDone(id), { title: 'Mark done (D)' })]
+      : [];
+  }
+
+  // what the project root cannot do: print as a branch, be deleted
+  private nodeButtons(t: Tree, id: string): HTMLElement[] {
+    if (id === t.rootId) {
+      return [];
     }
-    this.bar.replaceChildren(...els);
+    const print = node(t, id).type === ELEM
+      ? [button('Print branch', () => this.handlers.onPrintBranch(id), { title: 'Print this branch to PDF' })]
+      : [];
+    return [...print, button('Delete', () => this.openConfirm(id), { danger: true, title: 'Delete (Delete)' })];
   }
 
   // the bar shows a question with a confirming and a cancelling button
@@ -224,17 +151,23 @@ class Overlays {
       yes();
       this.returnFocus();
     }, danger ? { danger: true } : {});
-    const cancel = button('Cancel', () => {
-      this.endConfirm();
-      this.update();
-      this.returnFocus();
-    });
+    const cancel = button('Cancel', () => this.cancelConfirm());
     this.bar.replaceChildren(text, confirm, cancel);
+    this.enterConfirm(id);
+    confirm.focus();
+  }
+
+  private enterConfirm(id: string): void {
     this.mode = 'confirm';
     this.forId = id;
     this.pop.hidden = true;
     this.update();
-    confirm.focus();
+  }
+
+  private cancelConfirm(): void {
+    this.endConfirm();
+    this.update();
+    this.returnFocus();
   }
 
   openConfirm(id: string): void {
@@ -250,10 +183,7 @@ class Overlays {
       this.handlers.onMarkDone(id);
       return;
     }
-    const open = subtreeIds(t, id).filter((i) => {
-      const m = node(t, i);
-      return m.type === ACT && !isDone(m);
-    }).length;
+    const open = openActivities(t, id);
     if (!open) {
       this.bar.replaceChildren(h('span', { class: 'ctx-text' }, 'Everything below is already done.'));
       return;
@@ -268,23 +198,21 @@ class Overlays {
     this.dismissed = false;
     const t = this.handlers.getTree();
     const n = node(t, id);
-    const name = h('input',
-      { type: 'text', name: 'name', placeholder: n.type === ACT ? NAME_HINT.activity : NAME_HINT.element,
-        'aria-label': 'Name', maxlength: String(NAME_MAX) });
-    name.value = n.name;
-    const { rows, ...parts } = effortParts(t, id, n);
-    const form: FormParts = { name, ...parts };
+    const form = formParts(t, id, n);
+    this.fillForm(id, n, form, fresh);
+    this.enterForm(id);
+    const first = form.progress?.actual ?? form.name;
+    first.focus();
+    first.select();
+  }
+
+  // puts the fields and buttons in the popover; submit applies, Escape and Cancel discard
+  private fillForm(id: string, n: WbsNode, form: FormParts, fresh: boolean): void {
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
-    const discard = () => {
-      this.close();
-      if (fresh) {
-        this.handlers.onDiscardNew(id);
-      }
-    };
+    const discard = () => this.discard(id, fresh);
     const clear = this.clearButton(id, n, form);
-    this.pop.replaceChildren(h('label', { class: 'row' }, h('span', {}, 'Name'), name), ...rows, problem,
-      h('div', { class: 'actions' }, ...(clear ? [clear] : []), h('button', { type: 'submit' }, 'Apply'),
-        button('Cancel', discard)));
+    const buttons = [...(clear ? [clear] : []), h('button', { type: 'submit' }, 'Apply'), button('Cancel', discard)];
+    this.pop.replaceChildren(...formLayout(form, problem, buttons));
     this.pop.onsubmit = (e) => {
       e.preventDefault();
       this.submitForm(id, form, problem);
@@ -295,13 +223,20 @@ class Overlays {
         discard();
       }
     };
+  }
+
+  private discard(id: string, fresh: boolean): void {
+    this.close();
+    if (fresh) {
+      this.handlers.onDiscardNew(id);
+    }
+  }
+
+  private enterForm(id: string): void {
     this.mode = 'form';
     this.forId = id;
     this.bar.hidden = true;
     this.update();
-    const first = form.progress?.actual ?? name;
-    first.focus();
-    first.select();
   }
 
   private clearButton(id: string, n: WbsNode, form: FormParts): HTMLButtonElement | null {
@@ -370,25 +305,28 @@ class Overlays {
   }
 
   private update(): void {
-    const { chart, bar, pop } = this;
-    const id = chart.selected;
+    const id = this.chart.selected;
     this.followSelection(id);
     const rect = this.visibleRect(id);
     if (!rect || !id) {
-      bar.hidden = true;
-      pop.hidden = true;
-      return;
+      this.bar.hidden = true;
+      this.pop.hidden = true;
     }
+    else if (this.mode === 'form') {
+      this.place(this.pop, rect, { over: true });
+    }
+    else {
+      this.showBar(id, rect);
+    }
+  }
+
+  private showBar(id: string, rect: NonNullable<ReturnType<Chart['screenRect']>>): void {
     const t = this.handlers.getTree();
-    if (this.mode === 'form') {
-      this.place(pop, rect, { over: true });
-      return;
-    }
     if (this.mode === 'actions') {
       this.refreshActions(t, id);
     }
     // above the node; for activities below it, so the work package header stays visible
-    this.place(bar, rect, { below: node(t, id).type === ACT });
+    this.place(this.bar, rect, { below: node(t, id).type === ACT });
   }
 
   private onPointerDown(e: PointerEvent): void {
@@ -397,18 +335,27 @@ class Overlays {
       this.close();
     }
     if (this.container.contains(target)) {
-      if (this.dismissed) { // back on the chart: the bar returns
-        this.dismissed = false;
-        this.update();
-      }
+      this.restoreBar();
     }
     else if (!this.bar.contains(target) && !this.pop.contains(target)) { // the toolbar, the settings panel, the page
-      if (this.mode === 'confirm') {
-        this.endConfirm();
-      }
-      this.dismissed = true;
+      this.dismissBar();
+    }
+  }
+
+  // back on the chart: the bar returns
+  private restoreBar(): void {
+    if (this.dismissed) {
+      this.dismissed = false;
       this.update();
     }
+  }
+
+  private dismissBar(): void {
+    if (this.mode === 'confirm') {
+      this.endConfirm();
+    }
+    this.dismissed = true;
+    this.update();
   }
 }
 
