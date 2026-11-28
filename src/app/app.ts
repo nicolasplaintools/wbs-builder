@@ -32,20 +32,9 @@ export class App {
     onViewport: (vp) => {
       showViewport(vp);
     },
-    onToggleCollapse: (id) => {
-      setCollapsed(this.tree, id, !element(this.tree, id).collapsed); this.changed();
-    },
-    // the print dialog is the only thing to act on
-    onActivate: (id) => {
-      if (!this.printPanel.isOpen) {
-        this.overlays.openForm(id);
-      }
-    },
-    onDrop: (id, target) => this.attempt(() => {
-      this.history.execute(move(id, target.parentId, target.index));
-      // dropped into a collapsed node it is hidden: the selection stays on that node
-      this.chart.select(this.chart.layout?.nodes.has(id) ? id : target.parentId);
-    }),
+    onToggleCollapse: (id) => this.toggleCollapse(id),
+    onActivate: (id) => this.activate(id),
+    onDrop: (id, target) => this.moveNode(id, target.parentId, target.index),
     onRefused: (reason) => this.bar.message(reason, true),
   });
   private readonly readouts = new Readouts();
@@ -56,9 +45,7 @@ export class App {
     onAddActivity: (id) => this.addAndEdit(addChildActivity, id),
     onApply: (id, fields) => this.attempt(() => editNode(this.history, id, fields)),
     onMarkDone: (id) => this.markNodeDone(id),
-    onReopen: (id) => {
-      this.attempt(() => this.history.execute(reopen(id))); this.chart.focus();
-    },
+    onReopen: (id) => this.reopenNode(id),
     onClearProgress: (id) => this.attempt(() => this.history.execute(clearProgress(id))),
     onDiscardNew: (id) => this.discardNew(id),
     onDelete: (id) => this.attempt(() => this.chart.select(deleteNode(this.history, id))),
@@ -93,17 +80,30 @@ export class App {
 
   // redraw everything that shows the project
   render(): void {
-    const { tree, chart } = this;
-    chart.setTree(tree, { showActivities: this.showActivities });
-    // a selection hidden by a collapse (or by Show activities off) moves to its nearest visible ancestor
-    if (chart.selected && !chart.layout?.nodes.has(chart.selected)) {
-      let p = parentOf(tree, chart.selected);
-      while (p && !chart.layout!.nodes.has(p)) {
-        p = parentOf(tree, p);
-      }
-      chart.select(p ?? null, { scrollIntoView: false });
-    }
+    this.updateChart();
     this.readouts.update(this);
+    this.refreshOpenPanels();
+  }
+
+  private updateChart(): void {
+    this.chart.setTree(this.tree, { showActivities: this.showActivities });
+    this.keepSelectionVisible();
+  }
+
+  // a selection hidden by a collapse (or by Show activities off) moves to its nearest visible ancestor
+  private keepSelectionVisible(): void {
+    const { tree, chart } = this;
+    if (!chart.selected || chart.layout?.nodes.has(chart.selected)) {
+      return;
+    }
+    let p = parentOf(tree, chart.selected);
+    while (p && !chart.layout!.nodes.has(p)) {
+      p = parentOf(tree, p);
+    }
+    chart.select(p ?? null, { scrollIntoView: false });
+  }
+
+  private refreshOpenPanels(): void {
     if (this.printPanel.isOpen) {
       this.printPanel.refresh();
     }
@@ -121,11 +121,7 @@ export class App {
   }
 
   setTree(next: Tree, { fit = true, clean = true } = {}): void {
-    this.tree = next;
-    this.history = new History(next);
-    this.history.onChange(() => {
-      this.setDirty(true); this.changed();
-    });
+    this.startHistory(next);
     if (clean) {
       this.setDirty(false);
     }
@@ -133,6 +129,15 @@ export class App {
     if (fit) {
       this.chart.fit();
     }
+  }
+
+  // takes the project on with an empty undo history; every edit in it marks the file unsaved and redraws
+  private startHistory(tree: Tree): void {
+    this.tree = tree;
+    this.history = new History(tree);
+    this.history.onChange(() => {
+      this.setDirty(true); this.changed();
+    });
   }
 
   // runs an edit; a refused edit shows its reason in the bar and changes nothing
@@ -155,13 +160,47 @@ export class App {
     if (!id) {
       return;
     }
-    if (add === addChildActivity && !this.showActivities) { // never an invisible new node
-      this.showActivities = true;
-      $<HTMLInputElement>('show-activities').checked = true;
-      this.render();
+    if (add === addChildActivity) {
+      this.revealActivities();
     }
     this.chart.select(id);
     this.overlays.openForm(id, { fresh: true });
+  }
+
+  // a new activity is never invisible: Show activities goes back on
+  private revealActivities(): void {
+    if (this.showActivities) {
+      return;
+    }
+    this.showActivities = true;
+    $<HTMLInputElement>('show-activities').checked = true;
+    this.render();
+  }
+
+  private toggleCollapse(id: string): void {
+    setCollapsed(this.tree, id, !element(this.tree, id).collapsed);
+    this.changed();
+  }
+
+  // a node was double-clicked; while the print dialog is open it is the only thing to act on
+  private activate(id: string): void {
+    if (!this.printPanel.isOpen) {
+      this.overlays.openForm(id);
+    }
+  }
+
+  // a node was dragged to a new place
+  private moveNode(id: string, parentId: string, index: number): void {
+    this.attempt(() => {
+      this.history.execute(move(id, parentId, index));
+      // dropped into a collapsed node it is hidden: the selection stays on that node
+      this.chart.select(this.chart.layout?.nodes.has(id) ? id : parentId);
+    });
+  }
+
+  private reopenNode(id: string): void {
+    this.attempt(() => this.history.execute(reopen(id)));
+    this.chart.focus();
   }
 
   // a node added and then cancelled leaves nothing behind, not even an undo step
@@ -180,12 +219,15 @@ export class App {
     const n = node(this.tree, id);
     const assumed = assumedActual(n);
     if (this.attempt(() => this.history.execute(markDone(id))) && assumed) {
-      this.bar.ask({ text: `Actual set to planned ${fmtEffort(assumed)}.`,
-        actions: [{ label: 'Undo', run: () => {
-          this.history.undo();
-        } }, { label: 'Dismiss' }] });
+      this.offerUndo(`Actual set to planned ${fmtEffort(assumed)}.`);
     }
     this.chart.focus();
+  }
+
+  private offerUndo(text: string): void {
+    this.bar.ask({ text, actions: [{ label: 'Undo', run: () => {
+      this.history.undo();
+    } }, { label: 'Dismiss' }] });
   }
 
   undo(): void {

@@ -4,7 +4,7 @@ import { createAutosave, idbStore } from '../files/storage/autosave.js';
 import { NEW_ELEMENT_NAME } from '../model/edit-commands/actions.js';
 import { maxDepth, visibleDepth } from '../model/levels.js';
 import { progressOf } from '../model/calc/progress.js';
-import { element, node } from '../model/tree.js';
+import { element, node, type Tree } from '../model/tree.js';
 import { byId as $ } from '../ui/dom.js';
 import { summaryText } from '../present/progress-format.js';
 import { scalePercent, type Viewport } from '../chart/viewport.js';
@@ -61,17 +61,39 @@ export class Readouts {
   private readonly emptyHint = createEmptyHint($('canvas'));
 
   update({ tree, history }: App): void {
+    this.showEmptyHint(tree);
+    this.showLevels(tree);
+    this.showUndoRedo(history);
+    this.showView(tree);
+    this.showProgressSummary(tree);
+  }
+
+  // only the project and at most one untouched element: nothing has been started yet
+  private showEmptyHint(tree: Tree): void {
     const kids = element(tree, tree.rootId).children;
     this.emptyHint.hidden = !(kids.length === 0
       || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME
         && element(tree, kids[0]).children.length === 0));
+  }
+
+  private showLevels(tree: Tree): void {
     $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
+  }
+
+  private showUndoRedo(history: App['history']): void {
     $<HTMLButtonElement>('undo').disabled = !history.canUndo;
     $<HTMLButtonElement>('redo').disabled = !history.canRedo;
+  }
+
+  // the Plan / Progress switch
+  private showView(tree: Tree): void {
     const progress = tree.view === PROG;
     $('view-plan').setAttribute('aria-pressed', String(!progress));
     $('view-progress').setAttribute('aria-pressed', String(progress));
-    $('progress-summary').textContent = progress
+  }
+
+  private showProgressSummary(tree: Tree): void {
+    $('progress-summary').textContent = tree.view === PROG
       ? summaryText(progressOf(tree).get(tree.rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay) : '';
   }
 }

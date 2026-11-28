@@ -28,49 +28,70 @@ export class FileActions {
   }
 
   loadText(text: string, name = ''): boolean {
-    const { bar, setTree } = this.deps;
     if (text.includes('\u0000')) {
-      bar.message('This is not a WBS file or a text outline.', true);
+      this.refuse('This is not a WBS file or a text outline.');
       return false;
     }
     const isJson = /\.json$/i.test(name) || text.trimStart().startsWith('{');
     try {
-      let warnings: string[] = [];
-      if (isJson) {
-        const read = parseFileChecked(text);
-        setTree(read.tree);
-        warnings = read.warnings;
-      }
-      else if (!this.loadOutline(text)) {
+      const warnings = isJson ? this.loadJson(text) : this.loadOutline(text);
+      if (!warnings) {
         return false;
       }
-      bar.clear();
-      if (warnings.length) {
-        bar.message(warnings.join('\n'));
-      }
+      this.showWarnings(warnings);
       return true;
     }
     catch (e) {
       if (!(e instanceof FileError)) {
         throw e;
       }
-      bar.message(e.message, true);
+      this.refuse(e.message);
       return false;
     }
   }
 
-  private loadOutline(text: string): boolean {
-    const { tree: parsed, errors } = parseOutline(text);
-    if (!parsed) {
-      const shown = errors.slice(0, MAX_SHOWN_ERRORS).map((e) => `Line ${e.line}: ${e.message}`);
-      if (errors.length > MAX_SHOWN_ERRORS) {
-        shown.push(`…and ${errors.length - MAX_SHOWN_ERRORS} more`);
-      }
-      this.deps.bar.message(shown.join('\n'), true);
-      return false;
+  private refuse(message: string): void {
+    this.deps.bar.message(message, true);
+  }
+
+  private showWarnings(warnings: string[]): void {
+    this.deps.bar.clear();
+    if (warnings.length) {
+      this.deps.bar.message(warnings.join('\n'));
     }
-    this.deps.setTree(parsed);
-    return true;
+  }
+
+  // -> the warnings of the file; throws FileError when it cannot be read
+  private loadJson(text: string): string[] {
+    const { tree, warnings } = parseFileChecked(text);
+    this.deps.setTree(tree);
+    return warnings;
+  }
+
+  // -> no warnings, or null when the outline has errors (they are shown)
+  private loadOutline(text: string): string[] | null {
+    const { tree, errors } = parseOutline(text);
+    if (!tree) {
+      this.showOutlineErrors(errors);
+      return null;
+    }
+    this.deps.setTree(tree);
+    return [];
+  }
+
+  private showOutlineErrors(errors: { line: number; message: string }[]): void {
+    const shown = errors.slice(0, MAX_SHOWN_ERRORS).map((e) => `Line ${e.line}: ${e.message}`);
+    if (errors.length > MAX_SHOWN_ERRORS) {
+      shown.push(`…and ${errors.length - MAX_SHOWN_ERRORS} more`);
+    }
+    this.refuse(shown.join('\n'));
+  }
+
+  // a file picked or dropped; once loaded, Save no longer writes to the file opened before
+  private async loadFile(file: File): Promise<void> {
+    if (this.loadText(await file.text(), file.name)) {
+      this.fileHandle = null;
+    }
   }
 
   // replacing the project with unsaved file changes asks first, inline
@@ -84,72 +105,77 @@ export class FileActions {
   }
 
   private bindNew(): void {
-    const { bar, setTree, setDirty } = this.deps;
-    $('new').addEventListener('click', () => this.guard(() => {
-      bar.ask({
-        text: 'New WBS:',
-        fields: [{ name: 'name', label: 'Project name', value: '' }],
-        actions: [
-          { label: 'Create',
-            run: ({ name }) => {
-              this.fileHandle = null;
-              setTree(createTree(name.trim() || 'Project'));
-              setDirty(true);
-            } },
-          { label: 'Cancel' },
-        ],
-      });
-    }));
+    $('new').addEventListener('click', () => this.guard(() => this.askNewProject()));
+  }
+
+  private askNewProject(): void {
+    this.deps.bar.ask({
+      text: 'New WBS:',
+      fields: [{ name: 'name', label: 'Project name', value: '' }],
+      actions: [
+        { label: 'Create', run: ({ name }) => this.createProject(name) },
+        { label: 'Cancel' },
+      ],
+    });
+  }
+
+  private createProject(name: string): void {
+    this.fileHandle = null;
+    this.deps.setTree(createTree(name.trim() || 'Project'));
+    this.deps.setDirty(true);
   }
 
   private bindOpen(): void {
     $('open').addEventListener('click', () => this.guard(() => this.open()));
-    $('file').addEventListener('change', (e) => {
-      const input = e.target as HTMLInputElement;
-      const f = input.files?.[0];
-      input.value = '';
-      if (f) {
-        void f.text().then((text) => {
-          if (this.loadText(text, f.name)) {
-            this.fileHandle = null;
-          }
-        });
-      }
-    });
+    $('file').addEventListener('change', (e) => this.onFileChosen(e.target as HTMLInputElement));
+  }
+
+  private onFileChosen(input: HTMLInputElement): void {
+    const f = input.files?.[0];
+    input.value = ''; // choosing the same file again must still fire
+    if (f) {
+      void this.loadFile(f);
+    }
   }
 
   private async open(): Promise<void> {
-    if (window.showOpenFilePicker) {
-      try {
-        const [handle] = await window.showOpenFilePicker({ types: [{ description: 'WBS or outline',
-          accept: { 'application/json': ['.json'], 'text/plain': ['.txt', '.md'] } }] });
-        const file = await handle.getFile();
-        if (this.loadText(await file.text(), file.name)) {
-          this.fileHandle = /\.json$/i.test(file.name) ? handle : null;
-        }
-        return;
-      }
-      catch (e) {
-        if ((e as Error).name === 'AbortError') {
-          return;
-        }
-      }
+    if (window.showOpenFilePicker && await this.openWithPicker()) {
+      return;
     }
     $('file').click();
   }
 
+  // false: the picker failed, so fall back to the file input
+  private async openWithPicker(): Promise<boolean> {
+    try {
+      const [handle] = await window.showOpenFilePicker!({ types: [{ description: 'WBS or outline',
+        accept: { 'application/json': ['.json'], 'text/plain': ['.txt', '.md'] } }] });
+      const file = await handle.getFile();
+      if (this.loadText(await file.text(), file.name)) {
+        this.fileHandle = /\.json$/i.test(file.name) ? handle : null;
+      }
+      return true;
+    }
+    catch (e) {
+      return (e as Error).name === 'AbortError';
+    }
+  }
+
   async save(): Promise<void> {
     const tree = this.deps.getTree();
-    const text = toJson(tree);
     const fileName = `${node(tree, tree.rootId).name.replace(/[^\w.-]+/g, '-')}.wbs.json`;
-    const result = window.showSaveFilePicker ? await this.saveToHandle(text, fileName) : 'download';
-    if (result === 'cancelled') {
-      return;
+    if (await this.write(toJson(tree), fileName)) {
+      this.deps.setDirty(false);
     }
+  }
+
+  // to the chosen file where the browser allows it, else as a download; false when cancelled
+  private async write(text: string, fileName: string): Promise<boolean> {
+    const result = window.showSaveFilePicker ? await this.saveToHandle(text, fileName) : 'download';
     if (result === 'download') {
       this.download(text, fileName);
     }
-    this.deps.setDirty(false);
+    return result !== 'cancelled';
   }
 
   private async saveToHandle(text: string, fileName: string): Promise<'saved' | 'cancelled' | 'download'> {
@@ -187,19 +213,18 @@ export class FileActions {
     canvas.addEventListener('drop', (e) => {
       e.preventDefault();
       canvas.classList.remove('dragover');
-      const f = e.dataTransfer?.files[0];
-      if (!f) {
-        return;
-      }
-      if (!/\.(json|txt|md|wbs)$/i.test(f.name) && !/^text\//.test(f.type)) {
-        this.deps.bar.message(`“${f.name}” is not a WBS file or a text outline.`, true);
-        return;
-      }
-      this.guard(async () => {
-        if (this.loadText(await f.text(), f.name)) {
-          this.fileHandle = null;
-        }
-      });
+      this.openDropped(e.dataTransfer?.files[0]);
     });
+  }
+
+  private openDropped(f: File | undefined): void {
+    if (!f) {
+      return;
+    }
+    if (!/\.(json|txt|md|wbs)$/i.test(f.name) && !/^text\//.test(f.type)) {
+      this.refuse(`“${f.name}” is not a WBS file or a text outline.`);
+      return;
+    }
+    this.guard(() => this.loadFile(f));
   }
 }

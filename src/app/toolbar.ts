@@ -7,11 +7,14 @@ import type { App } from './app.js';
 import { PLAN, PROG } from '../model/vocab.js';
 import { WHOLE } from '../print/engine/words.js';
 
-export function installToolbar(app: App): void {
+function installActionButtons(app: App): void {
   $('undo').addEventListener('click', () => app.undo());
   $('redo').addEventListener('click', () => app.redo());
   $('print').addEventListener('click', () => app.printPanel.open({ scope: WHOLE }));
-  // the view is saved with the project but is not an undo step
+}
+
+// the view is saved with the project but is not an undo step
+function installViewSwitch(app: App): void {
   for (const view of [PLAN, PROG] as const) {
     $(`view-${view}`).addEventListener('click', () => {
       if (app.tree.view === view) {
@@ -22,10 +25,17 @@ export function installToolbar(app: App): void {
       app.changed();
     });
   }
+}
+
+function installZoomButtons(app: App): void {
   $('zoom-in').addEventListener('click', () => app.chart.zoomBy(ZOOM_IN));
   $('zoom-out').addEventListener('click', () => app.chart.zoomBy(ZOOM_OUT));
   $('zoom-reset').addEventListener('click', () => app.chart.zoomTo(1));
   $('fit').addEventListener('click', () => app.chart.fit());
+}
+
+// what of the tree is shown: collapse and expand by level, and Show activities
+function installVisibilityControls(app: App): void {
   $('collapse').addEventListener('click', () => {
     collapseOneLevel(app.tree); app.changed();
   });
@@ -36,4 +46,11 @@ export function installToolbar(app: App): void {
     app.showActivities = (e.target as HTMLInputElement).checked;
     app.render();
   });
+}
+
+export function installToolbar(app: App): void {
+  installActionButtons(app);
+  installViewSwitch(app);
+  installZoomButtons(app);
+  installVisibilityControls(app);
 }
