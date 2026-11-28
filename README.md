@@ -42,7 +42,7 @@ npm run build      # static site in dist/ and wbs-builder.zip
 ### Monkey tests
 
 - `tests/monkey.test.ts` runs 40 seeded random sessions of edits, moves, deletes, undo/redo, drops and navigation. After every step it checks the tree shape, roll-up, numbering, save/open round trip and (every few steps) that no boxes overlap. It is part of `npm test`; replay one failure with `MONKEY_SEED=17 npx tsx --test tests/monkey.test.ts`.
-- `scripts/monkey-browser.ts` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete").
+- `scripts/monkey-browser.ts` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete"). The seed fixes the choices but not the browser's timing, so a failed session may not replay: its steps and a Playwright trace are saved in `monkey-results/` (`npx playwright-core show-trace monkey-results/seed-<seed>.zip`).
 
 
 ## Deploy (Cloudflare Pages) and URL

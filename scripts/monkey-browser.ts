@@ -1,8 +1,12 @@
-// Browser monkey: random clicks, drags, keys and toolbar use against the built app (dist/), seeded and repeatable.
+// Browser monkey: random clicks, drags, keys and toolbar use against the built app (dist/). The seed fixes the choices,
+// not the timing of a real browser, so a run with the same seed may go another way. A failed session therefore saves
+// what it did to monkey-results/: the list of steps, and a Playwright trace with the page at each of them.
 //   npm run build && npm run monkey -- [seed] [steps] [sessions]
+//   npx playwright-core show-trace monkey-results/seed-<seed>.zip
 // Needs a Chrome/Chromium: set CHROME_PATH if it is not /usr/bin/google-chrome.
 // After every step: no page errors, no two node boxes overlap, the tree stays a tree for assistive tech.
-import type { Locator } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { BrowserContext, Locator } from 'playwright-core';
 import { launchBrowser, serveDist } from './browser-kit.js';
 
 const { server, url } = serveDist();
@@ -18,11 +22,21 @@ const mulberry32 = (a: number) => (): number => {
 
 const browser = await launchBrowser();
 let failed = false;
+const RESULTS = 'monkey-results';
+
+// the steps taken and the trace of a session that failed
+async function saveFailure(context: BrowserContext, seed: number, done: string[]): Promise<void> {
+  mkdirSync(RESULTS, { recursive: true });
+  writeFileSync(`${RESULTS}/seed-${seed}.txt`, `${done.join('\n')}\n`);
+  await context.tracing.stop({ path: `${RESULTS}/seed-${seed}.zip` });
+}
 
 async function session(seed: number): Promise<void> {
   const rnd = mulberry32(seed);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
-  const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
+  const context = await browser.newContext({ viewport: { width: 1400, height: 800 } });
+  await context.tracing.start({ snapshots: true });
+  const page = await context.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => {
@@ -316,8 +330,10 @@ async function session(seed: number): Promise<void> {
       if (!open) {
         return '';
       }
-      const hours = Number((document.getElementById('set-hours') as HTMLInputElement).value);
-      if (!(hours > 0 && hours <= 24)) {
+      // a value still being typed (a Delete key in the field) is not yet the panel showing the project
+      const field = document.getElementById('set-hours') as HTMLInputElement;
+      const hours = Number(field.value);
+      if (field !== document.activeElement && !(hours > 0 && hours <= 24)) {
         return `the panel shows ${hours} hours per day`;
       }
       const unit = (document.getElementById('set-unit') as HTMLSelectElement).value;
@@ -332,9 +348,12 @@ async function session(seed: number): Promise<void> {
     }
   };
 
-  for (let i = 0; i < steps; i++) {
+  const done: string[] = [];
+  const step = async (i: number): Promise<void> => {
     const name = pick(bag);
     const label = `seed ${seed} step ${i} ${name}`;
+    done.push(label);
+    await context.tracing.group(label);
     try {
       await actions[name]();
     }
@@ -345,10 +364,20 @@ async function session(seed: number): Promise<void> {
     }
     await page.waitForTimeout(15);
     await check(label);
+    await context.tracing.groupEnd();
+  };
+  try {
+    for (let i = 0; i < steps; i++) {
+      await step(i);
+    }
+  }
+  catch (e) {
+    await saveFailure(context, seed, done);
+    throw e;
   }
   const count = await nodes().count();
   console.log(`  seed ${seed}: ${count} nodes at the end`);
-  await page.context().close();
+  await context.close(); // the trace of a passing session is not kept
 }
 
 for (let s = seed0; s < seed0 + (process.argv[4] ? Number(process.argv[4]) : 1); s++) {
@@ -358,7 +387,7 @@ for (let s = seed0; s < seed0 + (process.argv[4] ? Number(process.argv[4]) : 1);
   }
   catch (e) {
     failed = true;
-    console.error(`seed ${s}: FAILED\n  ${(e as Error).message}\n  replay: npm run monkey -- ${s} ${steps}`);
+    console.error(`seed ${s}: FAILED\n  ${(e as Error).message}\n  steps and trace: ${RESULTS}/seed-${s}.{txt,zip}`);
   }
 }
 await browser.close();
