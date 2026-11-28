@@ -77,19 +77,31 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
   };
 }
 
+// what every node of this print is made from
+function printContext(tree: Tree, content: ContentKind, view: View,
+  measureText: PrintModelOptions['measureText']): PrintCtx {
+  const mode = CONTENT[content];
+  const prog = view === PROG && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
+  return { tree, mode, totals: rollup(tree), code: codes(tree), prog,
+    measure: measureText ?? ((s) => s.length * 6) };
+}
+
+// the size of the chart, with room for the pill that hangs below a collapsed node
+function boundsOf(result: ReturnType<typeof layout>, nodes: PrintNode[]): PrintModel['bounds'] {
+  const pills = nodes.map((it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0));
+  return { width: result.width, height: Math.max(result.height, ...pills) };
+}
+
 export function buildPrintModel(
   tree: Tree,
   { rootId = tree.rootId, content = FULL, view = PLAN, measureText }: PrintModelOptions = {},
 ): PrintModel {
   const mode = CONTENT[content];
   const result = layout(tree, { rootId, showActivities: mode.activities, measureText });
-  const prog = view === PROG && mode.totals ? progressOf(tree) : null; // names-only prints carry no figures
-  const ctx: PrintCtx = { tree, mode, totals: rollup(tree), code: codes(tree), prog,
-    measure: measureText ?? ((s) => s.length * 6) };
+  const ctx = printContext(tree, content, view, measureText);
   const nodes = [...result.nodes.values()].map((p) => printNode(ctx, p));
-  return { content, view: prog ? PROG : PLAN, mode, result, nodes, edges: result.edges,
-    bounds: { width: result.width, height: Math.max(result.height, ...nodes.map(
-      (it) => (it.p.hidden ? it.p.y + it.p.h + 1 + CHEVRON_HEIGHT : 0))) }, rootId };
+  return { content, view: ctx.prog ? PROG : PLAN, mode, result, nodes, edges: result.edges,
+    bounds: boundsOf(result, nodes), rootId };
 }
 
 // a node as shapes and texts, made once
@@ -108,9 +120,9 @@ const hits = (rect: Rect, b: Rect, slack = 14): boolean =>
   b.x < rect.x + rect.w + slack && b.x + b.w > rect.x - slack && b.y < rect.y + rect.h + slack
   && b.y + b.h > rect.y - slack;
 
-// SVG source for one sheet: only what touches the tile, viewBox = the tile's part of the chart
-export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts?: boolean } = {}): string {
-  const body: string[] = [];
+// the edges that touch the tile
+function edgeLines(model: PrintModel, rect: Rect): string[] {
+  const out: string[] = [];
   for (const e of model.edges) {
     const xs = e.points.map((q) => q[0]);
     const ys = e.points.map((q) => q[1]);
@@ -118,19 +130,31 @@ export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts
     const y = Math.min(...ys);
     if (hits(rect, { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, 2)) {
       const points = e.points.map((q) => q.map(num).join(',')).join(' ');
-      body.push(`<polyline points="${points}" fill="none" stroke="${EDGE}" stroke-width="1.25"/>`);
+      out.push(`<polyline points="${points}" fill="none" stroke="${EDGE}" stroke-width="1.25"/>`);
     }
   }
+  return out;
+}
+
+// the nodes that touch the tile
+function nodeElements(model: PrintModel, rect: Rect, texts: boolean): string[] {
+  const out: string[] = [];
   for (const it of model.nodes) {
     if (!hits(rect, it.p)) {
       continue;
     }
     const parts = nodeParts(it);
-    body.push(parts.shapes);
+    out.push(parts.shapes);
     if (texts) {
-      body.push(...parts.texts.map(textSvg));
+      out.push(...parts.texts.map(textSvg));
     }
   }
+  return out;
+}
+
+// SVG source for one sheet: only what touches the tile, viewBox = the tile's part of the chart
+export function tileSvg(model: PrintModel, rect: Rect, { texts = true }: { texts?: boolean } = {}): string {
+  const body = [...edgeLines(model, rect), ...nodeElements(model, rect, texts)];
   const view = `${num(rect.x)} ${num(rect.y)} ${num(rect.w)} ${num(rect.h)}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${num(rect.w)}" height="${num(rect.h)}" viewBox="${view}">`
     + `${body.join('')}</svg>`;

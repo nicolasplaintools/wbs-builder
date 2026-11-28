@@ -2,12 +2,14 @@
 // chart, readability warnings, and the PDF download.
 import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../engine/meta/meta.js';
 import { buildPrintModel, type ContentKind, type PrintModel } from '../engine/drawing/svg.js';
-import { LARGE_SHEETS, MIN_TEXT_PT, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Plan,
-  type Scale } from '../engine/tiling.js';
+import { LARGE_SHEETS, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Plan, type Scale }
+  from '../engine/tiling.js';
 import { node, type Tree, type View } from '../../model/tree.js';
 import type { Chart } from '../../chart/chart.js';
 import { h } from '../../ui/dom.js';
-import { buildPanel, defaultOptions, makeDraggable, type Controls, type PrintOptions } from './print-controls.js';
+import { PanelDragger } from './panel-dragger.js';
+import { buildPanel, defaultOptions, type Controls, type PrintOptions } from './print-controls.js';
+import { glyphWarnings, manySheetsWarnings, tooSmallWarning } from './print-warnings.js';
 import type { Viewport } from '../../chart/viewport.js';
 import { ELEM, PLAN } from '../../model/vocab.js';
 import { BRANCH, FIT, FIXED, NAMES, WHOLE } from '../engine/words.js';
@@ -23,7 +25,7 @@ class PrintPanel {
   private readonly o: PrintOptions = defaultOptions();
   private readonly panel: HTMLFormElement;
   private readonly c: Controls;
-  private readonly keepInside: (isOpen: boolean) => void;
+  private readonly dragger: PanelDragger;
   private open = false;
   private busy = false;
   private savedView: Viewport | null = null; // zoom and pan from before a branch was shown alone
@@ -35,8 +37,8 @@ class PrintPanel {
     this.panel = panel;
     this.c = c;
     container.append(panel);
-    this.keepInside = makeDraggable(panel, container);
-    window.addEventListener('resize', () => this.keepInside(this.open));
+    this.dragger = new PanelDragger(panel, container);
+    window.addEventListener('resize', () => this.dragger.keepInside(this.open));
     chart.subscribe(() => { // selecting a package enables "This branch" and moves the branch preview
       if (this.open) {
         this.update();
@@ -50,16 +52,15 @@ class PrintPanel {
   }
 
   private bindEvents(): void {
-    const { panel, c } = this;
-    panel.addEventListener('input', () => {
-      this.readControls();
-      this.update();
-    });
-    panel.addEventListener('change', () => {
-      this.readControls();
-      this.update();
-    });
+    const { panel } = this;
+    panel.addEventListener('input', () => this.onOptionsChange());
+    panel.addEventListener('change', () => this.onOptionsChange());
     panel.addEventListener('keydown', (e) => this.onKeydown(e));
+    this.bindButtons();
+  }
+
+  private bindButtons(): void {
+    const { panel, c } = this;
     c.close.addEventListener('click', () => this.close());
     c.cancel.addEventListener('click', () => this.abort?.abort());
     panel.addEventListener('submit', (e) => {
@@ -70,16 +71,24 @@ class PrintPanel {
     });
   }
 
+  private onOptionsChange(): void {
+    this.readControls();
+    this.update();
+  }
+
   // Tab cycles inside the dialog; Escape closes it and focus goes back to where it was opened from
   private onKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.stopPropagation();
       this.close();
-      return;
     }
-    if (e.key !== 'Tab') {
-      return;
+    else if (e.key === 'Tab') {
+      this.wrapTab(e);
     }
+  }
+
+  // from the last control Tab goes to the first, and Shift+Tab the other way round
+  private wrapTab(e: KeyboardEvent): void {
     const controls = this.panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
       'input, select, button',
     );
@@ -186,48 +195,34 @@ class PrintPanel {
     }
   }
 
-  private tooSmallWarning(pl: Plan, model: PrintModel): HTMLElement {
-    const { o } = this;
-    const warn = h('p', { class: 'warn' },
-      `Text would print at ${pl.minTextPt.toFixed(1)} pt, under the ${MIN_TEXT_PT} pt minimum. `);
-    const n = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
-      overlapMm: o.overlap });
-    if (n) {
-      const b = h('button', { type: 'button' }, `Fit to ${n} sheets wide`);
-      b.addEventListener('click', () => {
-        o.scaleMode = FIT;
-        o.sheetsWide = n;
-        this.update();
-      });
-      warn.append('More sheets keep it readable: ', b);
-    }
-    else {
-      warn.append('Use a larger paper, or print one branch.');
-    }
-    return warn;
-  }
-
   private renderWarnings(pl: Plan, model: PrintModel, ctx: PrintContext, root: string): void {
-    const { warnings, create } = this.c;
+    const { warnings } = this.c;
     warnings.replaceChildren();
     if (pl.tooSmall) {
-      warnings.append(this.tooSmallWarning(pl, model));
+      warnings.append(this.readabilityWarning(pl, model));
     }
+    this.showSheetCount(pl.count);
+    warnings.append(...manySheetsWarnings(pl.count), ...glyphWarnings(unsupportedNames(ctx.tree, root)));
+  }
+
+  private readabilityWarning(pl: Plan, model: PrintModel): HTMLElement {
+    const { o } = this;
+    const sheetsWide = suggestSheetsWide({ bounds: model.bounds, paper: o.paper, orientation: o.orientation,
+      overlapMm: o.overlap });
+    return tooSmallWarning(pl, sheetsWide, (n) => {
+      o.scaleMode = FIT;
+      o.sheetsWide = n;
+      this.update();
+    });
+  }
+
+  // a very large print says how many sheets on the button itself
+  private showSheetCount(count: number): void {
+    const { create } = this.c;
     // only when it changed: replacing the label's text node between a press and its release cancels the click in WebKit
-    const label = pl.count > LARGE_SHEETS ? `Create PDF (${pl.count} sheets)` : 'Create PDF';
+    const label = count > LARGE_SHEETS ? `Create PDF (${count} sheets)` : 'Create PDF';
     if (create.textContent !== label) {
       create.textContent = label;
-    }
-    if (pl.count > LARGE_SHEETS) {
-      warnings.append(h('p', { class: 'warn' },
-        `This will create ${pl.count} sheets, which takes a while and makes a large file. `
-        + 'Use fewer sheets wide, a lower scale or one branch to get fewer; you can cancel while it runs.'));
-    }
-    const bad = unsupportedNames(ctx.tree, root);
-    if (bad.length) {
-      warnings.append(h('p', { class: 'warn' },
-        `${bad.length} name${bad.length === 1 ? '' : 's'} (${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ', …' : ''})`
-        + ' use characters the PDF fonts do not have; they would print as blanks.'));
     }
   }
 
@@ -236,18 +231,27 @@ class PrintPanel {
     if (!this.open) {
       return;
     }
-    const { o } = this;
     const ctx = this.getContext();
     this.syncScope(ctx);
     const root = this.rootId();
     this.showScope(root);
+    const { model, pl } = this.planSheets(ctx, root);
+    this.c.summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
+    this.renderWarnings(pl, model, ctx, root);
+    this.showSheetGrid(pl);
+  }
+
+  private planSheets(ctx: PrintContext, root: string): { model: PrintModel; pl: Plan } {
+    const { o } = this;
     const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, view: this.effectiveView(),
       measureText: ctx.measureText });
     const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: this.scaleOpt(),
       overlapMm: o.overlap });
-    this.c.summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
-    this.renderWarnings(pl, model, ctx, root);
-    // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints
+    return { model, pl };
+  }
+
+  // the sheet grid over the chart; a branch is shown alone, laid out exactly as it prints
+  private showSheetGrid(pl: Plan): void {
     this.chart.setPreview({ tiles: pl.tiles.map((t) => ({ ...t.world, label: t.label })), dx: 0, dy: 0 });
   }
 
@@ -267,40 +271,54 @@ class PrintPanel {
 
   private async createPdf(): Promise<void> {
     this.readControls();
-    const { o, c } = this;
     const ctx = this.getContext();
     const root = this.rootId();
     this.setBusy(true);
     try {
-      const { exportPdf } = await import('../pdf/pdf.js');
-      const date = new Date();
-      const { blob, sheets, timings } = await exportPdf({
-        tree: ctx.tree, rootId: root, content: o.content, view: this.effectiveView(), paper: o.paper,
-        orientation: o.orientation, scale: this.scaleOpt(), overlapMm: o.overlap, measureText: ctx.measureText,
-        title: printHeading(ctx.tree, root), date: isoDate(date), signal: this.abort!.signal,
-        onProgress: (i, n) => {
-          c.status.textContent = `Sheet ${i} of ${n}…`;
-        },
-      });
-      const a = Object.assign(h('a'), { href: URL.createObjectURL(blob),
-        download: pdfFileName(ctx.projectName, date, this.effectiveView()) });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      c.status.textContent = `Created ${a.download} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
-      console.debug('pdf timings (ms)',
-        Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
+      await this.exportAndDownload(ctx, root);
     }
     catch (err) {
-      if ((err as Error).name === 'AbortError') {
-        c.status.textContent = 'Cancelled. No file was created.';
-        return;
-      }
-      c.status.className = 'print-status error';
-      c.status.textContent = `Could not create the PDF: ${(err as Error).message}`;
+      this.showExportError(err as Error);
     }
     finally {
       this.setBusy(false);
     }
+  }
+
+  private async exportAndDownload(ctx: PrintContext, root: string): Promise<void> {
+    const { o, c } = this;
+    const { exportPdf } = await import('../pdf/pdf.js');
+    const date = new Date();
+    const { blob, sheets, timings } = await exportPdf({
+      tree: ctx.tree, rootId: root, content: o.content, view: this.effectiveView(), paper: o.paper,
+      orientation: o.orientation, scale: this.scaleOpt(), overlapMm: o.overlap, measureText: ctx.measureText,
+      title: printHeading(ctx.tree, root), date: isoDate(date), signal: this.abort!.signal,
+      onProgress: (i, n) => {
+        c.status.textContent = `Sheet ${i} of ${n}…`;
+      },
+    });
+    const name = this.download(blob, pdfFileName(ctx.projectName, date, this.effectiveView()));
+    c.status.textContent = `Created ${name} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
+    console.debug('pdf timings (ms)',
+      Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
+  }
+
+  // -> the file name the browser was given
+  private download(blob: Blob, fileName: string): string {
+    const a = Object.assign(h('a'), { href: URL.createObjectURL(blob), download: fileName });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    return a.download;
+  }
+
+  private showExportError(err: Error): void {
+    const { status } = this.c;
+    if (err.name === 'AbortError') {
+      status.textContent = 'Cancelled. No file was created.';
+      return;
+    }
+    status.className = 'print-status error';
+    status.textContent = `Could not create the PDF: ${err.message}`;
   }
 
   // the scale a fresh dialog starts with: fit when the chart is big, else a fixed percent
@@ -323,15 +341,10 @@ class PrintPanel {
   openPanel({ scope = WHOLE } = {}): void {
     const ctx = this.getContext();
     const wasOpen = this.open;
-    if (!wasOpen) {
-      this.opener = document.activeElement as HTMLElement | null;
-    }
-    this.open = true;
-    this.panel.hidden = false;
+    this.show(wasOpen);
     this.o.scope = scope === BRANCH && this.selectedElement() ? BRANCH : WHOLE;
     if (!wasOpen) {
-      this.o.view = ctx.tree.view; // the view on screen
-      this.chooseDefaultScale(ctx);
+      this.startOptions(ctx);
     }
     this.c.status.textContent = '';
     this.update();
@@ -339,15 +352,39 @@ class PrintPanel {
     this.c.paper.focus();
   }
 
+  private show(wasOpen: boolean): void {
+    if (!wasOpen) {
+      this.opener = document.activeElement as HTMLElement | null;
+    }
+    this.open = true;
+    this.panel.hidden = false;
+  }
+
+  // what a freshly opened dialog starts with
+  private startOptions(ctx: PrintContext): void {
+    this.o.view = ctx.tree.view; // the view on screen
+    this.chooseDefaultScale(ctx);
+  }
+
   close(): void {
-    const { chart, opener } = this;
     this.open = false;
     this.panel.hidden = true;
-    chart.setPreview(null);
-    if (chart.setViewRoot(null)) {
+    this.clearPreview();
+    this.chart.refresh(); // the action bar returns
+    this.returnFocus();
+  }
+
+  // the sheet grid goes, and a branch shown alone gives way to the whole chart
+  private clearPreview(): void {
+    this.chart.setPreview(null);
+    if (this.chart.setViewRoot(null)) {
       this.restoreView();
     }
-    chart.refresh(); // the action bar returns
+  }
+
+  // to where the dialog was opened from, unless that is gone or was in the node's action bar
+  private returnFocus(): void {
+    const { chart, opener } = this;
     (opener?.isConnected && opener.offsetParent !== null && opener !== document.body
       && !opener.closest('.ctx') ? opener : chart).focus();
     this.opener = null;

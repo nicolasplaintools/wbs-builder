@@ -1,6 +1,6 @@
 // Small print helpers that the page needs before the (lazy) PDF module is loaded.
 import { codes } from '../../../model/numbering.js';
-import { node, parentOf, type Tree, type View, type WbsNode } from '../../../model/tree.js';
+import { node, parentOf, type Tree, type View } from '../../../model/tree.js';
 import { GLYPHS } from './glyphs.js';
 import { ELEM, PLAN, PROG } from '../../../model/vocab.js';
 
@@ -68,28 +68,33 @@ const covers = (ranges: [number, number][], cp: number): boolean => {
 const missing = (text: string, ranges: [number, number][]): boolean => [...text].some((ch) => ch.codePointAt(0)! >= 32
   && !covers(ranges, ch.codePointAt(0)!));
 
-export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
+// the names in the subtree that the node font cannot draw
+function missingBelow(tree: Tree, rootId: string): string[] {
   const out: string[] = [];
-  const flag = (n: WbsNode) => {
-    if (!out.includes(n.name)) {
-      out.push(n.name);
-    }
-  };
   const walk = (id: string): void => {
     const n = node(tree, id);
     if (missing(n.name, GLYPHS.node)) {
-      flag(n);
+      out.push(n.name);
     }
     if (n.type === ELEM) {
       n.children.forEach(walk);
     }
   };
   walk(rootId);
-  for (let p: string | null = rootId; p; p = parentOf(tree, p)) {
-    if (missing(node(tree, p).name,
-      GLYPHS.title)) {
-      flag(node(tree, p));
-    }
-  } // the header spells these
   return out;
+}
+
+// the names on the path to the root that the header font cannot draw: the header spells these
+function missingInHeader(tree: Tree, rootId: string): string[] {
+  const out: string[] = [];
+  for (let p: string | null = rootId; p; p = parentOf(tree, p)) {
+    if (missing(node(tree, p).name, GLYPHS.title)) {
+      out.push(node(tree, p).name);
+    }
+  }
+  return out;
+}
+
+export function unsupportedNames(tree: Tree, rootId = tree.rootId): string[] {
+  return [...new Set([...missingBelow(tree, rootId), ...missingInHeader(tree, rootId)])];
 }

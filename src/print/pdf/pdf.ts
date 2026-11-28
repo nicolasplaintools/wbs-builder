@@ -77,14 +77,20 @@ const EXPORT_DEFAULTS: Required<Pick<ExportOptions, 'content' | 'view' | 'paper'
 const withDefaults = (o: ExportOptions) => ({ ...EXPORT_DEFAULTS, ...o, rootId: o.rootId ?? o.tree.rootId });
 type Resolved = ReturnType<typeof withDefaults>;
 
+// the Progress figures of what is printed, under the sheet header; none on a Plan print
+function headingOf(o: Resolved, view: View): SheetCtx['heading'] {
+  const { tree, rootId } = o;
+  return view === PROG
+    ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
+      rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
+}
+
 // the print model, the sheet plan and the empty document they are drawn into
 function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx {
   const { tree, rootId, content, view, measureText } = o;
   const t0 = performance.now();
   const model = buildPrintModel(tree, { rootId, content, view, measureText });
-  const heading = model.view === PROG
-    ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
-      rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
+  const heading = headingOf(o, model.view);
   const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: o.scale,
     overlapMm: o.overlapMm });
   const size = sheetSize(o.paper, o.orientation);

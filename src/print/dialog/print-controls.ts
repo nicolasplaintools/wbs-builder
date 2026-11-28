@@ -1,4 +1,4 @@
-// The controls of the print panel: building them, and dragging the panel by its heading. No print logic here.
+// The controls of the print panel and their layout. No print logic here.
 import { CONTENT, type ContentKind } from '../engine/drawing/svg.js';
 import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, type Paper } from '../engine/tiling.js';
 import type { View } from '../../model/tree.js';
@@ -92,44 +92,4 @@ export function buildPanel(o: PrintOptions): { panel: HTMLFormElement; c: Contro
     c.status);
   panel.hidden = true;
   return { panel, c };
-}
-
-// drag by the heading; the panel keeps its place for the session and stays inside the canvas
-export function makeDraggable(panel: HTMLElement, container: HTMLElement): (isOpen: boolean) => void {
-  const heading = panel.querySelector('h2')!;
-  heading.title = 'Drag to move';
-  const phone = () => matchMedia('(max-width: 720px)').matches; // the panel is a full-width sheet there
-  const placeAt = (left: number, top: number): void => {
-    const c = container.getBoundingClientRect();
-    panel.style.right = 'auto';
-    panel.style.left = `${Math.min(Math.max(0, left), Math.max(0, c.width - panel.offsetWidth))}px`;
-    panel.style.top = `${Math.min(Math.max(0, top), Math.max(0, c.height - heading.offsetHeight - 16))}px`;
-  };
-  let grab: { dx: number; dy: number; cx: number; cy: number } | null = null;
-  heading.addEventListener('pointerdown', (e) => {
-    if (phone() || e.button !== 0) {
-      return;
-    }
-    const p = panel.getBoundingClientRect();
-    const c = container.getBoundingClientRect();
-    grab = { dx: e.clientX - p.left, dy: e.clientY - p.top, cx: c.left, cy: c.top };
-    heading.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  heading.addEventListener('pointermove', (e) => {
-    if (grab) {
-      placeAt(e.clientX - grab.cx - grab.dx, e.clientY - grab.cy - grab.dy);
-    }
-  });
-  const drop = () => {
-    grab = null;
-  };
-  heading.addEventListener('pointerup', drop);
-  heading.addEventListener('pointercancel', drop);
-  // the panel stays inside the canvas when the window changes size
-  return (isOpen) => {
-    if (isOpen && panel.style.left && !phone()) {
-      placeAt(parseFloat(panel.style.left), parseFloat(panel.style.top));
-    }
-  };
 }

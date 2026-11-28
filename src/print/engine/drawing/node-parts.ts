@@ -5,7 +5,7 @@ import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../
 import type { Progress, Status } from '../../../model/calc/progress.js';
 import type { Kind } from '../../../model/tree.js';
 import { DONE, EST, TODO, WIP } from '../../../model/vocab.js';
-import { barPieces, barRow, collapsedWidth, overPill } from '../../../present/progress-format.js';
+import { barPieces, barRow, collapsedWidth, overPill, type BarPiece } from '../../../present/progress-format.js';
 import type { PrintNode, PrintText } from './print-types.js';
 import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, SMALL_CHAR, SOFT, num } from './print-style.js';
 
@@ -84,17 +84,30 @@ export class NodeParts {
 
   // the code, the effort line, the incomplete mark and the name lines
   private nodeTexts(): void {
+    this.headerTexts();
+    if (this.it.incomplete) {
+      this.incompleteMark();
+    }
+    this.nameTexts();
+  }
+
+  private headerTexts(): void {
     const { it, pad } = this;
-    const { p } = it;
     this.text(pad, 19, it.code, { size: 11.5, fill: MUTED });
     if (it.total) {
-      this.text(p.w - ELEMENT_PAD, 19, it.total, { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
+      this.text(it.p.w - ELEMENT_PAD, 19, it.total, { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
     }
-    if (it.incomplete) {
-      const cx = p.w - ELEMENT_PAD - it.total.length * SMALL_CHAR - 10;
-      this.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
-      this.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
-    }
+  }
+
+  private incompleteMark(): void {
+    const { p, total } = this.it;
+    const cx = p.w - ELEMENT_PAD - total.length * SMALL_CHAR - 10;
+    this.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
+    this.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
+  }
+
+  private nameTexts(): void {
+    const { it, pad } = this;
     const done = !!it.progress && it.isAct && it.progress.status === DONE; // muted, never struck through
     it.lines.forEach((line, i) => {
       this.text(pad, 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13, line, { size: 13, fill: done ? MUTED : INK });
@@ -103,26 +116,35 @@ export class NodeParts {
 
   // black and white: outlined pieces with a solid fill
   private progressBarShapes(pr: Progress): void {
-    const { it, pad } = this;
-    const { p } = it;
-    const w = p.w - pad - ELEMENT_PAD;
+    const w = this.it.p.w - this.pad - ELEMENT_PAD;
     const pieces = barPieces(pr, w);
     for (const q of pieces) {
-      const [y, h] = barRow(q, pieces.length, p.h);
-      const track = !q.thin && pieces.length > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
-      this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
-        + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
-      if (q.fill > 0) {
-        this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
-          + `fill="${INK}"/>`);
-      }
+      this.barPiece(q, pieces.length);
     }
-    if (it.over && pieces[1]) { // a gray marker above the part beyond the plan; the names are drawn over it
-      const pill = overPill(it.over, pieces[1], pad, w);
-      this.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
-        + 'fill="#C8C8C8"/>');
-      this.text(num(pill.x + pill.w / 2), p.h - 10, it.over, { size: 9, fill: INK, anchor: 'middle' });
+    if (this.it.over && pieces[1]) {
+      this.overMarker(this.it.over, pieces[1], w);
     }
+  }
+
+  private barPiece(q: BarPiece, count: number): void {
+    const { it, pad } = this;
+    const [y, h] = barRow(q, count, it.p.h);
+    const track = !q.thin && count > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
+    this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
+      + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
+    if (q.fill > 0) {
+      this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.fill)}" height="${h}" rx="${h / 2}" `
+        + `fill="${INK}"/>`);
+    }
+  }
+
+  // a gray marker above the part beyond the plan; the names are drawn over it
+  private overMarker(over: string, beyond: BarPiece, w: number): void {
+    const { p } = this.it;
+    const pill = overPill(over, beyond, this.pad, w);
+    this.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
+      + 'fill="#C8C8C8"/>');
+    this.text(num(pill.x + pill.w / 2), p.h - 10, over, { size: 9, fill: INK, anchor: 'middle' });
   }
 
   private statusBadge(pr: Progress): void {

@@ -6,6 +6,7 @@ import { FONT, tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } 
 import { MARGIN_MM, rowLetter, type Plan, type Size, type Tile } from '../engine/tiling.js';
 
 export const SANS = 'PlexSans';
+const LEGEND_R = 1.3; // radius of the status marks in the legend, mm
 
 export interface SheetCtx {
   doc: jsPDF; model: PrintModel; pl: Plan; size: Size; orientation: 'p' | 'l'; title: string; date: string;
@@ -19,15 +20,28 @@ export class SheetPainter {
 
   // one sheet: furniture, the shapes through svg2pdf, then the texts
   async drawSheet(i: number): Promise<void> {
-    const { doc, model, pl, size } = this.c;
-    const tile = pl.tiles[i];
+    const tile = this.c.pl.tiles[i];
+    this.startPage(i);
+    await this.drawShapes(tile);
+    const t0 = performance.now();
+    this.drawTexts(tileTexts(this.c.model, tile.world), tile.world);
+    this.clock('text', t0);
+  }
+
+  // the page with its furniture; the legend goes on the first one of a Progress print
+  private startPage(i: number): void {
+    const { doc, pl, size } = this.c;
     if (i > 0) {
       doc.addPage([size.w, size.h], this.c.orientation);
     }
-    this.drawFurniture(tile);
+    this.drawFurniture(pl.tiles[i]);
     if (this.c.heading && i === 0) {
       this.drawLegend();
     }
+  }
+
+  private async drawShapes(tile: Tile): Promise<void> {
+    const { doc, model, pl } = this.c;
     let t0 = performance.now();
     const svg = new DOMParser().parseFromString(tileSvg(model, tile.world, { texts: false }),
       'image/svg+xml').documentElement;
@@ -35,9 +49,6 @@ export class SheetPainter {
     t0 = performance.now();
     await svg2pdf(svg, doc, { x: MARGIN_MM, y: MARGIN_MM, width: pl.printable.w, height: pl.printable.h });
     this.clock('draw', t0);
-    t0 = performance.now();
-    this.drawTexts(tileTexts(model, tile.world), tile.world);
-    this.clock('text', t0);
   }
 
   // header, crop marks at the corners of the printable area, and the labels of the neighbouring sheets
@@ -105,35 +116,56 @@ export class SheetPainter {
   // the status marks of the Progress view, in black and white, on the first sheet below the printable area
   private drawLegend(): void {
     const { doc, size } = this.c;
-    const r = 1.3;
-    let x = MARGIN_MM + r;
     const y = size.h - 3.2;
     doc.setFont(SANS, 'normal');
     doc.setFontSize(7);
     doc.setTextColor(0);
     doc.setDrawColor(0);
     doc.setLineWidth(0.25);
-    const label = (text: string): void => {
-      doc.text(text, x + r + 1.5, y + 0.8);
-      x += r + 1.5 + doc.getTextWidth(text) + 6;
-    };
-    doc.circle(x, y, r, 'S'); // in progress: a half disc
+    let x = MARGIN_MM + LEGEND_R;
+    this.markInProgress(x, y);
+    x = this.legendLabel('in progress', x, y);
+    this.markDone(x, y);
+    x = this.legendLabel('done', x, y);
+    this.markNeedsEstimate(x, y);
+    x = this.legendLabel('needs a remaining estimate', x, y);
+    doc.text('bar: share complete (actual ÷ forecast)', x, y + 0.8);
+  }
+
+  // the text beside a mark; -> where the next mark goes
+  private legendLabel(text: string, x: number, y: number): number {
+    const { doc } = this.c;
+    doc.text(text, x + LEGEND_R + 1.5, y + 0.8);
+    return x + (LEGEND_R + 1.5 + doc.getTextWidth(text) + 6); // grouped: the step is rounded once, then added
+  }
+
+  // a ring with a half disc
+  private markInProgress(x: number, y: number): void {
+    const { doc } = this.c;
+    const r = LEGEND_R;
+    doc.circle(x, y, r, 'S');
     const half = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i * Math.PI) / 12);
     const pts = half.map((a) => [x + r * 0.7 * Math.cos(a), y + r * 0.7 * Math.sin(a)] as const);
     doc.lines(pts.slice(1).map((q, i) => [q[0] - pts[i][0], q[1] - pts[i][1]]), pts[0][0], pts[0][1], [1, 1], 'F',
       true);
-    label('in progress');
-    doc.circle(x, y, r, 'FD'); // done: a solid disc with a white tick
+  }
+
+  // a solid disc with a white tick
+  private markDone(x: number, y: number): void {
+    const { doc } = this.c;
+    doc.circle(x, y, LEGEND_R, 'FD');
     doc.setDrawColor(255);
     doc.lines([[0.45, 0.45], [0.9, -0.9]], x - 0.65, y + 0.05, [1, 1], 'S');
     doc.setDrawColor(0);
-    label('done');
-    doc.circle(x, y, r, 'S'); // needs an estimate: a ring with a question mark
+  }
+
+  // a ring with a question mark
+  private markNeedsEstimate(x: number, y: number): void {
+    const { doc } = this.c;
+    doc.circle(x, y, LEGEND_R, 'S');
     doc.setFontSize(6);
     doc.text('?', x, y + 0.7, { align: 'center' });
     doc.setFontSize(7);
-    label('needs a remaining estimate');
-    doc.text('bar: share complete (actual ÷ forecast)', x, y + 0.8);
   }
 
   // svg2pdf resolves fonts and styles for every <text> (about 1.5 ms each), so the shapes go through it

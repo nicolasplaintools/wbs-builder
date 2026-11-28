@@ -61,26 +61,20 @@ const EPS = 1e-9;
 const count = (extent: number, printable: number, overlap: number): number =>
   (extent <= printable + EPS ? 1 : 1 + Math.ceil((extent - printable - EPS) / (printable - overlap)));
 
-// scale: { mode: 'fit', sheetsWide: 1..10 } | { mode: 'fixed', percent: 25..200 }
-// -> { mmPerPx, cols, rows, count, tiles, printable, minTextPt, tooSmall, label }
-//    tile = { col, row, label, world: { x, y, w, h } } in chart pixels, row-major
-export function plan({ bounds, paper = 'A4', orientation = LAND, scale, overlapMm = 5 }: PlanOptions): Plan {
-  const printable = printableSize(paper, orientation);
-  const width = Math.max(bounds.width, 1);
-  const height = Math.max(bounds.height, 1);
-
-  let mmPerPx: number;
+// millimetres on paper per chart pixel; fit fills the full width of N sheets, and a small chart is enlarged for it,
+// up to the largest fixed scale
+function mmPerPxFor(scale: Scale, width: number, printable: Size, overlapMm: number): number {
   if (scale.mode === FIT) {
     const n = Math.min(MAX_SHEETS_WIDE, Math.max(1, Math.round(scale.sheetsWide)));
-    // fit fills the full width of N sheets; a small chart is enlarged for it, up to the largest fixed scale
-    mmPerPx = Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
+    return Math.min((n * printable.w - (n - 1) * overlapMm) / width, (MAX_PERCENT / 100) * MM_PER_PX);
   }
-  else {
-    mmPerPx = (Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, scale.percent)) / 100) * MM_PER_PX;
-  }
+  return (Math.min(MAX_PERCENT, Math.max(MIN_PERCENT, scale.percent)) / 100) * MM_PER_PX;
+}
 
-  const cols = count(width * mmPerPx, printable.w, overlapMm);
-  const rows = count(height * mmPerPx, printable.h, overlapMm);
+interface Grid { cols: number; rows: number; mmPerPx: number; printable: Size; overlapMm: number }
+
+// the sheets in row-major order, each with the part of the chart it shows
+function tilesOf({ cols, rows, mmPerPx, printable, overlapMm }: Grid): Tile[] {
   const tiles: Tile[] = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -95,6 +89,20 @@ export function plan({ bounds, paper = 'A4', orientation = LAND, scale, overlapM
       });
     }
   }
+  return tiles;
+}
+
+// scale: { mode: 'fit', sheetsWide: 1..10 } | { mode: 'fixed', percent: 25..200 }
+// -> { mmPerPx, cols, rows, count, tiles, printable, minTextPt, tooSmall, label }
+//    tile = { col, row, label, world: { x, y, w, h } } in chart pixels, row-major
+export function plan({ bounds, paper = 'A4', orientation = LAND, scale, overlapMm = 5 }: PlanOptions): Plan {
+  const printable = printableSize(paper, orientation);
+  const width = Math.max(bounds.width, 1);
+  const height = Math.max(bounds.height, 1);
+  const mmPerPx = mmPerPxFor(scale, width, printable, overlapMm);
+  const cols = count(width * mmPerPx, printable.w, overlapMm);
+  const rows = count(height * mmPerPx, printable.h, overlapMm);
+  const tiles = tilesOf({ cols, rows, mmPerPx, printable, overlapMm });
   const pt = minTextPt(mmPerPx);
   return {
     mmPerPx, cols, rows, count: cols * rows, tiles, printable,
