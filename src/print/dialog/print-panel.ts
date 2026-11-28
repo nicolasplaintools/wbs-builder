@@ -1,7 +1,7 @@
 // In-page print panel (not the browser's print dialog): options, a live sheet-grid preview over the
 // chart, readability warnings, and the PDF download.
-import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../engine/meta.js';
-import { buildPrintModel, type ContentKind, type PrintModel } from '../engine/svg.js';
+import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../engine/meta/meta.js';
+import { buildPrintModel, type ContentKind, type PrintModel } from '../engine/drawing/svg.js';
 import { LARGE_SHEETS, MIN_TEXT_PT, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Plan,
   type Scale } from '../engine/tiling.js';
 import { node, type Tree, type View } from '../../model/tree.js';

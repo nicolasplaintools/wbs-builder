@@ -2,16 +2,17 @@
 // collapse chevron. chart.ts decides when a node needs redrawing.
 import {
   ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, type Placed,
-} from '../layout/layout.js';
-import { wrapText } from '../present/text.js';
-import type { Progress, Status } from '../model/calc/progress.js';
-import type { Unit, WbsNode } from '../model/tree.js';
-import { ACT, DONE, ELEM, EST, TODO, WIP } from '../model/vocab.js';
-import { el, unitFor, type Drawable } from './chart-node.js';
-import { fmtEffort, fmtElementTotal } from '../present/format.js';
+} from '../../layout/layout.js';
+import { wrapText } from '../../present/text.js';
+import type { Progress, Status } from '../../model/calc/progress.js';
+import type { Unit, WbsNode } from '../../model/tree.js';
+import { ACT, DONE, ELEM, EST, TODO, WIP } from '../../model/vocab.js';
+import { el } from '../svg-dom.js';
+import { unitFor, type Drawable } from './node-info.js';
+import { fmtEffort, fmtElementTotal } from '../../present/format.js';
 import {
   barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressDescription,
-} from '../present/progress-format.js';
+} from '../../present/progress-format.js';
 
 const LINE_HEIGHT = 17;
 const MAX_LINES = 3;

@@ -1,7 +1,7 @@
 // The shapes the print model is made of.
-import type { Edge, LayoutResult, Placed } from '../../layout/layout.js';
-import type { Progress } from '../../model/calc/progress.js';
-import type { View, WbsNode } from '../../model/tree.js';
+import type { Edge, LayoutResult, Placed } from '../../../layout/layout.js';
+import type { Progress } from '../../../model/calc/progress.js';
+import type { View, WbsNode } from '../../../model/tree.js';
 
 // what each print option puts on the page
 export type ContentKind = 'full' | 'effort' | 'names';

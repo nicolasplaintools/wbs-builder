@@ -1,7 +1,7 @@
 // Where would a dragged node land? Pure: takes the layout and a world-space point.
-import { canMove, element, node, parentOf, type Tree, type WbsNode } from '../model/tree.js';
-import type { LayoutResult, Placed } from '../layout/layout.js';
-import { ACT, ELEM } from '../model/vocab.js';
+import { canMove, element, node, parentOf, type Tree, type WbsNode } from '../../model/tree.js';
+import type { LayoutResult, Placed } from '../../layout/layout.js';
+import { ACT, ELEM } from '../../model/vocab.js';
 
 export type Indicator =
   | { type: 'box'; x: number; y: number; w: number; h: number }

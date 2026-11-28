@@ -1,18 +1,19 @@
 // The printable chart: the same layout as on screen, drawn black on white with explicit attributes
 // (svg2pdf does not resolve CSS variables), cut into one small SVG per sheet.
-import { codes } from '../../model/numbering.js';
-import { progressOf, type Progress } from '../../model/calc/progress.js';
-import { rollup } from '../../model/calc/rollup.js';
-import { node, type Tree, type View, type WbsNode } from '../../model/tree.js';
-import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, layout, type Placed } from '../../layout/layout.js';
-import { wrapText } from '../../present/text.js';
-import { fmtEffort, fmtElementTotal } from '../../present/format.js';
-import { effortLine, overrunToken, progressUnit } from '../../present/progress-format.js';
-import { ACT, PLAN, PROG } from '../../model/vocab.js';
+import { codes } from '../../../model/numbering.js';
+import { progressOf, type Progress } from '../../../model/calc/progress.js';
+import { rollup } from '../../../model/calc/rollup.js';
+import { node, type Tree, type View, type WbsNode } from '../../../model/tree.js';
+import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, layout, type Placed }
+  from '../../../layout/layout.js';
+import { wrapText } from '../../../present/text.js';
+import { fmtEffort, fmtElementTotal } from '../../../present/format.js';
+import { effortLine, overrunToken, progressUnit } from '../../../present/progress-format.js';
+import { ACT, PLAN, PROG } from '../../../model/vocab.js';
 import { NodeParts } from './node-parts.js';
 import { EDGE, FONT, SMALL_CHAR, esc, num } from './print-style.js';
 import type { ContentKind, ContentMode, PrintModel, PrintNode, PrintText, Rect } from './print-types.js';
-import { EFF, FULL, NAMES } from './words.js';
+import { EFF, FULL, NAMES } from '../words.js';
 
 const MAX_LINES = 3;
 

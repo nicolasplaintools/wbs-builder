@@ -41,7 +41,10 @@ const maxImports = {
 };
 
 export default tseslint.config(
-  { ignores: ['.dependency-cruiser.cjs', 'dist/', 'node_modules/', 'spike/', 'public/', 'src/print/engine/glyphs.ts'] },
+  {
+    ignores: ['.dependency-cruiser.cjs', 'dist/', 'node_modules/', 'spike/', 'public/',
+      'src/print/engine/meta/glyphs.ts'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   sonarjs.configs.recommended,

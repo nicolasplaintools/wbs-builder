@@ -16,9 +16,9 @@ import {
 import { parseFile, serialize, toJson, type WbsFile } from '../src/files/formats/file.js';
 import { parseOutline, toOutline } from '../src/files/formats/outline.js';
 import { layout } from '../src/layout/layout.js';
-import { dropTarget, type DropTarget } from '../src/chart/drop.js';
+import { dropTarget, type DropTarget } from '../src/chart/input/drop.js';
 import { collapseOneLevel, expandOneLevel } from '../src/model/levels.js';
-import { navigate } from '../src/chart/nav.js';
+import { navigate } from '../src/chart/input/nav.js';
 import { mulberry32, must, nodesOf } from './helpers.js';
 
 const NAMES = ['Plan', 'Build', 'Test', 'Ship', 'Docs',

@@ -1,7 +1,7 @@
 // Vector PDF export: the chart is cut into sheets and every sheet is the same SVG, clipped to its tile.
 // Loaded on demand (jsPDF is large). Fonts are fetched from /fonts and embedded as TrueType.
 import { jsPDF } from 'jspdf';
-import { FONT, buildPrintModel, type ContentKind } from '../engine/svg.js';
+import { FONT, buildPrintModel, type ContentKind } from '../engine/drawing/svg.js';
 import { plan, sheetSize, type Orientation, type Paper, type Scale, type Size } from '../engine/tiling.js';
 import { progressOf } from '../../model/calc/progress.js';
 import type { Tree, View } from '../../model/tree.js';

@@ -1,5 +1,5 @@
 // The controls of the print panel: building them, and dragging the panel by its heading. No print logic here.
-import { CONTENT, type ContentKind } from '../engine/svg.js';
+import { CONTENT, type ContentKind } from '../engine/drawing/svg.js';
 import { MAX_PERCENT, MAX_SHEETS_WIDE, MIN_PERCENT, PAPERS, type Orientation, type Paper } from '../engine/tiling.js';
 import type { View } from '../../model/tree.js';
 import { h } from '../../ui/dom.js';

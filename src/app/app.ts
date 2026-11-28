@@ -6,7 +6,7 @@ import { assumedActual, clearProgress, markDone, reopen } from '../model/edit/pr
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
 import { Bar } from '../ui/bar.js';
 import { createChart, type Chart } from '../chart/chart.js';
-import { createMeasurer } from '../chart/chart-node.js';
+import { createMeasurer } from '../chart/svg-dom.js';
 import { byId as $ } from '../ui/dom.js';
 import { fmtEffort } from '../present/format.js';
 import { createOverlays } from '../panels/overlays.js';

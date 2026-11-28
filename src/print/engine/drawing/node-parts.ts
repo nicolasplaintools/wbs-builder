@@ -1,11 +1,11 @@
 // One node of the print as SVG shapes (source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still include them
 // (texts: true) so the SVG alone stays a complete picture.
-import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../layout/layout.js';
-import type { Progress, Status } from '../../model/calc/progress.js';
-import type { Kind } from '../../model/tree.js';
-import { DONE, EST, TODO, WIP } from '../../model/vocab.js';
-import { barPieces, barRow, collapsedWidth, overPill } from '../../present/progress-format.js';
+import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../../layout/layout.js';
+import type { Progress, Status } from '../../../model/calc/progress.js';
+import type { Kind } from '../../../model/tree.js';
+import { DONE, EST, TODO, WIP } from '../../../model/vocab.js';
+import { barPieces, barRow, collapsedWidth, overPill } from '../../../present/progress-format.js';
 import type { PrintNode, PrintText } from './print-types.js';
 import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, SMALL_CHAR, SOFT, num } from './print-style.js';
 

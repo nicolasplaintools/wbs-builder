@@ -1,6 +1,6 @@
 // The chart's edges as SVG paths: one per parent-child link, redrawn only when its route changed.
-import type { Edge } from '../layout/layout.js';
-import { el } from './chart-node.js';
+import type { Edge } from '../../layout/layout.js';
+import { el } from '../svg-dom.js';
 
 export class EdgeSync {
   private readonly views = new Map<string, { path: SVGPathElement; sig: string }>();

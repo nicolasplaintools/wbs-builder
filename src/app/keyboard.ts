@@ -4,7 +4,7 @@ import { addChildActivity, addChildElement, pasteAsChild, reorder } from '../mod
 import { isDone } from '../model/calc/progress.js';
 import { reopen } from '../model/edit/progress-commands.js';
 import { canAddActivity, canAddElement, node, setCollapsed } from '../model/tree.js';
-import { navigate } from '../chart/nav.js';
+import { navigate } from '../chart/input/nav.js';
 import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { ACT, PROG } from '../model/vocab.js';

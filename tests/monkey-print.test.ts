@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { History, addActivity, addElement, move } from '../src/model/edit/commands.js';
 import { canMove, createTree, node, subtreeIds, type Tree } from '../src/model/tree.js';
 import { codes } from '../src/model/numbering.js';
-import { GLYPHS } from '../src/print/engine/glyphs.js';
-import { pdfFileName, printHeading, unsupportedNames } from '../src/print/engine/meta.js';
+import { GLYPHS } from '../src/print/engine/meta/glyphs.js';
+import { pdfFileName, printHeading, unsupportedNames } from '../src/print/engine/meta/meta.js';
 import { CONTENT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintModel }
-  from '../src/print/engine/svg.js';
+  from '../src/print/engine/drawing/svg.js';
 import { PAPERS, plan, type Orientation, type Paper, type Scale } from '../src/print/engine/tiling.js';
 import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
 import { mulberry32 } from './helpers.js';

@@ -1,11 +1,11 @@
 // Pointer, wheel and key input of the chart: pan, pinch, wheel zoom, node dragging with its drop indicator.
 // It knows nothing about drawing; the chart gives it a host to read and change the view.
-import { node, type Tree } from '../model/tree.js';
-import type { LayoutResult } from '../layout/layout.js';
-import { indicatorShape } from './chart-node.js';
-import type { DragState } from './chart-types.js';
+import { node, type Tree } from '../../model/tree.js';
+import type { LayoutResult } from '../../layout/layout.js';
+import { indicatorShape } from './drop-indicator.js';
+import type { DragState } from './drag-state.js';
 import { dropTarget, type DropTarget } from './drop.js';
-import { gestureOf, panBy, zoomAt, type Viewport } from './viewport.js';
+import { gestureOf, panBy, zoomAt, type Viewport } from '../viewport.js';
 
 const DRAG_THRESHOLD = 5; // px a mouse must travel before a press becomes a drag
 const LONG_PRESS = 400; // ms a finger must rest on a node to drag it instead of panning

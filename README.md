@@ -15,10 +15,10 @@ src/model/     tree, numbering, levels; edit/ (commands, undo), calc/ (effort, r
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
 src/files/     formats/ (json, outline), storage/ (autosave), samples/
-src/chart/     svg chart, pointer and key input, zoom/pan
+src/chart/     svg chart, zoom/pan; render/ (drawing), input/ (pointer, keys, drag and drop)
 src/panels/    edit popover, settings panel
 src/ui/        DOM helpers, message bar
-src/print/     engine/ (printable model, tiling), pdf/ (export), dialog/ (print panel)
+src/print/     engine/ (tiling; drawing/, meta/), pdf/ (export), dialog/ (print panel)
 src/app/       page wiring: state, file actions, keyboard, toolbar, other-tab guard
 tests/         unit tests
 scripts/       build, browser tests (e2e, monkey), font and contrast tools

@@ -1,7 +1,7 @@
 // Arrow-key navigation over the visible nodes of the chart.
-import { element, node, parentOf, type Tree } from '../model/tree.js';
-import type { LayoutResult } from '../layout/layout.js';
-import { ACT } from '../model/vocab.js';
+import { element, node, parentOf, type Tree } from '../../model/tree.js';
+import type { LayoutResult } from '../../layout/layout.js';
+import { ACT } from '../../model/vocab.js';
 
 type Step = { select: string } | { expand: string } | null;
 

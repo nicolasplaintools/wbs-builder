@@ -2,7 +2,7 @@
 import { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
 import { demoTree } from '../src/files/samples/demo.js';
-import { buildPrintModel, tileSvg } from '../src/print/engine/svg.js';
+import { buildPrintModel, tileSvg } from '../src/print/engine/drawing/svg.js';
 import regular from '../public/fonts/IBMPlexSansCondensed-Regular.ttf';
 
 const b64 = (d) => d.slice(d.indexOf(',') + 1);
