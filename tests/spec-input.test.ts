@@ -1,16 +1,16 @@
 // Cases from the "Test spec: WBS builder" doc (input). Test names start with the spec ID.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addActivity, addElement, move, remove, setRough } from '../src/model/commands.js';
+import { addActivity, addElement, move, remove, setRough } from '../src/model/edit/commands.js';
 import { kind, node, ModelError, cleanName, canSetRough } from '../src/model/tree.js';
-import { rollup } from '../src/model/rollup.js';
+import { rollup } from '../src/model/calc/rollup.js';
 import { fmtElementTotal } from '../src/present/format.js';
 import { parseFile, serialize, toJson } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
 import { asEl, byName, must } from './helpers.js';
-import { parseEffortInput } from '../src/model/effort.js';
+import { parseEffortInput } from '../src/model/calc/effort.js';
 import { createAutosave, memoryStore } from '../src/io/autosave.js';
-import { editNode } from '../src/model/actions.js';
+import { editNode } from '../src/model/edit/actions.js';
 import { pd, fresh, total, sampleTree } from './spec-helpers.js';
 
 // ---- input parsing and names (added with the fixes) ----

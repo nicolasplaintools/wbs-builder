@@ -4,7 +4,7 @@ import { FileError, parseFile, serialize, toJson } from '../src/io/file.js';
 import { parseOutline, toOutline } from '../src/io/outline.js';
 import { createAutosave, memoryStore } from '../src/io/autosave.js';
 import { codes } from '../src/model/numbering.js';
-import { rollup } from '../src/model/rollup.js';
+import { rollup } from '../src/model/calc/rollup.js';
 import { asAct, asEl, byName, must, sample } from './helpers.js';
 import type { ElementNode, WbsNode } from '../src/model/tree.js';
 

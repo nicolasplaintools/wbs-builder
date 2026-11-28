@@ -1,6 +1,6 @@
 import {
   ModelError, attach, canAddElement, detach, dropNode, makeElement, type ElementNode, type Effort, type Tree,
-} from '../tree.js';
+} from '../../tree.js';
 import { giveRough, requireName, takeRough, type Command } from './command.js';
 
 export class AddElement implements Command {

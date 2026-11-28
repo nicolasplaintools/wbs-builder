@@ -2,7 +2,7 @@
 // the sheet tiling and the per-sheet SVG. Seeded: `PRINT_SEED=17 npx tsx --test tests/monkey-print.test.ts`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, addActivity, addElement, move } from '../src/model/commands.js';
+import { History, addActivity, addElement, move } from '../src/model/edit/commands.js';
 import { canMove, createTree, node, subtreeIds, type Tree } from '../src/model/tree.js';
 import { codes } from '../src/model/numbering.js';
 import { GLYPHS } from '../src/print/engine/glyphs.js';
@@ -10,7 +10,7 @@ import { pdfFileName, printHeading, unsupportedNames } from '../src/print/engine
 import { CONTENT, buildPrintModel, tileSvg, tileTexts, type ContentKind, type PrintModel }
   from '../src/print/engine/svg.js';
 import { PAPERS, plan, type Orientation, type Paper, type Scale } from '../src/print/engine/tiling.js';
-import { markDone, setProgress } from '../src/model/progress-commands.js';
+import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
 import { mulberry32 } from './helpers.js';
 
 const NAMES = [

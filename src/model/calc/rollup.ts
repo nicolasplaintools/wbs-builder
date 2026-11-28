@@ -1,7 +1,7 @@
 // Effort roll-up. Effort is stored as entered and converted at display time.
 import { roundHundredths } from './effort.js';
-import { node, type Effort, type Tree, type Unit } from './tree.js';
-import { ACT, PD } from './vocab.js';
+import { node, type Effort, type Tree, type Unit } from '../tree.js';
+import { ACT, PD } from '../vocab.js';
 
 export interface Roll { hours: number; incomplete: boolean; rough: boolean }
 

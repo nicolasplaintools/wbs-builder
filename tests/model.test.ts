@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   History, addActivity, addElement, move, remove, rename, setEffort, setSettings,
-} from '../src/model/commands.js';
+} from '../src/model/edit/commands.js';
 import { codes } from '../src/model/numbering.js';
-import { rollup, toUnit } from '../src/model/rollup.js';
+import { rollup, toUnit } from '../src/model/calc/rollup.js';
 import { ModelError, createTree, kind, level, canAddActivity, canAddElement, type Tree } from '../src/model/tree.js';
 import { asAct, asEl, nodesOf, sample } from './helpers.js';
 

@@ -1,7 +1,7 @@
 // Progress plan, step 3: the file keeps progress, plan-only files stay as they were, bad hand edits are dropped.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markDone, setProgress } from '../src/model/progress-commands.js';
+import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
 import { setView } from '../src/model/tree.js';
 import { parseFile, parseFileChecked, serialize, toJson } from '../src/io/file.js';
 import { asAct, sample } from './helpers.js';

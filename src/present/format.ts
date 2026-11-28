@@ -1,4 +1,4 @@
-import { toUnit, type Roll } from '../model/rollup.js';
+import { toUnit, type Roll } from '../model/calc/rollup.js';
 import type { Effort, Kind, Unit } from '../model/tree.js';
 import { PP } from '../model/vocab.js';
 

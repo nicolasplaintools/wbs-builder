@@ -1,4 +1,4 @@
-import { History, addActivity, addElement } from '../model/commands.js';
+import { History, addActivity, addElement } from '../model/edit/commands.js';
 import { createTree, type Tree } from '../model/tree.js';
 import { PD, PH } from '../model/vocab.js';
 

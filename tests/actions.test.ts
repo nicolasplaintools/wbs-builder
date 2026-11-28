@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder, subtreeSummary,
-} from '../src/model/actions.js';
+} from '../src/model/edit/actions.js';
 import { ModelError, kind, setCollapsed } from '../src/model/tree.js';
 import { asAct, asEl, sample } from './helpers.js';
 

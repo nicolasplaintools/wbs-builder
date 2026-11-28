@@ -1,4 +1,4 @@
-import type { Tree } from '../tree.js';
+import type { Tree } from '../../tree.js';
 import type { Command } from './command.js';
 
 // several commands as one undo step; if one fails, the ones already done are rolled back

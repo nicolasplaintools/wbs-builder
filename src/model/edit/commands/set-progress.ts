@@ -1,4 +1,4 @@
-import { ModelError, validEffort, type Effort, type Tree } from '../tree.js';
+import { ModelError, validEffort, type Effort, type Tree } from '../../tree.js';
 import type { Command } from './command.js';
 import { activity, restore, save, type Saved } from './progress-state.js';
 

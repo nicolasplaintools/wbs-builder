@@ -1,4 +1,4 @@
-import { ModelError, canSetRough, element, validEffort, type Effort, type Tree } from '../tree.js';
+import { ModelError, canSetRough, element, validEffort, type Effort, type Tree } from '../../tree.js';
 import type { Command } from './command.js';
 
 // the rough estimate of a planning package; null clears it

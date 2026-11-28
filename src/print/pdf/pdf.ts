@@ -3,7 +3,7 @@
 import { jsPDF } from 'jspdf';
 import { FONT, buildPrintModel, type ContentKind } from '../engine/svg.js';
 import { plan, sheetSize, type Orientation, type Paper, type Scale, type Size } from '../engine/tiling.js';
-import { progressOf } from '../../model/progress.js';
+import { progressOf } from '../../model/calc/progress.js';
 import type { Tree, View } from '../../model/tree.js';
 import { progressHeading } from '../../present/progress-format.js';
 import { PLAN, PROG } from '../../model/vocab.js';

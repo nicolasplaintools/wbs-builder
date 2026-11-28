@@ -1,7 +1,7 @@
 import {
   ModelError, attach, canAddActivity, detach, dropNode, makeActivity, validEffort, type ActivityNode, type Effort,
   type Tree,
-} from '../tree.js';
+} from '../../tree.js';
 import { giveRough, requireName, takeRough, type Command } from './command.js';
 
 export interface NewActivity { parentId: string; name: string; effort: Effort | null; index?: number }

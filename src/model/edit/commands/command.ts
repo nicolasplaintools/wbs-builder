@@ -1,5 +1,5 @@
 // One undoable edit, and the helpers the edits share.
-import { ModelError, element, type Effort, type Tree } from '../tree.js';
+import { ModelError, element, type Effort, type Tree } from '../../tree.js';
 
 // one undoable edit; `id` is the node a command created, when it created one
 export interface Command {

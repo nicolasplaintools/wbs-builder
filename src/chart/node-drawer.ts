@@ -4,7 +4,7 @@ import {
   ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, type Placed,
 } from '../layout/layout.js';
 import { wrapText } from '../present/text.js';
-import type { Progress, Status } from '../model/progress.js';
+import type { Progress, Status } from '../model/calc/progress.js';
 import type { Unit, WbsNode } from '../model/tree.js';
 import { ACT, DONE, ELEM, EST, TODO, WIP } from '../model/vocab.js';
 import { el, unitFor, type Drawable } from './chart-node.js';

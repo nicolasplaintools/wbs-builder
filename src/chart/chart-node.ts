@@ -1,7 +1,7 @@
 // What decides how a node looks (its facts, its change signature, its ARIA tree attributes) and small SVG helpers.
 // node-drawer.ts draws it; chart.ts owns the state and the events.
-import type { Progress } from '../model/progress.js';
-import type { Roll } from '../model/rollup.js';
+import type { Progress } from '../model/calc/progress.js';
+import type { Roll } from '../model/calc/rollup.js';
 import { element, parentOf, type Kind, type Unit, type Tree, type WbsNode } from '../model/tree.js';
 import type { LayoutResult, Placed } from '../layout/layout.js';
 import type { DropTarget } from './drop.js';

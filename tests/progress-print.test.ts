@@ -1,8 +1,8 @@
 // Progress plan, step 6: the Progress view in print (PRG-11): the same sheets, black and white, with figures.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markDone, setProgress } from '../src/model/progress-commands.js';
-import { progressOf } from '../src/model/progress.js';
+import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
+import { progressOf } from '../src/model/calc/progress.js';
 import { pdfFileName } from '../src/print/engine/meta.js';
 import { buildPrintModel, tileSvg, tileTexts } from '../src/print/engine/svg.js';
 import { PAPERS, plan, type Orientation, type Paper } from '../src/print/engine/tiling.js';

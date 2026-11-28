@@ -2,12 +2,12 @@
 import {
   addActivity, addElement, composite, move, remove, rename, setEffort, setRough, type Command, type History,
 } from './commands.js';
-import { progressOf } from './progress.js';
+import { progressOf } from '../calc/progress.js';
 import { setProgress } from './progress-commands.js';
-import { rollup } from './rollup.js';
+import { rollup } from '../calc/rollup.js';
 import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
-  type Tree, type WbsNode } from './tree.js';
-import { ACT, ELEM } from './vocab.js';
+  type Tree, type WbsNode } from '../tree.js';
+import { ACT, ELEM } from '../vocab.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
 export const NEW_ACTIVITY_NAME = 'New activity';

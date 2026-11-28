@@ -1,9 +1,9 @@
 // What the page says about the project outside the chart: the hint for an empty project, the level and undo/redo
 // state, the Plan / Progress switch, the progress summary, the grid behind the chart and the autosave text.
 import { createAutosave, idbStore } from '../io/autosave.js';
-import { NEW_ELEMENT_NAME } from '../model/actions.js';
+import { NEW_ELEMENT_NAME } from '../model/edit/actions.js';
 import { maxDepth, visibleDepth } from '../model/levels.js';
-import { progressOf } from '../model/progress.js';
+import { progressOf } from '../model/calc/progress.js';
 import { element, node } from '../model/tree.js';
 import { byId as $ } from '../ui/dom.js';
 import { summaryText } from '../present/progress-format.js';

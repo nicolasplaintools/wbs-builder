@@ -1,8 +1,8 @@
 // Floating UI next to the selected node: the context toolbar (with inline delete confirmation)
 // and the edit form. Positioned from chart.screenRect, so they follow zoom and pan.
-import { subtreeSummary, type NodeFields } from '../model/actions.js';
-import { parseEffortInput } from '../model/effort.js';
-import { isDone } from '../model/progress.js';
+import { subtreeSummary, type NodeFields } from '../model/edit/actions.js';
+import { parseEffortInput } from '../model/calc/effort.js';
+import { isDone } from '../model/calc/progress.js';
 import { NAME_MAX, canAddActivity, canAddElement, canSetRough, kind, node, subtreeIds, type Effort, type Tree,
   type Unit, type WbsNode } from '../model/tree.js';
 import type { Chart } from '../chart/chart.js';

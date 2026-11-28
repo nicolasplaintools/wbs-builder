@@ -1,9 +1,9 @@
 // Cases from the "Test spec: WBS builder" doc (model). Test names start with the spec ID.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addActivity, addElement, move, remove, setEffort, setSettings } from '../src/model/commands.js';
+import { addActivity, addElement, move, remove, setEffort, setSettings } from '../src/model/edit/commands.js';
 import { kind, ModelError } from '../src/model/tree.js';
-import { rollup, toUnit } from '../src/model/rollup.js';
+import { rollup, toUnit } from '../src/model/calc/rollup.js';
 import { codes } from '../src/model/numbering.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src/model/levels.js';
 import { fmtTotal, fmtEffort } from '../src/present/format.js';

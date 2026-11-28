@@ -1,8 +1,8 @@
 // The running application: the project (tree and its undo history), the panels around it, and the operations that
 // keep them in step. Keyboard, toolbar and startup are in their own modules and work through this object.
-import { addChildActivity, addChildElement, deleteNode, editNode } from '../model/actions.js';
-import { History, move, setSettings } from '../model/commands.js';
-import { assumedActual, clearProgress, markDone, reopen } from '../model/progress-commands.js';
+import { addChildActivity, addChildElement, deleteNode, editNode } from '../model/edit/actions.js';
+import { History, move, setSettings } from '../model/edit/commands.js';
+import { assumedActual, clearProgress, markDone, reopen } from '../model/edit/progress-commands.js';
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
 import { Bar } from '../ui/bar.js';
 import { createChart, type Chart } from '../chart/chart.js';

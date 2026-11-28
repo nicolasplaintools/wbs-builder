@@ -1,8 +1,8 @@
 // SVG chart: one transform on a root group for zoom/pan, nodes re-rendered by keyed diffing. Pointer and key input
 // is in chart-input.ts.
 import { codes } from '../model/numbering.js';
-import { progressOf } from '../model/progress.js';
-import { rollup } from '../model/rollup.js';
+import { progressOf } from '../model/calc/progress.js';
+import { rollup } from '../model/calc/rollup.js';
 import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
 import { ariaFor, div, el, nodeInfo, nodeSignature, type Drawable } from './chart-node.js';

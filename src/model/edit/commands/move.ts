@@ -1,4 +1,4 @@
-import { ModelError, attach, canMove, detach, node, type Effort, type Tree } from '../tree.js';
+import { ModelError, attach, canMove, detach, node, type Effort, type Tree } from '../../tree.js';
 import { giveRough, takeRough, type Command } from './command.js';
 
 // index = position among the new parent's children after the node has been taken out

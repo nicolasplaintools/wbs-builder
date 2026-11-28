@@ -1,8 +1,8 @@
 // The progress rows of the edit popover (Progress view, activities): Actual, Remaining with its "auto" tag, and the
 // live forecast line. The planned effort row stays where it is; its inputs feed the forecast.
-import { parseEffortInput } from '../model/effort.js';
-import { activityProgress } from '../model/progress.js';
-import { hoursOf, toUnit } from '../model/rollup.js';
+import { parseEffortInput } from '../model/calc/effort.js';
+import { activityProgress } from '../model/calc/progress.js';
+import { hoursOf, toUnit } from '../model/calc/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
 import { h } from '../ui/dom.js';
 import { fmtNumber, unitName } from '../present/format.js';

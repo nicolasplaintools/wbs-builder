@@ -1,7 +1,7 @@
 // Progress plan, step 4: the words of the Progress view.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { Progress } from '../src/model/progress.js';
+import type { Progress } from '../src/model/calc/progress.js';
 import { barPieces, overrunToken, progressDescription, progressHeading, progressLines, summaryText }
   from '../src/present/progress-format.js';
 

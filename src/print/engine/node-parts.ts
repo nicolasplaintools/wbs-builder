@@ -2,7 +2,7 @@
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still include them
 // (texts: true) so the SVG alone stays a complete picture.
 import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../layout/layout.js';
-import type { Progress, Status } from '../../model/progress.js';
+import type { Progress, Status } from '../../model/calc/progress.js';
 import type { Kind } from '../../model/tree.js';
 import { DONE, EST, TODO, WIP } from '../../model/vocab.js';
 import { barPieces, barRow, collapsedWidth, overPill } from '../../present/progress-format.js';

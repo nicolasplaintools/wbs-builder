@@ -1,6 +1,6 @@
 // What the progress commands share: finding activities and saving their recorded values for undo.
-import { ModelError, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../tree.js';
-import { ACT } from '../vocab.js';
+import { ModelError, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../../tree.js';
+import { ACT } from '../../vocab.js';
 
 export type Saved = { n: ActivityNode; actual: Effort | null | undefined; remaining: Effort | null | undefined };
 

@@ -2,14 +2,14 @@
 // Seeded, so a failure names its seed and replays exactly: `MONKEY_SEED=17 tsx --test tests/monkey.test.ts`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, move, setRough, setSettings } from '../src/model/commands.js';
-import { clearProgress, markDone, reopen, setProgress } from '../src/model/progress-commands.js';
-import { progressOf } from '../src/model/progress.js';
+import { History, move, setRough, setSettings } from '../src/model/edit/commands.js';
+import { clearProgress, markDone, reopen, setProgress } from '../src/model/edit/progress-commands.js';
+import { progressOf } from '../src/model/calc/progress.js';
 import {
   addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder,
-} from '../src/model/actions.js';
+} from '../src/model/edit/actions.js';
 import { codes } from '../src/model/numbering.js';
-import { hoursOf, rollup } from '../src/model/rollup.js';
+import { hoursOf, rollup } from '../src/model/calc/rollup.js';
 import {
   ModelError, createTree, node, parentOf, setCollapsed, setView, subtreeIds, type Effort, type Tree, type Unit,
 } from '../src/model/tree.js';

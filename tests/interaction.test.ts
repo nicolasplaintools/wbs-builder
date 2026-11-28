@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addElement, move } from '../src/model/commands.js';
+import { addElement, move } from '../src/model/edit/commands.js';
 import { layout, type LayoutResult } from '../src/layout/layout.js';
 import { setCollapsed } from '../src/model/tree.js';
 import { dropTarget } from '../src/chart/drop.js';

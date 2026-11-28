@@ -1,7 +1,7 @@
 // Progress maths: per-activity values and status, rolled up to every WBS element. Pure; all values in hours.
 import { hoursOf } from './rollup.js';
-import { node, type ActivityNode, type ElementNode, type Tree } from './tree.js';
-import { ACT, DONE, EST, TODO, WIP } from './vocab.js';
+import { node, type ActivityNode, type ElementNode, type Tree } from '../tree.js';
+import { ACT, DONE, EST, TODO, WIP } from '../vocab.js';
 
 export type Status = 'notStarted' | 'inProgress' | 'done' | 'needsEstimate';
 

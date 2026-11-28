@@ -1,9 +1,9 @@
 // Progress plan, step 2: the maths (section 3 of the plan), PRG-01 to PRG-04 and INV-13 to INV-16.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { History, addActivity, addElement, setRough, setSettings } from '../src/model/commands.js';
-import { markDone, setProgress } from '../src/model/progress-commands.js';
-import { activityProgress, progressOf } from '../src/model/progress.js';
+import { History, addActivity, addElement, setRough, setSettings } from '../src/model/edit/commands.js';
+import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
+import { activityProgress, progressOf } from '../src/model/calc/progress.js';
 import { createTree, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../src/model/tree.js';
 import { mulberry32 } from './helpers.js';
 

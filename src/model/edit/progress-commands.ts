@@ -5,8 +5,8 @@ import { ClearProgress } from './commands/clear-progress.js';
 import { MarkDone } from './commands/mark-done.js';
 import { Reopen } from './commands/reopen.js';
 import { SetProgress, type ProgressPatch } from './commands/set-progress.js';
-import type { Effort, WbsNode } from './tree.js';
-import { ACT } from './vocab.js';
+import type { Effort, WbsNode } from '../tree.js';
+import { ACT } from '../vocab.js';
 
 export type { ProgressPatch } from './commands/set-progress.js';
 

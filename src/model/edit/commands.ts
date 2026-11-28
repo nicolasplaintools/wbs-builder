@@ -10,7 +10,7 @@ import { Rename } from './commands/rename.js';
 import { SetEffort } from './commands/set-effort.js';
 import { SetRough } from './commands/set-rough.js';
 import { SetSettings } from './commands/set-settings.js';
-import type { Effort, Settings } from './tree.js';
+import type { Effort, Settings } from '../tree.js';
 
 export type { Command } from './commands/command.js';
 export { History } from './history.js';

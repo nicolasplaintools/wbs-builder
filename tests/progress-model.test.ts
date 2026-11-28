@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ModelError, setView } from '../src/model/tree.js';
-import { clearProgress, markDone, reopen, setProgress } from '../src/model/progress-commands.js';
-import { remove } from '../src/model/commands.js';
+import { clearProgress, markDone, reopen, setProgress } from '../src/model/edit/progress-commands.js';
+import { remove } from '../src/model/edit/commands.js';
 import { asAct, sample } from './helpers.js';
 
 const pd = (value: number) => ({ value, unit: 'pd' as const });
@@ -118,7 +118,7 @@ test('PRG-model deleting an activity with progress and undoing it brings the pro
 });
 
 test('PRG-05 editing a node sets the name, the plan and the progress in one undo step', async () => {
-  const { editNode, subtreeSummary } = await import('../src/model/actions.js');
+  const { editNode, subtreeSummary } = await import('../src/model/edit/actions.js');
   const { tree, h, a, a1 } = sample();
   const steps = h.undoStack.length;
   assert.equal(editNode(h, a1, { name: 'Design it', effort: pd(4), actual: pd(1), remaining: pd(2) }), true);

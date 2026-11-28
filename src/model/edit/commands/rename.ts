@@ -1,4 +1,4 @@
-import { node, type Tree } from '../tree.js';
+import { node, type Tree } from '../../tree.js';
 import { requireName, type Command } from './command.js';
 
 export class Rename implements Command {

@@ -1,7 +1,7 @@
 // Cases from the "Test spec: WBS builder" doc (print). Test names start with the spec ID.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addElement } from '../src/model/commands.js';
+import { addElement } from '../src/model/edit/commands.js';
 import { pdfFileName, printHeading } from '../src/print/engine/meta.js';
 import { LARGE_SHEETS, MIN_TEXT_PT, PAPERS, plan, rowLetter, sheetSize, type Paper }
   from '../src/print/engine/tiling.js';

@@ -1,8 +1,8 @@
 // The printable chart: the same layout as on screen, drawn black on white with explicit attributes
 // (svg2pdf does not resolve CSS variables), cut into one small SVG per sheet.
 import { codes } from '../../model/numbering.js';
-import { progressOf, type Progress } from '../../model/progress.js';
-import { rollup } from '../../model/rollup.js';
+import { progressOf, type Progress } from '../../model/calc/progress.js';
+import { rollup } from '../../model/calc/rollup.js';
 import { node, type Tree, type View, type WbsNode } from '../../model/tree.js';
 import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, layout, type Placed } from '../../layout/layout.js';
 import { wrapText } from '../../present/text.js';

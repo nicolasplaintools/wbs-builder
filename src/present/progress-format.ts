@@ -1,7 +1,7 @@
 // Words and figures for the Progress view: the effort line of a box, its description for screen readers, and the
 // project summary in the toolbar.
-import { toUnit } from '../model/rollup.js';
-import type { Status, Progress } from '../model/progress.js';
+import { toUnit } from '../model/calc/rollup.js';
+import type { Status, Progress } from '../model/calc/progress.js';
 import type { Unit, WbsNode } from '../model/tree.js';
 import { fmtNumber, unitName } from './format.js';
 import { ACT, DONE, EST } from '../model/vocab.js';
