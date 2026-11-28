@@ -1,9 +1,9 @@
 // Reads a native file: everything in it is untrusted and checked before it is trusted. Throws FileError with a readable
 // message.
-import { codes } from '../model/numbering.js';
+import { codes } from '../../model/numbering.js';
 import { cleanName, isUnit, node, validEffort, validHoursPerDay, type Effort, type Tree, type WbsNode }
-  from '../model/tree.js';
-import { ACT, ELEM, PLAN, PROG } from '../model/vocab.js';
+  from '../../model/tree.js';
+import { ACT, ELEM, PLAN, PROG } from '../../model/vocab.js';
 import { fail } from './file-error.js';
 import { FORMAT, VERSION } from './file-format.js';
 

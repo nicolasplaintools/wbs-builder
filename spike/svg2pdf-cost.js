@@ -1,7 +1,7 @@
 // Spike: where does svg2pdf spend its time? per call, or per node?
 import { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
-import { demoTree } from '../src/io/demo.js';
+import { demoTree } from '../src/files/samples/demo.js';
 import { buildPrintModel, tileSvg } from '../src/print/engine/svg.js';
 import regular from '../public/fonts/IBMPlexSansCondensed-Regular.ttf';
 

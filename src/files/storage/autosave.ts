@@ -1,6 +1,6 @@
 // Autosave: debounced writes of the serialized project to a key-value store (IndexedDB in the browser).
-import { parseFile, serialize, type WbsFile } from './file.js';
-import type { Tree } from '../model/tree.js';
+import { parseFile, serialize, type WbsFile } from '../formats/file.js';
+import type { Tree } from '../../model/tree.js';
 
 export interface Store { get(key: string): Promise<unknown>; put(key: string, value: unknown): Promise<unknown> }
 interface SavedRecord { savedAt: string; project: WbsFile }

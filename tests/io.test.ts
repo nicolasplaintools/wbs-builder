@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FileError, parseFile, serialize, toJson } from '../src/io/file.js';
-import { parseOutline, toOutline } from '../src/io/outline.js';
-import { createAutosave, memoryStore } from '../src/io/autosave.js';
+import { FileError, parseFile, serialize, toJson } from '../src/files/formats/file.js';
+import { parseOutline, toOutline } from '../src/files/formats/outline.js';
+import { createAutosave, memoryStore } from '../src/files/storage/autosave.js';
 import { codes } from '../src/model/numbering.js';
 import { rollup } from '../src/model/calc/rollup.js';
 import { asAct, asEl, byName, must, sample } from './helpers.js';

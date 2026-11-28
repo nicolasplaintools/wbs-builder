@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markDone, setProgress } from '../src/model/edit/progress-commands.js';
 import { setView } from '../src/model/tree.js';
-import { parseFile, parseFileChecked, serialize, toJson } from '../src/io/file.js';
+import { parseFile, parseFileChecked, serialize, toJson } from '../src/files/formats/file.js';
 import { asAct, sample } from './helpers.js';
 
 const pd = (value: number) => ({ value, unit: 'pd' as const });

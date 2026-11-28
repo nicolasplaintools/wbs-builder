@@ -89,7 +89,7 @@ export default tseslint.config(
   {
     // named constants instead of bare numbers where the logic lives; the drawing code (view, print, layout) is
     // mostly coordinates and sizes and is left out
-    files: ['src/model/**/*.ts', 'src/io/**/*.ts', 'src/app/**/*.ts'],
+    files: ['src/model/**/*.ts', 'src/files/**/*.ts', 'src/app/**/*.ts'],
     rules: {
       '@typescript-eslint/no-magic-numbers': ['error', {
         ignore: [-1, 0, 1, 2], ignoreArrayIndexes: true, ignoreDefaultValues: true, ignoreEnums: true,

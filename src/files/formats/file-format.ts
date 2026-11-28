@@ -1,5 +1,5 @@
 // The native file format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
-import type { View, WbsNode } from '../model/tree.js';
+import type { View, WbsNode } from '../../model/tree.js';
 
 export interface WbsFile {
   format: string;

@@ -1,8 +1,8 @@
 // Native .wbs.json format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...]}
 // Progress is optional: an activity may carry "actual" and "remaining", the project a "view"; plan-only files stay as
 // they were.
-import { node, subtreeIds, type Tree } from '../model/tree.js';
-import { ACT, PROG } from '../model/vocab.js';
+import { node, subtreeIds, type Tree } from '../../model/tree.js';
+import { ACT, PROG } from '../../model/vocab.js';
 import { FORMAT, VERSION, type WbsFile } from './file-format.js';
 import { FileParser } from './file-parser.js';
 

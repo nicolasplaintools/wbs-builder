@@ -5,11 +5,11 @@ import { addActivity, addElement, move, remove, setRough } from '../src/model/ed
 import { kind, node, ModelError, cleanName, canSetRough } from '../src/model/tree.js';
 import { rollup } from '../src/model/calc/rollup.js';
 import { fmtElementTotal } from '../src/present/format.js';
-import { parseFile, serialize, toJson } from '../src/io/file.js';
-import { parseOutline, toOutline } from '../src/io/outline.js';
+import { parseFile, serialize, toJson } from '../src/files/formats/file.js';
+import { parseOutline, toOutline } from '../src/files/formats/outline.js';
 import { asEl, byName, must } from './helpers.js';
 import { parseEffortInput } from '../src/model/calc/effort.js';
-import { createAutosave, memoryStore } from '../src/io/autosave.js';
+import { createAutosave, memoryStore } from '../src/files/storage/autosave.js';
 import { editNode } from '../src/model/edit/actions.js';
 import { pd, fresh, total, sampleTree } from './spec-helpers.js';
 

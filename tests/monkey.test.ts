@@ -13,8 +13,8 @@ import { hoursOf, rollup } from '../src/model/calc/rollup.js';
 import {
   ModelError, createTree, node, parentOf, setCollapsed, setView, subtreeIds, type Effort, type Tree, type Unit,
 } from '../src/model/tree.js';
-import { parseFile, serialize, toJson, type WbsFile } from '../src/io/file.js';
-import { parseOutline, toOutline } from '../src/io/outline.js';
+import { parseFile, serialize, toJson, type WbsFile } from '../src/files/formats/file.js';
+import { parseOutline, toOutline } from '../src/files/formats/outline.js';
 import { layout } from '../src/layout/layout.js';
 import { dropTarget, type DropTarget } from '../src/chart/drop.js';
 import { collapseOneLevel, expandOneLevel } from '../src/model/levels.js';

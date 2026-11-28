@@ -7,7 +7,7 @@ import { rollup, toUnit } from '../src/model/calc/rollup.js';
 import { codes } from '../src/model/numbering.js';
 import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src/model/levels.js';
 import { fmtTotal, fmtEffort } from '../src/present/format.js';
-import { serialize } from '../src/io/file.js';
+import { serialize } from '../src/files/formats/file.js';
 import { asAct, asEl } from './helpers.js';
 import { pd, ph, fresh, total } from './spec-helpers.js';
 

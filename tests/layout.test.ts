@@ -5,7 +5,7 @@ import { collapseOneLevel, expandOneLevel, maxDepth, visibleDepth } from '../src
 import { createTree, setCollapsed } from '../src/model/tree.js';
 import { estimateLines, layout, type LayoutResult, type Placed } from '../src/layout/layout.js';
 import { asEl, nodesOf, sample } from './helpers.js';
-import { demoTree } from '../src/io/demo.js';
+import { demoTree } from '../src/files/samples/demo.js';
 
 const overlaps = (a: Placed, b: Placed): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
   && b.y < a.y + a.h;

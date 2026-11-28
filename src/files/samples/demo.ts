@@ -1,6 +1,6 @@
-import { History, addActivity, addElement } from '../model/edit/commands.js';
-import { createTree, type Tree } from '../model/tree.js';
-import { PD, PH } from '../model/vocab.js';
+import { History, addActivity, addElement } from '../../model/edit/commands.js';
+import { createTree, type Tree } from '../../model/tree.js';
+import { PD, PH } from '../../model/vocab.js';
 
 const ELEMENT_SHARE = 0.15; // of the nodes are elements, the rest activities
 const CHILDREN = 4; // per element

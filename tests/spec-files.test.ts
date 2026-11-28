@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type ElementNode } from '../src/model/tree.js';
 import { codes } from '../src/model/numbering.js';
-import { parseFile, serialize, toJson } from '../src/io/file.js';
-import { parseOutline } from '../src/io/outline.js';
+import { parseFile, serialize, toJson } from '../src/files/formats/file.js';
+import { parseOutline } from '../src/files/formats/outline.js';
 import { asAct, must, nodesOf } from './helpers.js';
 import { type Raw, pd, total, sampleTree } from './spec-helpers.js';
 
