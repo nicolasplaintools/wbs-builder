@@ -1,53 +1,20 @@
-// Pointer, wheel and key input of the chart: pan, pinch, wheel zoom, node dragging with its drop indicator.
-// It knows nothing about drawing; the chart gives it a host to read and change the view.
-import { node, type Tree } from '../../model/tree.js';
-import type { LayoutResult } from '../../layout/layout.js';
-import { indicatorShape } from './drop-indicator.js';
-import type { DragState } from './drag-state.js';
-import { dropTarget, type DropTarget } from './drop.js';
+// Pointer, wheel and key input of the chart: pan, pinch, wheel zoom, and the presses that node-drag.ts may turn into
+// a drag. It knows nothing about drawing; the chart gives it a host to read and change the view.
 import { gestureOf, panBy, zoomAt, type Viewport } from '../viewport.js';
+import type { DragState } from './drag-state.js';
+import type { InputHost } from './input-host.js';
+import { NodeDrag } from './node-drag.js';
 
-const DRAG_THRESHOLD = 5; // px a mouse must travel before a press becomes a drag
-const LONG_PRESS = 400; // ms a finger must rest on a node to drag it instead of panning
-const TOUCH_SLOP = 8; // px a finger may wander and still count as resting
+export type { InputHost } from './input-host.js';
+
 const ARROW_PAN = 60; // px one arrow key press scrolls the chart
 const ARROWS: Record<string, [number, number] | undefined> = { ArrowLeft: [ARROW_PAN, 0],
   ArrowRight: [-ARROW_PAN, 0], ArrowUp: [0, ARROW_PAN], ArrowDown: [0, -ARROW_PAN] };
-const EDGE_ZONE = 48; // px from an edge within which a drag scrolls the chart
-const EDGE_STEP = 12; // px per frame it scrolls
-
-export interface InputHost {
-  svg: SVGElement;
-  ghost: HTMLElement;
-  tip: HTMLElement;
-  indicatorLayer: SVGElement;
-  tree: () => Tree | null;
-  result: () => LayoutResult | null;
-  viewport: () => Viewport;
-  applyViewport: (vp: Viewport) => void;
-  markTouched: () => void;
-  size: () => { w: number; h: number };
-  selected: () => string | null;
-  select: (id: string | null, o?: { scrollIntoView?: boolean }) => void;
-  setDragId: (id: string | null) => void;
-  refresh: () => void;
-  notify: () => void;
-  onToggleCollapse: ((id: string) => void) | undefined;
-  onActivate: ((id: string) => void) | undefined;
-  onDrop: ((id: string, target: DropTarget) => void) | undefined;
-  onRefused: ((reason: string) => void) | undefined;
-}
-
 type Gesture = ReturnType<typeof gestureOf>;
 const idOf = (target: EventTarget | null): string | undefined =>
   (target as Element).closest<SVGElement>('[data-id]')?.dataset['id'];
 
-// which way to scroll for a pointer at `at` along a side `length` long
-const edgeStep = (at: number, length: number): number =>
-  at < EDGE_ZONE ? EDGE_STEP : at > length - EDGE_ZONE ? -EDGE_STEP : 0;
-
 export class ChartInput {
-  justDragged = false; // a drag has just ended: the node's menu stays away until the next press
   private readonly pointers = new Map<string | number, [number, number]>(); // pointers that are panning / pinching
   private last: Gesture | null = null;
   private moved = false;
@@ -58,9 +25,15 @@ export class ChartInput {
   // claim to be.
   private mouseHeld = false;
   private downId = 0;
-  private drag: DragState | null = null;
+  private readonly nodeDrag: NodeDrag;
 
   constructor(private readonly host: InputHost) {
+    this.nodeDrag = new NodeDrag(host, {
+      capture: () => this.capture(this.downId),
+      markMoved: () => {
+        this.moved = true;
+      },
+    });
     this.bindWheelAndPointers();
     this.bindClicks();
     this.bindKeys();
@@ -99,17 +72,16 @@ export class ChartInput {
   }
 
   get dragging(): boolean {
-    return !!this.drag?.active;
+    return this.nodeDrag.active;
+  }
+
+  get justDragged(): boolean {
+    return this.nodeDrag.justDragged;
   }
 
   private local(e: { clientX: number; clientY: number }): [number, number] {
     const r = this.host.svg.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
-  }
-
-  private toWorld([x, y]: [number, number]): [number, number] {
-    const vp = this.host.viewport();
-    return [(x - vp.tx) / vp.scale, (y - vp.ty) / vp.scale];
   }
 
   private key(e: PointerEvent): string | number {
@@ -164,123 +136,11 @@ export class ChartInput {
     this.host.svg.classList.add('panning');
   }
 
-  // -- node dragging --
-
-  private updateDrag(): void {
-    const { drag, host } = this;
-    if (!drag) {
-      return;
-    }
-    const [lx, ly] = drag.pos;
-    host.ghost.style.transform = `translate(${lx + 14}px, ${ly + 14}px)`;
-    drag.target = dropTarget(host.tree()!, host.result()!, drag.id, this.toWorld(drag.pos));
-    host.indicatorLayer.replaceChildren(...(drag.target ? [indicatorShape(drag.target)] : []));
-    this.showRefusal(drag.target, drag.pos);
-  }
-
-  // why the node cannot be dropped here, beside the pointer
-  private showRefusal(target: DropTarget | null, [lx, ly]: [number, number]): void {
-    const { tip } = this.host;
-    const refused = target && !target.ok;
-    tip.hidden = !refused;
-    if (refused) {
-      tip.textContent = target.reason ?? '';
-      tip.style.transform = `translate(${lx + 14}px, ${ly + 44}px)`;
-    }
-  }
-
-  // while dragging near an edge the chart scrolls on its own, so far-away targets stay reachable
-  private readonly autoPan = (): void => {
-    const { drag } = this;
-    if (!drag?.active) {
-      return;
-    }
-    this.scrollNearEdge(drag.pos);
-    drag.raf = requestAnimationFrame(this.autoPan);
-  };
-
-  private scrollNearEdge([x, y]: [number, number]): void {
-    const { host } = this;
-    const { w, h } = host.size();
-    const dx = edgeStep(x, w);
-    const dy = edgeStep(y, h);
-    if (dx || dy) {
-      host.applyViewport(panBy(host.viewport(), dx, dy));
-      this.updateDrag();
-    }
-  }
-
-  private activateDrag(): void {
-    const { drag, host } = this;
-    if (!drag || drag.active) {
-      return;
-    }
-    if (drag.id === host.tree()!.rootId) { // the project root cannot move
-      this.drag = null;
-      return;
-    }
-    drag.active = true;
-    this.capture(this.downId);
-    host.setDragId(drag.id);
-    this.moved = true;
-    host.select(drag.id, { scrollIntoView: false });
-    this.showDragVisuals(drag.id);
-    this.updateDrag();
-    drag.raf = requestAnimationFrame(this.autoPan);
-  }
-
-  // the name that follows the pointer, and the dragging cursor
-  private showDragVisuals(id: string): void {
-    const { host } = this;
-    host.ghost.textContent = node(host.tree()!, id).name;
-    host.ghost.hidden = false;
-    host.svg.classList.add('dragging');
-  }
-
-  private hideDragVisuals(): void {
-    const { host } = this;
-    host.ghost.hidden = true;
-    host.tip.hidden = true;
-    host.indicatorLayer.replaceChildren();
-    host.svg.classList.remove('dragging');
-  }
-
-  private endDrag({ drop }: { drop: boolean }): void {
-    const { drag, host } = this;
-    if (!drag) {
-      return;
-    }
-    clearTimeout(drag.timer);
-    cancelAnimationFrame(drag.raf!);
-    this.drag = null;
-    if (!drag.active) {
-      return;
-    }
-    this.justDragged = true;
-    host.setDragId(null);
-    this.hideDragVisuals();
-    host.refresh();
-    if (drop && drag.target) {
-      this.drop(drag.id, drag.target);
-    }
-  }
-
-  private drop(id: string, target: DropTarget): void {
-    if (!target.ok) {
-      this.host.onRefused?.(target.reason ?? '');
-    }
-    else if (!target.noop) {
-      this.host.onDrop?.(id, target);
-    }
-  }
-
   // -- pointer --
 
   private onPointerDown(e: PointerEvent): void {
     this.beginPress(e);
-    if (this.drag) { // a second finger cancels a drag
-      this.endDrag({ drop: false });
-    }
+    this.nodeDrag.end({ drop: false }); // a second finger cancels a drag
     const id = idOf(e.target);
     if (e.pointerType === 'mouse') {
       this.mouseDown(e, id);
@@ -295,8 +155,8 @@ export class ChartInput {
     this.host.svg.focus({ preventScroll: true });
     this.downId = e.pointerId;
     this.moved = false;
-    if (this.justDragged) {
-      this.justDragged = false;
+    if (this.nodeDrag.justDragged) {
+      this.nodeDrag.justDragged = false;
       this.host.notify();
     }
   }
@@ -309,8 +169,7 @@ export class ChartInput {
   // touch: rest on a node to drag it, move at once to pan
   private touchDown(e: PointerEvent, id: string | undefined): void {
     if (id && !this.pointers.size) {
-      this.drag = this.pendingDrag(e, id, true);
-      this.drag.timer = setTimeout(() => this.activateDrag(), LONG_PRESS);
+      this.nodeDrag.begin(this.pendingDrag(e, id, true));
     }
     else {
       this.startPan(e);
@@ -323,53 +182,20 @@ export class ChartInput {
     }
     this.mouseHeld = true;
     if (id && !this.spaceDown) { // a press on a node may become a drag; a plain click selects it
-      this.drag = this.pendingDrag(e, id, false);
+      this.nodeDrag.begin(this.pendingDrag(e, id, false));
       return; // no pointer capture yet: a plain click must still reach the node
     }
     this.startPan(e);
   }
 
   private onPointerMove(e: PointerEvent): void {
-    const { drag } = this;
-    if (drag && drag.pointerId === this.key(e)) {
-      this.moveDrag(drag, e);
+    if (this.nodeDrag.follows(this.key(e))) {
+      if (this.nodeDrag.move(e, this.local(e))) {
+        this.startPan(e);
+      }
     }
     else if (this.pointers.has(this.key(e))) {
       this.movePan(e);
-    }
-  }
-
-  private moveDrag(drag: DragState, e: PointerEvent): void {
-    drag.pos = this.local(e);
-    if (drag.active) {
-      this.updateDrag();
-      return;
-    }
-    const dist = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
-    if (drag.touch) {
-      this.checkLongPress(drag, e, dist);
-    }
-    else if (dist > DRAG_THRESHOLD) {
-      this.startMouseDrag(drag, e);
-    }
-  }
-
-  private startMouseDrag(drag: DragState, e: PointerEvent): void {
-    if (drag.id === this.host.tree()!.rootId) { // the project root cannot move: grabbing it pans the view
-      this.drag = null;
-      this.startPan(e);
-    }
-    else {
-      this.activateDrag();
-    }
-  }
-
-  // a finger that moves before the long press is panning
-  private checkLongPress(drag: DragState, e: PointerEvent, dist: number): void {
-    if (dist > TOUCH_SLOP) {
-      clearTimeout(drag.timer);
-      this.drag = null;
-      this.startPan(e);
     }
   }
 
@@ -401,8 +227,8 @@ export class ChartInput {
     if (e.pointerType === 'mouse') {
       this.mouseHeld = false;
     }
-    if (this.drag && this.drag.pointerId === this.key(e)) {
-      this.endDrag({ drop: !cancelled });
+    if (this.nodeDrag.follows(this.key(e))) {
+      this.nodeDrag.end({ drop: !cancelled });
     }
     else {
       this.endPan(e);
@@ -439,8 +265,8 @@ export class ChartInput {
       e.preventDefault();
       return;
     }
-    if (e.key === 'Escape' && this.drag?.active) {
-      this.endDrag({ drop: false });
+    if (e.key === 'Escape' && this.nodeDrag.active) {
+      this.nodeDrag.end({ drop: false });
       return;
     }
     if (!this.host.selected()) { // with a selection the arrows belong to node navigation
