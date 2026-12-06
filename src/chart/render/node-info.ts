@@ -20,17 +20,24 @@ export interface NodeInfo {
   hoursPerDay: number;
   chevron: boolean;
   progress?: Progress | undefined; // set in the Progress view
+  risk?: number | undefined; // the highest open risk score of the node and what is below it; none: no open risk
 }
 
 // what the sheet around a node adds to the node itself
-export interface InfoInput { code: string; roll: Roll; progress: Progress | undefined; showActivities: boolean }
+export interface InfoInput {
+  code: string;
+  roll: Roll;
+  progress: Progress | undefined;
+  risk: number | undefined;
+  showActivities: boolean;
+}
 
-export function nodeInfo(tree: Tree, n: WbsNode, { code, roll, progress, showActivities }: InfoInput): NodeInfo {
+export function nodeInfo(tree: Tree, n: WbsNode, { code, roll, progress, risk, showActivities }: InfoInput): NodeInfo {
   const hasElems = n.type === ELEM && n.children.some((c) => tree.nodes[c]?.type === ELEM);
   const hasActs = n.type === ELEM && n.children.length > 0 && !hasElems;
   const { displayUnit: unit, hoursPerDay } = tree.settings;
   return { code, hours: roll.hours, incomplete: roll.incomplete, rough: roll.rough, unit, hoursPerDay,
-    chevron: hasElems || (hasActs && showActivities), progress };
+    chevron: hasElems || (hasActs && showActivities), progress, risk };
 }
 
 export const unitFor = (n: WbsNode, info: NodeInfo): Unit => progressUnit(n, info.unit);

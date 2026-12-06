@@ -10,6 +10,7 @@ import './e2e/text.js';
 import './e2e/misc.js';
 import './e2e/drag.js';
 import './e2e/progress.js';
+import './e2e/risks.js';
 
 await browser.close();
 server.close();

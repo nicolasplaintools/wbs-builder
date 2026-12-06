@@ -14,12 +14,14 @@ import { EdgeSync } from './render/edge-sync.js';
 import type { ChartOptions, Preview } from './chart-types.js';
 import { fit, reveal, zoomAt, type Size, type Viewport } from './viewport.js';
 import { PROG } from '../model/vocab.js';
+import { exposure } from '../model/calc/risk.js';
 
 interface NodeView { g: SVGGElement; sig: string }
 interface NodeData {
   totals: ReturnType<typeof rollup>;
   code: ReturnType<typeof codes>;
   progress: ReturnType<typeof progressOf> | null;
+  risk: ReturnType<typeof exposure>;
 }
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -111,7 +113,7 @@ class ChartView {
   private describeNode(t: Tree, res: LayoutResult, p: Placed, data: NodeData): { d: Drawable; state: NodeState } {
     const n = node(t, p.id);
     const info = nodeInfo(t, n, { code: data.code.get(p.id)!, roll: data.totals.get(p.id)!,
-      progress: data.progress?.get(p.id), showActivities: this.options.showActivities });
+      progress: data.progress?.get(p.id), risk: data.risk.get(p.id), showActivities: this.options.showActivities });
     const d: Drawable = { p, n, info };
     const state: NodeState = { aria: ariaFor(t, res, d), selected: p.id === this.selectedId,
       dim: p.id === this.cutNode || p.id === this.dragId };
@@ -143,7 +145,7 @@ class ChartView {
 
   private syncNodes(t: Tree, res: LayoutResult): void {
     const progress = t.view === PROG ? progressOf(t) : null;
-    const data: NodeData = { totals: rollup(t), code: codes(t), progress };
+    const data: NodeData = { totals: rollup(t), code: codes(t), progress, risk: exposure(t) };
     for (const p of res.nodes.values()) {
       const { d, state } = this.describeNode(t, res, p, data);
       this.syncNode(d, state);

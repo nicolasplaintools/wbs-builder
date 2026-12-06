@@ -7,6 +7,7 @@ import { PD, PH } from '../model/vocab.js';
 interface SettingsDeps {
   get: () => Settings;
   apply: (patch: Partial<Settings>) => void;
+  onOpen: () => void; // so the other side panel can step aside
 }
 
 export class SettingsPanel {
@@ -67,6 +68,10 @@ export class SettingsPanel {
     });
   }
 
+  hide(): void {
+    this.setOpen(false);
+  }
+
   private closePanel(): void {
     this.setOpen(false);
     this.toggle.focus();
@@ -76,6 +81,7 @@ export class SettingsPanel {
     this.el.hidden = !open;
     this.toggle.setAttribute('aria-expanded', String(open));
     if (open) {
+      this.deps.onOpen();
       this.refresh();
       this.hours.focus();
     }

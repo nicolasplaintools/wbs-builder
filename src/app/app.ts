@@ -1,7 +1,7 @@
 // The running application: the project (tree and its undo history), the panels around it, and the operations that
 // keep them in step. Keyboard, toolbar and startup are in their own modules and work through this object.
 import { addChildActivity, addChildElement, deleteNode, editNode } from '../model/edit-commands/actions.js';
-import { History, move, setSettings } from '../model/edit-commands/commands.js';
+import { History, move } from '../model/edit-commands/commands.js';
 import { assumedActual, clearProgress, markDone, reopen } from '../model/edit-commands/progress-commands.js';
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
 import { Bar } from '../ui/bar.js';
@@ -11,9 +11,9 @@ import { byId as $ } from '../ui/dom.js';
 import { fmtEffort } from '../present/format.js';
 import { createOverlays } from '../panels/overlays.js';
 import { createPrintPanel } from '../print/dialog/print-panel.js';
-import { SettingsPanel } from '../panels/settings-panel.js';
 import { FileActions } from './file-actions.js';
 import { Readouts, openAutosave, showViewport } from './readouts.js';
+import { createSidePanels } from './side-panels.js';
 import { TabWatcher } from './tabs.js';
 
 type Overlays = ReturnType<typeof createOverlays>;
@@ -61,10 +61,7 @@ export class App {
       projectName: node(this.tree, this.tree.rootId).name,
     }),
   });
-  readonly settingsPanel = new SettingsPanel($('side'), $('settings'), {
-    get: () => this.tree.settings,
-    apply: (patch) => this.attempt(() => this.history.execute(setSettings(patch))),
-  });
+  readonly panels = createSidePanels(this);
   readonly files = new FileActions({
     bar: this.bar,
     getTree: () => this.tree,
@@ -107,8 +104,11 @@ export class App {
     if (this.printPanel.isOpen) {
       this.printPanel.refresh();
     }
-    if (this.settingsPanel.isOpen) {
-      this.settingsPanel.refresh();
+    if (this.panels.settings.isOpen) {
+      this.panels.settings.refresh();
+    }
+    if (this.panels.risks.isOpen) {
+      this.panels.risks.refresh();
     }
   }
 

@@ -3,6 +3,7 @@ import { element, parentOf, type Kind, type Tree, type WbsNode } from '../../mod
 import type { LayoutResult, Placed } from '../../layout/layout.js';
 import { fmtEffort, fmtElementTotal, fmtTotal } from '../../present/format.js';
 import { progressDescription } from '../../present/progress-format.js';
+import { riskLevel } from '../../model/risks.js';
 import { ACT, ELEM, PP } from '../../model/vocab.js';
 import { unitFor, type Drawable, type NodeInfo } from './node-info.js';
 
@@ -31,7 +32,8 @@ function ariaLabel(p: Placed, n: WbsNode, info: NodeInfo): string {
   const roughKind = p.kind === PP ? ' (rough estimate)' : ' (includes rough estimates)';
   const roughNote = info.rough ? roughKind : '';
   const shownTotal = total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : '';
-  return `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}`;
+  const risk = info.risk === undefined ? '' : `, risk exposure ${info.risk} (${riskLevel(info.risk)})`;
+  return `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}${risk}`;
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size

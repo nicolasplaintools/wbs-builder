@@ -68,3 +68,15 @@ export function checkedFields(f: Fields): Fields {
   }
   return out;
 }
+
+// how a score is called: up to RISK_LOW_MAX low, up to RISK_MEDIUM_MAX medium, above that high
+const RISK_LOW_MAX = 6;
+const RISK_MEDIUM_MAX = 12;
+export type RiskLevel = 'low' | 'medium' | 'high';
+
+export function riskLevel(score: number): RiskLevel {
+  if (score <= RISK_LOW_MAX) {
+    return 'low';
+  }
+  return score <= RISK_MEDIUM_MAX ? 'medium' : 'high';
+}
