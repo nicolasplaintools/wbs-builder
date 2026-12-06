@@ -7,7 +7,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 const WORD_GROUPS = [
   { from: 'src/model/vocab.ts', props: 'type|kind|view|unit|displayUnit|status',
     words: ['activity', 'element', 'project', 'summary', 'workPackage', 'planningPackage', 'plan', 'progress', 'ph',
-      'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate'] },
+      'pd', 'notStarted', 'inProgress', 'done', 'needsEstimate', 'open', 'mitigated', 'closed'] },
   { from: 'src/print/engine/words.ts', props: 'mode|scope|content|orientation|scaleMode',
     words: ['branch', 'whole', 'full', 'effort', 'names', 'landscape', 'portrait', 'fit', 'fixed'] },
 ];

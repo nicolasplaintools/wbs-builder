@@ -26,11 +26,24 @@ export interface ActivityNode {
 export type WbsNode = ElementNode | ActivityNode;
 export interface Settings { hoursPerDay: number; displayUnit: Unit }
 export type View = 'plan' | 'progress';
+export type RiskStatus = 'open' | 'mitigated' | 'closed';
+// a risk of one node; its score (probability x impact) is derived, never stored
+export interface Risk {
+  id: string;
+  nodeId: string;
+  title: string;
+  probability: number; // 1..RISK_SCALE
+  impact: number; // 1..RISK_SCALE
+  status: RiskStatus;
+  response: string; // what is done about it; '' when nothing
+  owner: string; // '' when nobody
+}
 export interface Tree {
   settings: Settings;
   nodes: Record<string, WbsNode | undefined>;
   rootId: string;
   view: View; // what the chart shows; saved with the project but not an undo step
+  risks: Risk[]; // the risk register, in the order it was made
   seq: number;
   parents: Map<string, string>;
 }
@@ -51,6 +64,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
     nodes: {},
     rootId: '',
     view: PLAN,
+    risks: [],
     seq: 0,
     parents: new Map(), // id -> parent id; derived, rebuilt on load, never saved
   };
@@ -231,7 +245,11 @@ export function detach(tree: Tree, id: string): { pid: string; index: number } {
   return { pid, index };
 }
 
-export interface Removed { at: { pid: string; index: number }; records: { n: WbsNode; pid: string | null }[] }
+export interface Removed {
+  at: { pid: string; index: number };
+  records: { n: WbsNode; pid: string | null }[];
+  risks: { risk: Risk; index: number }[]; // the risks of the removed nodes, with their place in the register
+}
 
 // takes a node out of the table (the key goes, not just the value)
 export function dropNode(tree: Tree, id: string): void {
@@ -246,10 +264,13 @@ export function removeSubtree(tree: Tree, id: string): Removed {
     dropNode(tree, i);
     tree.parents.delete(i);
   }
-  return { at, records };
+  const gone = new Set(ids);
+  const risks = tree.risks.flatMap((risk, index) => (gone.has(risk.nodeId) ? [{ risk, index }] : []));
+  tree.risks = tree.risks.filter((r) => !gone.has(r.nodeId));
+  return { at, records, risks };
 }
 
-export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
+export function restoreSubtree(tree: Tree, { at, records, risks }: Removed): void {
   for (const { n, pid } of records) {
     tree.nodes[n.id] = n;
     if (pid !== null) {
@@ -257,6 +278,9 @@ export function restoreSubtree(tree: Tree, { at, records }: Removed): void {
     }
   }
   element(tree, at.pid).children.splice(at.index, 0, records[0].n.id);
+  for (const { risk, index } of risks) {
+    tree.risks.splice(index, 0, risk); // ascending, so each goes back where it was
+  }
 }
 
 export function setCollapsed(tree: Tree, id: string, collapsed: boolean): void {

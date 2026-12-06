@@ -24,3 +24,8 @@ export const TODO = 'notStarted';
 export const WIP = 'inProgress';
 export const DONE = 'done';
 export const EST = 'needsEstimate';
+
+// risk statuses
+export const OPEN = 'open';
+export const MITIGATED = 'mitigated';
+export const CLOSED = 'closed';

@@ -1,5 +1,6 @@
 // The JSON Schema (draft 2020-12) of the native file, built from the model's own constants so it follows the code.
 // It states the shape only; the structural rules (see STRUCTURE_RULES in ai-prompt.ts) are checked by the file parser.
+import { RISK_MAX, RISK_MIN, RISK_STATUSES } from '../../model/risks.js';
 import { MAX_HOURS_PER_DAY, NAME_MAX, UNITS } from '../../model/tree.js';
 import { ACT, ELEM, PLAN, PROG } from '../../model/vocab.js';
 import { FORMAT, VERSION } from '../formats/file-format.js';
@@ -42,6 +43,23 @@ const activity = {
   additionalProperties: false,
 };
 
+const rating = { type: 'integer', minimum: RISK_MIN, maximum: RISK_MAX };
+const risk = {
+  type: 'object',
+  properties: {
+    id,
+    nodeId: id,
+    title: name,
+    probability: rating,
+    impact: rating,
+    status: { enum: [...RISK_STATUSES] },
+    response: { type: 'string', maxLength: NAME_MAX },
+    owner: { type: 'string', maxLength: NAME_MAX },
+  },
+  required: ['id', 'nodeId', 'title', 'probability', 'impact'],
+  additionalProperties: false,
+};
+
 const project = {
   type: 'object',
   properties: {
@@ -68,9 +86,10 @@ export function wbsSchema(): Record<string, unknown> {
         minItems: 1,
         items: { oneOf: [{ $ref: '#/$defs/element' }, { $ref: '#/$defs/activity' }] },
       },
+      risks: { type: 'array', items: { $ref: '#/$defs/risk' } },
     },
     required: ['format', 'version', 'project', 'nodes'],
     additionalProperties: false,
-    $defs: { effort, project, element, activity },
+    $defs: { effort, project, element, activity, risk },
   };
 }

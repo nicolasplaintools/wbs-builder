@@ -6,6 +6,7 @@ import { cleanName, isUnit, node, validEffort, validHoursPerDay, type Effort, ty
 import { ACT, ELEM, PLAN, PROG } from '../../model/vocab.js';
 import { fail } from './file-error.js';
 import { FORMAT, VERSION } from './file-format.js';
+import { parseRisks } from './risk-parser.js';
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -51,6 +52,7 @@ function emptyTree(project: Rec, nodeCount: number): Tree {
     nodes: {},
     rootId: typeof rootId === 'string' ? rootId : '',
     view: project['view'] === PROG ? PROG : PLAN,
+    risks: [],
     seq: nodeCount,
     parents: new Map(),
   };
@@ -83,27 +85,29 @@ function checkMix(tree: Tree, n: ElementNode, activities: number): void {
 }
 
 // checks that this is a file of this version, with a project and a node list
-function readFile(input: unknown): { project: Rec; nodes: unknown[] } {
+function readFile(input: unknown): { project: Rec; nodes: unknown[]; risks: unknown } {
   const data = readJson(input);
   if (!isRec(data) || data['format'] !== FORMAT) {
     fail('This is not a WBS file.');
   }
   checkVersion(data['version']);
-  const { project, nodes } = data;
+  const { project, nodes, risks } = data;
   if (!isRec(project) || !Array.isArray(nodes)) {
     fail('The file is missing its project or nodes.');
   }
-  return { project, nodes: nodes as unknown[] };
+  return { project, nodes: nodes as unknown[], risks };
 }
 
 export class FileParser {
   private readonly tree: Tree;
   private readonly list: unknown[];
+  private readonly risks: unknown;
   private readonly dropped: string[] = []; // nodes whose invalid progress values were ignored
 
   constructor(input: unknown) {
-    const { project, nodes } = readFile(input);
+    const { project, nodes, risks } = readFile(input);
     this.list = nodes;
+    this.risks = risks;
     this.tree = emptyTree(project, nodes.length);
   }
 
@@ -117,6 +121,7 @@ export class FileParser {
       fail('The project root is missing.');
     }
     this.linkTree();
+    this.tree.risks = parseRisks(this.tree, this.risks);
     return { tree, warnings: this.warnings() };
   }
 

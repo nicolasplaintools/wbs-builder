@@ -1,7 +1,8 @@
 // The prompt fragment that tells any AI tool how to write a WBS file this app can open. The constants come from the
 // code; the example is a real file that the tests load.
+import { RISK_MAX, RISK_MIN, RISK_STATUSES } from '../../model/risks.js';
 import { NAME_MAX, UNITS } from '../../model/tree.js';
-import { ACT, ELEM, PD, PH } from '../../model/vocab.js';
+import { ACT, ELEM, OPEN, PD, PH } from '../../model/vocab.js';
 import { FORMAT, VERSION, type WbsFile } from '../formats/file-format.js';
 import { wbsSchema } from './file-schema.js';
 
@@ -17,6 +18,10 @@ export const EXAMPLE: WbsFile = {
     { id: 'n4', type: ACT, name: 'Design home page', effort: { value: 3, unit: PD } },
     { id: 'n5', type: ACT, name: 'Design style guide', effort: { value: 12, unit: PH } },
   ],
+  risks: [
+    { id: 'r1', nodeId: 'n3', title: 'Third-party API changes', probability: 3, impact: 4, status: OPEN,
+      response: 'Pin the API version', owner: 'Dana' },
+  ],
 };
 
 const STRUCTURE_RULES = `- "nodes" is a flat list. "project.rootId" is the id of the single root package.
@@ -29,6 +34,10 @@ const STRUCTURE_RULES = `- "nodes" is a flat list. "project.rootId" is the id of
 - An effort is {"value": <number >= 0>, "unit": "${UNITS.join('" or "')}"} (${PH} = person-hours, ${PD} = person-days),
   or null when not estimated.
 - Names are one line, at most ${NAME_MAX} characters.
+- "risks" is optional: leave it out unless risks are asked for. A risk belongs to one node ("nodeId", any node of
+  the file) and has "id" (unique), "title", "probability" and "impact" (whole numbers ${RISK_MIN} to ${RISK_MAX}),
+  and optionally "status" (${RISK_STATUSES.map((s) => `"${s}"`).join(', ')}; default "${OPEN}"), "response" (what is
+  done about it) and "owner". Its score is probability x impact.
 - Do not add "actual", "remaining" or "view" unless progress is being reported.`;
 
 export function aiPrompt(): string {
@@ -37,7 +46,7 @@ export function aiPrompt(): string {
 Output only the JSON document: no markdown fence, no comments, no text before or after it.
 
 Format: {"format": "${FORMAT}", "version": ${VERSION}, "project": {"rootId", "hoursPerDay", "displayUnit"},
-"nodes": [...]}
+"nodes": [...], "risks": [...]}
 "hoursPerDay" is the length of a person-day in hours (usually 8); "displayUnit" is "${PH}" or "${PD}".
 
 Rules:
