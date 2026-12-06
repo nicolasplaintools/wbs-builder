@@ -1,5 +1,6 @@
 import type { Risk, Tree } from '../../tree.js';
 import { checkedFields, risk } from '../../risks.js';
+import { requireMember } from '../../team.js';
 import type { Command } from '../command.js';
 
 export type RiskPatch = Partial<Omit<Risk, 'id' | 'nodeId'>>;
@@ -13,6 +14,9 @@ export class EditRisk implements Command {
   do(t: Tree): void {
     const r = risk(t, this.target);
     const next = checkedFields(this.patch);
+    if (next.owner) {
+      requireMember(t, next.owner);
+    }
     this.before = { ...r };
     Object.assign(r, next);
   }

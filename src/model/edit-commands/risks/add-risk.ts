@@ -1,6 +1,7 @@
 import { ModelError, node, type Risk, type Tree } from '../../tree.js';
 import { OPEN } from '../../vocab.js';
 import { checkedFields, newRiskId } from '../../risks.js';
+import { requireMember } from '../../team.js';
 import type { Command } from '../command.js';
 
 export type NewRisk = Pick<Risk, 'title' | 'probability' | 'impact'>
@@ -21,6 +22,9 @@ export class AddRisk implements Command {
     const f = checkedFields(this.fields);
     if (f.title === undefined || f.probability === undefined || f.impact === undefined) {
       throw new ModelError('A risk needs a title, a probability and an impact.');
+    }
+    if (f.owner) {
+      requireMember(t, f.owner);
     }
     this.made ??= {
       id: newRiskId(t), nodeId: this.nodeId, title: f.title, probability: f.probability, impact: f.impact,

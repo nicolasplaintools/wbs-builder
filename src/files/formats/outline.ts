@@ -65,8 +65,8 @@ class OutlineParser {
   private readonly roughLine = new Map<string, number>(); // package id -> line that gave it a rough estimate
 
   constructor({ hoursPerDay = 8, displayUnit = PD }: Partial<Settings>) {
-    this.tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: PLAN, risks: [], seq: 0,
-      parents: new Map() };
+    this.tree = { settings: { hoursPerDay, displayUnit }, nodes: {}, rootId: '', view: PLAN, risks: [], team: [],
+      seq: 0, parents: new Map() };
   }
 
   parse(text: string): void {

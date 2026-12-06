@@ -25,6 +25,6 @@ export function riskRows(tree: Tree, rootId: string): PrintRisk[] {
   return tree.risks.filter((r) => printed.has(r.nodeId))
     .map((r) => ({ score: riskScore(r), level: riskLevel(riskScore(r)), probability: r.probability, impact: r.impact,
       title: r.title, node: `${code.get(r.nodeId) ?? ''} ${tree.nodes[r.nodeId]?.name ?? ''}`.trim(), status: r.status,
-      owner: r.owner, response: r.response }))
+      owner: tree.team.find((m) => m.id === r.owner)?.name ?? '', response: r.response }))
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.score - a.score); // stable: register order
 }

@@ -21,6 +21,17 @@ function riskId(raw: unknown, seen: Set<string>): string {
   return raw['id'];
 }
 
+// the id of a team member of the file, or '' when the risk has no owner
+function ownerOf(tree: Tree, riskId: string, raw: unknown): string {
+  if (raw === undefined || raw === null || raw === '') {
+    return '';
+  }
+  if (typeof raw !== 'string' || !tree.team.some((m) => m.id === raw)) {
+    return fail(`Risk ${riskId} has an owner who is not in the team.`);
+  }
+  return raw;
+}
+
 function parseRisk(tree: Tree, raw: unknown, seen: Set<string>): Risk {
   const id = riskId(raw, seen);
   const r = raw as Rec;
@@ -38,7 +49,8 @@ function parseRisk(tree: Tree, raw: unknown, seen: Set<string>): Risk {
   if (!title) {
     fail(`Risk ${id} has no title.`);
   }
-  return { id, nodeId, title, probability, impact, status, response: text(r['response']), owner: text(r['owner']) };
+  return { id, nodeId, title, probability, impact, status, response: text(r['response']),
+    owner: ownerOf(tree, id, r['owner']) };
 }
 
 // the register of a file: a missing list is an empty one

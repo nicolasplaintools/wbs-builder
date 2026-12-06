@@ -27,7 +27,7 @@ test('files: unknown versions and broken content are refused with a clear messag
   const good = serialize(sample().tree);
   assert.throws(() => parseFile('{nope'), /not a WBS file.*not valid JSON/);
   assert.throws(() => parseFile({ ...good, format: 'x' }), /not a WBS file/);
-  assert.throws(() => parseFile({ ...good, version: 3 }), /newer version \(3\)/);
+  assert.throws(() => parseFile({ ...good, version: 4 }), /newer version \(4\)/);
   const mixed = structuredClone(good);
   const find = (pred: (n: WbsNode) => boolean): WbsNode => must(mixed.nodes.find(pred));
   const wp = find((n) => n.type === 'element'

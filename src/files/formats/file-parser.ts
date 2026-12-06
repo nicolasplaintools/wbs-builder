@@ -7,6 +7,7 @@ import { ACT, ELEM, PLAN, PROG } from '../../model/vocab.js';
 import { fail } from './file-error.js';
 import { FORMAT, VERSION } from './file-format.js';
 import { parseRisks } from './risk-parser.js';
+import { parseTeam } from './team-parser.js';
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -53,6 +54,7 @@ function emptyTree(project: Rec, nodeCount: number): Tree {
     rootId: typeof rootId === 'string' ? rootId : '',
     view: project['view'] === PROG ? PROG : PLAN,
     risks: [],
+    team: [],
     seq: nodeCount,
     parents: new Map(),
   };
@@ -85,17 +87,17 @@ function checkMix(tree: Tree, n: ElementNode, activities: number): void {
 }
 
 // checks that this is a file of this version, with a project and a node list
-function readFile(input: unknown): { project: Rec; nodes: unknown[]; risks: unknown } {
+function readFile(input: unknown): { project: Rec; nodes: unknown[]; risks: unknown; team: unknown } {
   const data = readJson(input);
   if (!isRec(data) || data['format'] !== FORMAT) {
     fail('This is not a WBS file.');
   }
   checkVersion(data['version']);
-  const { project, nodes, risks } = data;
+  const { project, nodes, risks, team } = data;
   if (!isRec(project) || !Array.isArray(nodes)) {
     fail('The file is missing its project or nodes.');
   }
-  return { project, nodes: nodes as unknown[], risks };
+  return { project, nodes: nodes as unknown[], risks, team };
 }
 
 export class FileParser {
@@ -105,10 +107,11 @@ export class FileParser {
   private readonly dropped: string[] = []; // nodes whose invalid progress values were ignored
 
   constructor(input: unknown) {
-    const { project, nodes, risks } = readFile(input);
+    const { project, nodes, risks, team } = readFile(input);
     this.list = nodes;
     this.risks = risks;
     this.tree = emptyTree(project, nodes.length);
+    this.tree.team = parseTeam(team);
   }
 
   // the tree, plus warnings for what was dropped on the way in (invalid progress values)
@@ -144,7 +147,20 @@ export class FileParser {
       fail(`Node ${id} has no name.`);
     }
     const name = cleanName(typed); // names are cut at NAME_MAX characters, like typed ones
-    this.tree.nodes[id] = this.nodeOfType(id, name, raw);
+    const made = this.nodeOfType(id, name, raw);
+    const responsible = this.responsibleOf(id, raw['responsible']);
+    this.tree.nodes[id] = responsible ? { ...made, responsible } : made;
+  }
+
+  // the id of a team member of the file, or undefined when nobody is responsible
+  private responsibleOf(id: string, raw: unknown): string | undefined {
+    if (raw === undefined || raw === null) {
+      return undefined;
+    }
+    if (typeof raw !== 'string' || !this.tree.team.some((m) => m.id === raw)) {
+      return fail(`Node ${id} is assigned to someone who is not in the team.`);
+    }
+    return raw;
   }
 
   private checkId(id: string): void {

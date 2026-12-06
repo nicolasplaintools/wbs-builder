@@ -2,7 +2,7 @@
 // form can check (a title), the model checks the rest; it never edits the project itself.
 import type { NewRisk } from '../model/edit-commands/risk-commands.js';
 import { RISK_MAX, RISK_MIN, RISK_STATUSES } from '../model/risks.js';
-import { NAME_MAX, type Risk, type RiskStatus } from '../model/tree.js';
+import { NAME_MAX, type Member, type Risk, type RiskStatus } from '../model/tree.js';
 import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
 import { OPEN } from '../model/vocab.js';
@@ -10,6 +10,7 @@ import { OPEN } from '../model/vocab.js';
 export interface RiskFormDeps {
   save: (fields: NewRisk, riskId: string | null) => void;
   cancel: () => void;
+  team: () => Member[]; // who can own a risk
 }
 
 const BLANK: Omit<Risk, 'id' | 'nodeId'> = {
@@ -37,7 +38,7 @@ export class RiskForm {
   private readonly status = h('select', { name: 'status', 'aria-label': 'Status' },
     ...RISK_STATUSES.map((s) => h('option', { value: s }, s)));
   private readonly response = text('response', 'Response');
-  private readonly owner = text('owner', 'Owner');
+  private readonly owner = h('select', { name: 'owner', 'aria-label': 'Owner' });
   private readonly heading = h('strong');
   private readonly hint = h('p', { class: 'risk-hint' },
     'Click another node on the chart to attach the risk to it.');
@@ -89,10 +90,17 @@ export class RiskForm {
     this.impact.value = String(r.impact);
     this.status.value = r.status;
     this.response.value = r.response;
-    this.owner.value = r.owner;
+    this.fillOwners(r.owner);
     this.problem.textContent = '';
     this.el.hidden = false;
     this.title.focus();
+  }
+
+  // "Nobody" and the team members, with the owner picked
+  private fillOwners(selected: string): void {
+    this.owner.replaceChildren(h('option', { value: '' }, 'Nobody'),
+      ...this.deps.team().map((m) => h('option', { value: m.id }, m.name)));
+    this.owner.value = selected;
   }
 
   close(): void {

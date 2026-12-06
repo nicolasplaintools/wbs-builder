@@ -1,5 +1,5 @@
-// The native file format: {"format":"wbs","version":2,"project":{...settings},"nodes":[...],"risks":[...]}
-import type { Risk, View, WbsNode } from '../../model/tree.js';
+// The native file format: {"format":"wbs","version":2,"project":{...settings},"nodes":[...],"risks":[...],"team":[...]}
+import type { Member, Risk, View, WbsNode } from '../../model/tree.js';
 
 export interface WbsFile {
   format: string;
@@ -7,7 +7,8 @@ export interface WbsFile {
   project: { rootId: string; hoursPerDay: number; displayUnit: string; view?: View };
   nodes: WbsNode[];
   risks?: Risk[]; // the risk register; left out when empty
+  team?: Member[]; // the project team; left out when empty
 }
 
 export const FORMAT = 'wbs';
-export const VERSION = 2;
+export const VERSION = 3;

@@ -24,6 +24,7 @@ const element = {
     children: { type: 'array', items: id },
     collapsed: { type: 'boolean' },
     roughEffort: nullableEffort,
+    responsible: id,
   },
   required: ['id', 'type', 'name', 'children'],
   additionalProperties: false,
@@ -38,8 +39,16 @@ const activity = {
     effort: nullableEffort,
     actual: nullableEffort,
     remaining: nullableEffort,
+    responsible: id,
   },
   required: ['id', 'type', 'name'],
+  additionalProperties: false,
+};
+
+const member = {
+  type: 'object',
+  properties: { id, name, role: { type: 'string', maxLength: NAME_MAX } },
+  required: ['id', 'name'],
   additionalProperties: false,
 };
 
@@ -54,7 +63,7 @@ const risk = {
     impact: rating,
     status: { enum: [...RISK_STATUSES] },
     response: { type: 'string', maxLength: NAME_MAX },
-    owner: { type: 'string', maxLength: NAME_MAX },
+    owner: id,
   },
   required: ['id', 'nodeId', 'title', 'probability', 'impact'],
   additionalProperties: false,
@@ -87,9 +96,10 @@ export function wbsSchema(): Record<string, unknown> {
         items: { oneOf: [{ $ref: '#/$defs/element' }, { $ref: '#/$defs/activity' }] },
       },
       risks: { type: 'array', items: { $ref: '#/$defs/risk' } },
+      team: { type: 'array', items: { $ref: '#/$defs/member' } },
     },
     required: ['format', 'version', 'project', 'nodes'],
     additionalProperties: false,
-    $defs: { effort, project, element, activity, risk },
+    $defs: { effort, project, element, activity, risk, member },
   };
 }

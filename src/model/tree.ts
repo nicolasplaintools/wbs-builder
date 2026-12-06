@@ -12,6 +12,7 @@ export interface ElementNode {
   children: string[];
   collapsed: boolean;
   roughEffort: Effort | null;
+  responsible?: string; // the id of a team member; none when absent
 }
 export interface ActivityNode {
   id: string;
@@ -21,6 +22,7 @@ export interface ActivityNode {
   // progress, each in its own unit; missing or null = nothing recorded (remaining: derived from the plan)
   actual?: Effort | null;
   remaining?: Effort | null;
+  responsible?: string; // the id of a team member; none when absent
   children?: undefined;
 }
 export type WbsNode = ElementNode | ActivityNode;
@@ -36,7 +38,13 @@ export interface Risk {
   impact: number; // 1..RISK_SCALE
   status: RiskStatus;
   response: string; // what is done about it; '' when nothing
-  owner: string; // '' when nobody
+  owner: string; // the id of a team member; '' when nobody
+}
+// a person of the project team; nodes name one as responsible, risks as owner
+export interface Member {
+  id: string;
+  name: string;
+  role: string; // what the person does; '' when not given
 }
 export interface Tree {
   settings: Settings;
@@ -44,6 +52,7 @@ export interface Tree {
   rootId: string;
   view: View; // what the chart shows; saved with the project but not an undo step
   risks: Risk[]; // the risk register, in the order it was made
+  team: Member[]; // the project team, in the order it was made
   seq: number;
   parents: Map<string, string>;
 }
@@ -65,6 +74,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
     rootId: '',
     view: PLAN,
     risks: [],
+    team: [],
     seq: 0,
     parents: new Map(), // id -> parent id; derived, rebuilt on load, never saved
   };

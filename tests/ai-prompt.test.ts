@@ -21,7 +21,7 @@ test('ai: a file the app saves passes the schema', () => {
 // [path to change, new value; undefined deletes it]
 const BAD: [string, (string | number)[], unknown][] = [
   ['format', ['format'], 'x'],
-  ['version', ['version'], 3],
+  ['version', ['version'], 4],
   ['display unit', ['project', 'displayUnit'], 'weeks'],
   ['hours per day', ['project', 'hoursPerDay'], 25],
   ['negative effort', ['nodes', 3, 'effort', 'value'], -1],
@@ -36,6 +36,11 @@ const BAD: [string, (string | number)[], unknown][] = [
   ['risk status', ['risks', 0, 'status'], 'later'],
   ['risk without title', ['risks', 0, 'title'], undefined],
   ['risk extra key', ['risks', 0, 'score'], 12],
+  ['member without a name', ['team', 0, 'name'], undefined],
+  ['member extra key', ['team', 0, 'email'], 'x@y.z'],
+  ['responsible not an id', ['nodes', 3, 'responsible'], 7],
+  ['risk owner not an id', ['risks', 0, 'owner'], 7],
+  ['team not a list', ['team'], 'Dana'],
 ];
 
 function changed(path: (string | number)[], value: unknown): unknown {

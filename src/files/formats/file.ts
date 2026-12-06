@@ -1,6 +1,7 @@
-// Native .wbs.json format: {"format":"wbs","version":2,"project":{...settings},"nodes":[...],"risks":[...]}
-// Risks are optional (left out when there are none). Progress is optional too: an activity may carry "actual" and
-// "remaining", the project a "view"; plan-only files stay as they were.
+// Native .wbs.json format:
+// {"format":"wbs","version":3,"project":{...settings},"nodes":[...],"risks":[...],"team":[...]}
+// Risks and the team are optional (left out when there are none); a node may name its "responsible" member and a
+// risk its "owner". Progress is optional too: an activity may carry "actual" and "remaining", the project a "view".
 import { node, subtreeIds, type Tree, type WbsNode } from '../../model/tree.js';
 import { ACT, PROG } from '../../model/vocab.js';
 import { FORMAT, VERSION, type WbsFile } from './file-format.js';
@@ -30,6 +31,7 @@ export function serialize(tree: Tree): WbsFile {
     project: { rootId: tree.rootId, ...tree.settings, ...(tree.view === PROG ? { view: tree.view } : {}) },
     nodes: subtreeIds(tree, tree.rootId).map((id) => fileNode(tree, id)),
     ...(tree.risks.length ? { risks: structuredClone(tree.risks) } : {}),
+    ...(tree.team.length ? { team: structuredClone(tree.team) } : {}),
   };
 }
 

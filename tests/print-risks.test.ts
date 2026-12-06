@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { buildPrintModel, tileSvg, tileTexts, type PrintModel } from '../src/print/engine/drawing/svg.js';
 import { riskRows } from '../src/print/engine/risk-rows.js';
 import { addRisk, editRisk } from '../src/model/edit-commands/risk-commands.js';
+import { addMember } from '../src/model/edit-commands/team-commands.js';
 import { must, sample } from './helpers.js';
 
 const all = (m: PrintModel) => ({ x: -100, y: -100, w: m.bounds.width + 200, h: m.bounds.height + 200 });
 
 function withRisks() {
   const s = sample();
+  const dana = s.h.execute(addMember(s.tree, { name: 'Dana Rossi' })).id;
   const low = s.h.execute(addRisk(s.a1, { title: 'Low one', probability: 1, impact: 2 })).id!;
-  const high = s.h.execute(addRisk(s.a2, { title: 'High one', probability: 4, impact: 5, owner: 'Dana',
+  const high = s.h.execute(addRisk(s.a2, { title: 'High one', probability: 4, impact: 5, owner: dana,
     response: 'Pin the version' })).id!;
   const mid = s.h.execute(addRisk(s.b1, { title: 'Mid one', probability: 3, impact: 3 })).id!;
   return { ...s, low, high, mid };
@@ -25,7 +27,7 @@ test('print risks: the table lists open risks first, then the highest score; clo
     [[20, 'high', 'open'], [9, 'medium', 'open'], [2, 'low', 'closed']]);
   const top = rows[0];
   assert.equal(top.node, '1.1-A2 Build');
-  assert.deepEqual([top.probability, top.impact, top.owner, top.response], [4, 5, 'Dana', 'Pin the version']);
+  assert.deepEqual([top.probability, top.impact, top.owner, top.response], [4, 5, 'Dana Rossi', 'Pin the version']);
   assert.ok(high);
 });
 

@@ -4,6 +4,7 @@ import { parseFile, serialize, toJson } from '../src/files/formats/file.js';
 import { exposure } from '../src/model/calc/risk.js';
 import { ModelError } from '../src/model/tree.js';
 import { addRisk, editRisk, removeRisk } from '../src/model/edit-commands/risk-commands.js';
+import { addMember } from '../src/model/edit-commands/team-commands.js';
 import { remove } from '../src/model/edit-commands/commands.js';
 import { riskScore } from '../src/model/risks.js';
 import { sample } from './helpers.js';
@@ -70,7 +71,8 @@ test('risks: exposure is the highest open score of a node and what is below it',
 test('risks: saved with the file, left out when there are none, and read back', () => {
   const { tree, h, a1 } = sample();
   assert.equal('risks' in serialize(tree), false);
-  h.execute(addRisk(a1, { ...fields, owner: 'Dana' }));
+  const dana = h.execute(addMember(tree, { name: 'Dana Rossi' })).id;
+  h.execute(addRisk(a1, { ...fields, owner: dana }));
   const back = parseFile(toJson(tree));
   assert.deepEqual(back.risks, tree.risks);
   assert.deepEqual(serialize(back), serialize(tree));

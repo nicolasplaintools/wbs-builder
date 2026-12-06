@@ -26,6 +26,7 @@ export class RiskPanel {
   private readonly form = new RiskForm({
     save: (fields, id) => this.save(fields, id),
     cancel: () => this.form.close(),
+    team: () => this.deps.getTree().team,
   });
   private readonly confirm: RiskConfirm;
   private target: string | null = null; // the node a new risk in the form goes to

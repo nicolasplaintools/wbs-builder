@@ -15,13 +15,14 @@ export const EXAMPLE: WbsFile = {
     { id: 'n2', type: ELEM, name: 'Design', children: ['n4', 'n5'], collapsed: false, roughEffort: null },
     { id: 'n3', type: ELEM, name: 'Build', children: [], collapsed: false,
       roughEffort: { value: 20, unit: PD } },
-    { id: 'n4', type: ACT, name: 'Design home page', effort: { value: 3, unit: PD } },
+    { id: 'n4', type: ACT, name: 'Design home page', effort: { value: 3, unit: PD }, responsible: 'm1' },
     { id: 'n5', type: ACT, name: 'Design style guide', effort: { value: 12, unit: PH } },
   ],
   risks: [
     { id: 'r1', nodeId: 'n3', title: 'Third-party API changes', probability: 3, impact: 4, status: OPEN,
-      response: 'Pin the API version', owner: 'Dana' },
+      response: 'Pin the API version', owner: 'm1' },
   ],
+  team: [{ id: 'm1', name: 'Dana Rossi', role: 'Designer' }],
 };
 
 const STRUCTURE_RULES = `- "nodes" is a flat list. "project.rootId" is the id of the single root package.
@@ -37,7 +38,10 @@ const STRUCTURE_RULES = `- "nodes" is a flat list. "project.rootId" is the id of
 - "risks" is optional: leave it out unless risks are asked for. A risk belongs to one node ("nodeId", any node of
   the file) and has "id" (unique), "title", "probability" and "impact" (whole numbers ${RISK_MIN} to ${RISK_MAX}),
   and optionally "status" (${RISK_STATUSES.map((s) => `"${s}"`).join(', ')}; default "${OPEN}"), "response" (what is
-  done about it) and "owner". Its score is probability x impact.
+  done about it) and "owner" (a team member id). Its score is probability x impact.
+- "team" is optional: leave it out unless people are given. It lists members {"id" (unique), "name", optional "role"}.
+  A node may name one as "responsible" (a member id), at most one per node; a risk may name one as "owner". Both must
+  be ids of members listed in "team".
 - Do not add "actual", "remaining" or "view" unless progress is being reported.`;
 
 export function aiPrompt(): string {
@@ -46,7 +50,7 @@ export function aiPrompt(): string {
 Output only the JSON document: no markdown fence, no comments, no text before or after it.
 
 Format: {"format": "${FORMAT}", "version": ${VERSION}, "project": {"rootId", "hoursPerDay", "displayUnit"},
-"nodes": [...], "risks": [...]}
+"nodes": [...], "risks": [...], "team": [...]}
 "hoursPerDay" is the length of a person-day in hours (usually 8); "displayUnit" is "${PH}" or "${PD}".
 
 Rules:
