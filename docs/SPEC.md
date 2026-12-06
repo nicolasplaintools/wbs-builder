@@ -13,11 +13,18 @@ Added since v1 (see the README for how they work):
 - AI-ready: two toolbar buttons copy a prompt fragment (format, structural rules, example, JSON Schema) and the JSON
   Schema alone, so any AI tool can produce a file the app opens. Both are built from the model's constants.
 - Risk register: a risk belongs to one node and has a title, probability and impact (1 to 5), a status (open,
-  mitigated, closed), an optional response and owner; the score (probability x impact) is derived, low up to 6, medium
+  mitigated, closed), an optional response and owner (a team member); the score (probability x impact) is derived, low up to 6, medium
   up to 12, high above. A side panel lists, adds, edits and deletes risks (delete asks first; every change is an undo
   step; deleting a node takes its risks along). Nodes with open risks show the highest open score of their branch in a
   badge on the chart.
 - PDF: optional black and white risk badges on the nodes and a risk table on extra pages after the chart; a branch
   print lists only its own risks.
-- File format: `.wbs.json` is version 2, with an optional `risks` list. Version 1 files are not read (the app is not
+- Team: the project has an optional team of members (name and optional role). Any node may name one member as
+  responsible and a risk may name one as owner. A side panel (toolbar button) lists the team with what each member
+  holds, assigns the selected node through a dropdown, and adds, edits and removes members (removing asks first, says
+  how many nodes and risks lose them, and undo brings everything back). A new member is not assigned automatically.
+  A node with a responsible shows the full name right-aligned on a strip under its name, with a thin line, on the
+  chart and in the PDF. Not done: filtering by person, effort per person, inheriting the responsible from a parent.
+- File format: `.wbs.json` is version 3, with optional `risks` and `team` lists, `responsible` on nodes and `owner`
+  on risks (member ids; the app refuses ids that are not in the team). Versions 1 and 2 are not read (the app is not
   in production, so no migration was written).

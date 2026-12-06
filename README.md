@@ -19,22 +19,31 @@ The schema cannot express every rule (a package holds only packages or only acti
 
 ## Risk register
 
-Each node can carry risks. A risk has a title, a **probability** and an **impact** (whole numbers from 1 to 5), a status (`open`, `mitigated` or `closed`), and an optional response and owner. The **score** is probability × impact (1 to 25) and is never stored; up to 6 is low, up to 12 medium, above that high.
+Each node can carry risks. A risk has a title, a **probability** and an **impact** (whole numbers from 1 to 5), a status (`open`, `mitigated` or `closed`), and an optional response and owner (a [team](#team) member). The **score** is probability × impact (1 to 25) and is never stored; up to 6 is low, up to 12 medium, above that high.
 
 - **Risks panel** (warning-triangle button): lists the register, sortable by score, node or status. **Add risk** attaches a risk to the selected node; while the form is open, clicking another node moves the risk there. The pencil edits a risk, the trash deletes it after a confirmation popup, and a click on a row selects its node. Every change is an undo step, and deleting a node takes its risks along (undo brings them back).
 - **Badge on the chart**: a node with open risks shows the highest open score of its branch on its top-right corner, in a faint gray, yellow or red by level; the number and the accessible label carry the level too. Clicking the badge opens the panel.
 - **PDF**: with **Include risks** on in the print dialog (offered when what is printed has risks), each such node gets a black and white badge (white, gray or black disc by level, score inside), and extra pages after the chart list the risks: score and level, probability × impact, risk, node, status, owner and response. A branch print lists only its own risks.
-- **File**: the native `.wbs.json` is now version 2 with an optional `risks` list. Version 1 files are not read. The AI prompt and schema describe `risks`, so an AI can produce them.
+- **File**: the native `.wbs.json` has an optional `risks` list (see Team for the file version). The AI prompt and schema describe `risks`, so an AI can produce them.
+
+## Team
+
+The project can have a team: members with a name and an optional role. Any node can name one member as **responsible**, and a risk can name one as its **owner**.
+
+- **Team panel** (people button, one of the right panels; opening it closes settings and risks): the list of members with their role and what they hold ("2 nodes · 1 risk"); under it, **Responsible for** the selected node, a dropdown of the members or *Nobody*, and **Add member**. The form opens only from that button or a member's pencil. A new member is only added to the team; pick them in the dropdown to assign them. The trash removes a member after a confirmation that says how many nodes and risks lose them; undo brings all of it back. Every change is an undo step.
+- **On the chart**: a node with a responsible is one row taller and shows the full name under its name, right-aligned, above a thin line (cut with an ellipsis when long; the role is in the tooltip and the accessible label says "responsible …"). The PDF draws the same row.
+- **Risk owner**: the risk form's Owner is a dropdown of the team; the PDF risk table prints the owner's name.
+- **File**: the native `.wbs.json` is now version 3 with an optional `team` list, `responsible` on nodes and `owner` on risks, both member ids. A file naming someone who is not in its team is refused with a message. Versions 1 and 2 are not read. The AI prompt and schema describe the team.
 
 ## Layout
 
 ```
-src/model/     tree, numbering, levels, risks; edit-commands/ (commands, undo; risks/), calc/ (effort, roll-up, progress, risk)
+src/model/     tree, numbering, levels, risks, team; edit-commands/ (commands, undo; risks/, team/), calc/ (effort, roll-up, progress, risk)
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
-src/files/     formats/ (json, outline, risk parser), ai/ (prompt and JSON Schema for AI tools), storage/ (autosave), samples/
+src/files/     formats/ (json, outline, risk and team parsers), ai/ (prompt and JSON Schema for AI tools), storage/ (autosave), samples/
 src/chart/     svg chart, zoom/pan; render/ (drawing), input/ (pointer, keys, drag and drop)
-src/panels/    edit popover, settings panel, risk panel (list, form, delete confirmation)
+src/panels/    edit popover, settings, risk and team panels (list, form), shared delete confirmation
 src/ui/        DOM helpers, message bar
 src/print/     engine/ (tiling, risk rows; drawing/, meta/), pdf/ (export, risk pages), dialog/ (print panel)
 src/app/       page wiring: state, file actions, keyboard, toolbar, other-tab guard
