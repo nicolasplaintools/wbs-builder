@@ -1,6 +1,6 @@
-// The team side panel: who the selected node is assigned to, a form to add a member (and give them the selected node
-// in the same step) or edit one, and the team with what each member holds. Every change goes through the deps, so it
-// is an undo step.
+// The team side panel: the team with what each member holds, who the selected node is assigned to, and a form (opened
+// by "Add member" or the pencil) to add or edit a member. A new member is not assigned to anything: the user picks
+// them in the dropdown. Every change goes through the deps, so it is an undo step.
 import { codes } from '../model/numbering.js';
 import { memberUsage } from '../model/team.js';
 import type { Member, Tree } from '../model/tree.js';
@@ -13,7 +13,7 @@ export interface TeamPanelDeps {
   getTree: () => Tree;
   selected: () => string | null;
   assign: (nodeId: string, memberId: string | null) => void;
-  add: (fields: MemberInput, assignTo: string | null) => void;
+  add: (fields: MemberInput) => void;
   edit: (memberId: string, fields: MemberInput) => void;
   remove: (memberId: string) => void;
   onOpen: () => void; // so the other side panels can step aside
@@ -31,18 +31,20 @@ function usageText(tree: Tree, id: string): string {
 export class TeamPanel {
   private readonly form = new TeamForm({
     save: (fields, id) => this.save(fields, id),
-    cancel: () => this.form.startNew(this.addLabel()),
+    cancel: () => this.form.close(),
   });
   private readonly confirm: ConfirmPopup;
   private readonly who = h('select', { 'aria-label': 'Responsible for the selected node' });
   private readonly target = h('p', { class: 'team-target' });
+  private readonly add = h('button', { type: 'button', title: 'Add a member to the team' }, 'Add member');
   private readonly list = h('ul', { class: 'team-list', 'aria-label': 'Team' });
   private readonly close = h('button', { type: 'button', class: 'side-close', 'aria-label': 'Close team' }, '×');
 
   constructor(private readonly el: HTMLElement, private readonly toggle: HTMLElement,
     private readonly deps: TeamPanelDeps) {
     this.el.replaceChildren(h('div', { class: 'side-head' }, h('strong', {}, 'Team'), this.close),
-      this.target, this.who, this.form.el, this.list);
+      this.list, this.target, h('div', { class: 'risk-tools' }, this.who, this.add), this.form.el);
+    this.add.addEventListener('click', () => this.form.open(null));
     this.confirm = new ConfirmPopup(this.el);
     this.who.addEventListener('change', () => this.assignSelected());
     this.bindOpenClose();
@@ -56,21 +58,16 @@ export class TeamPanel {
   refresh(): void {
     const tree = this.deps.getTree();
     if (this.form.editing !== null && !tree.team.some((m) => m.id === this.form.editing)) {
-      this.form.startNew(this.addLabel()); // the member being edited is gone (undone, or removed)
+      this.form.close(); // the member being edited is gone (undone, or removed)
     }
     this.showTarget(tree);
     const rows = tree.team.map((m) => this.row(tree, m));
     this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'team-empty' }, 'No team members yet.')]));
   }
 
-  // the selection changed: the dropdown follows the node, and the form says whether it assigns
+  // the selection changed: the dropdown follows the node
   selectionChanged(): void {
     this.showTarget(this.deps.getTree());
-    this.form.relabel(this.addLabel());
-  }
-
-  private addLabel(): string {
-    return this.deps.selected() === null ? 'Add to team' : 'Add and assign';
   }
 
   // "Responsible for 1.2 Design" and the dropdown with the team, or a hint when no node is selected
@@ -95,7 +92,7 @@ export class TeamPanel {
   }
 
   private row(tree: Tree, m: Member): HTMLElement {
-    const edit = this.iconButton(PENCIL, `Edit ${m.name}`, () => this.form.startEdit(m));
+    const edit = this.iconButton(PENCIL, `Edit ${m.name}`, () => this.form.open(m));
     const del = this.iconButton(TRASH, `Remove ${m.name} from the team`, () => this.askRemove(m.id), true);
     return h('li', { class: 'risk-item' },
       h('div', { class: 'member-info' }, h('span', { class: 'member-name' }, m.name),
@@ -132,9 +129,9 @@ export class TeamPanel {
       this.deps.edit(id, fields);
     }
     else {
-      this.deps.add(fields, this.deps.selected());
+      this.deps.add(fields);
     }
-    this.form.startNew(this.addLabel());
+    this.form.close();
     this.refresh();
   }
 
@@ -162,9 +159,8 @@ export class TeamPanel {
     this.toggle.setAttribute('aria-expanded', String(open));
     if (open) {
       this.deps.onOpen();
-      this.form.relabel(this.addLabel());
       this.refresh();
-      (this.who.hidden ? this.form : this.who).focus();
+      (this.who.hidden ? this.add : this.who).focus();
     }
   }
 }

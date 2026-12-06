@@ -268,12 +268,14 @@ body {
 .risk-form .actions button { padding: 3px 12px; }
 .risk-title { overflow-wrap: anywhere; }
 .team-form { border-top: 1px solid var(--edge-soft); padding-top: 10px; margin-top: 8px; }
+.team-form[hidden] { display: none; }
 .team-form label { display: grid; gap: 3px; margin-top: 4px; }
 .team-form input { width: 100%; box-sizing: border-box; }
 .team-form .actions { display: flex; gap: 6px; margin-top: 8px; }
-.team-target { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+.team-target { margin: 0 0 6px; padding-top: 10px; border-top: 1px solid var(--edge-soft); font-size: 13px; overflow-wrap: anywhere; }
 .side-risks > select { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
-.team-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.team-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.team-form .form-error:empty { display: none; }
 .team-empty { color: var(--muted); font-size: 13px; }
 .member-info { flex: 1; min-width: 0; display: grid; padding: 2px 6px; }
 .member-name { overflow-wrap: anywhere; }

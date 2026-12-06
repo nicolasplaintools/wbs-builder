@@ -8,69 +8,54 @@ export interface MemberInput { name: string; role: string }
 
 export interface TeamFormDeps {
   save: (fields: MemberInput, memberId: string | null) => void;
-  cancel: () => void; // only offered while a member is being edited
+  cancel: () => void;
 }
 
 const text = (name: string, label: string): HTMLInputElement =>
   h('input', { type: 'text', name, 'aria-label': label, autocomplete: 'off', maxlength: String(NAME_MAX) });
 
 export class TeamForm {
-  readonly el = h('form', { class: 'side-form team-form' });
+  readonly el = h('form', { class: 'side-form team-form', hidden: '' });
   private readonly name = text('name', 'Name');
   private readonly role = text('role', 'Role (optional)');
   private readonly heading = h('strong');
   private readonly problem = h('p', { class: 'form-error', role: 'alert' });
   private readonly submit = h('button', { type: 'submit' });
-  private readonly cancel: HTMLButtonElement;
   private memberId: string | null = null;
 
   constructor(private readonly deps: TeamFormDeps) {
-    this.cancel = button('Cancel', () => deps.cancel());
     this.el.append(this.heading, h('label', {}, 'Name', this.name), h('label', {}, 'Role (optional)', this.role),
-      this.problem, h('div', { class: 'actions' }, this.submit, this.cancel));
+      this.problem, h('div', { class: 'actions' }, this.submit, button('Cancel', () => deps.cancel())));
     this.el.addEventListener('submit', (e) => {
       e.preventDefault();
       this.send();
     });
-    this.startNew('Add to team');
   }
 
-  // the member being edited, or null for a new one
+  get isOpen(): boolean {
+    return !this.el.hidden;
+  }
+
+  // the member being edited, or null for a new one or a closed form
   get editing(): string | null {
-    return this.memberId;
+    return this.isOpen ? this.memberId : null;
   }
 
-  // an empty form for a new member; `submitLabel` says what saving does (it depends on the selected node)
-  startNew(submitLabel: string): void {
+  // opened empty for a new member, or filled for one being edited
+  open(m: Member | null): void {
+    this.memberId = m ? m.id : null;
+    this.heading.textContent = m ? 'Edit team member' : 'New team member';
+    this.name.value = m ? m.name : '';
+    this.role.value = m ? m.role : '';
+    this.problem.textContent = '';
+    this.submit.textContent = m ? 'Save' : 'Add to team';
+    this.el.hidden = false;
+    this.name.focus();
+  }
+
+  close(): void {
     this.memberId = null;
-    this.heading.textContent = 'New team member';
-    this.name.value = '';
-    this.role.value = '';
-    this.problem.textContent = '';
-    this.submit.textContent = submitLabel;
-    this.cancel.hidden = true;
-  }
-
-  // the label of the button changes with the selection, while nothing is being edited
-  relabel(submitLabel: string): void {
-    if (this.memberId === null) {
-      this.submit.textContent = submitLabel;
-    }
-  }
-
-  startEdit(m: Member): void {
-    this.memberId = m.id;
-    this.heading.textContent = 'Edit team member';
-    this.name.value = m.name;
-    this.role.value = m.role;
-    this.problem.textContent = '';
-    this.submit.textContent = 'Save';
-    this.cancel.hidden = false;
-    this.name.focus();
-  }
-
-  focus(): void {
-    this.name.focus();
+    this.el.hidden = true;
   }
 
   private send(): void {

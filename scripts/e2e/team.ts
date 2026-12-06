@@ -6,21 +6,35 @@ const resp = (a: App): Promise<string[]> =>
 
 async function addAndAssign(a: App, node: string, name: string, role = ''): Promise<void> {
   await a.click(node);
-  await a.page.click('#team-toggle');
+  if (await a.page.isHidden('#team')) {
+    await a.page.click('#team-toggle');
+  }
+  await a.page.click('#team .risk-tools button');
   await a.page.fill('#team input[name=name]', name);
   await a.page.fill('#team input[name=role]', role);
   await a.page.click('#team button[type=submit]');
+  await a.page.selectOption('#team select[aria-label^=Responsible]', { label: role ? `${name} (${role})` : name });
 }
 
-await t('TEA-01 a member is created and assigned in one step; the name shows on the node; undo takes both back',
+await t('TEA-01 a new member is not assigned by itself; picked in the dropdown, the name shows; undo takes it back',
   async (go) => {
     const a = await go();
-    await addAndAssign(a, 'Design API', 'Dana Rossi', 'Designer');
+    await a.click('Design API');
+    await a.page.click('#team-toggle');
+    ok(await a.page.isHidden('#team .team-form'), 'the form is open before Add member');
+    await a.page.click('#team .risk-tools button');
+    await a.page.fill('#team input[name=name]', 'Dana Rossi');
+    await a.page.fill('#team input[name=role]', 'Designer');
+    await a.page.click('#team button[type=submit]');
+    ok(await a.page.isHidden('#team .team-form'), 'the form stayed open');
+    eq((await resp(a)).length, 0);
+    await a.page.selectOption('#team select[aria-label^=Responsible]', { label: 'Dana Rossi (Designer)' });
     eq((await resp(a)).join(), 'Dana Rossi');
     ok((await a.node('Design API').getAttribute('aria-label'))?.includes('responsible Dana Rossi'), 'not announced');
     ok((await a.page.textContent('#team .team-list'))?.includes('1 node'), 'the list shows no usage');
     await a.page.keyboard.press('Control+z');
     eq((await resp(a)).length, 0);
+    await a.page.keyboard.press('Control+z');
     ok((await a.page.textContent('#team .team-list'))?.includes('No team members'), 'the member stayed');
   });
 
@@ -33,6 +47,7 @@ await t('TEA-02 an existing member is picked for another node; Nobody clears it;
     eq((await resp(a)).length, 2);
     await a.page.selectOption('#team select[aria-label^=Responsible]', '');
     eq((await resp(a)).length, 1);
+    await a.page.click('#team .risk-tools button');
     await a.page.click('#team button[type=submit]');
     ok((await a.page.textContent('#team .form-error'))?.includes('needs a name'), 'no message for an empty name');
   });
