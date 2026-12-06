@@ -46,7 +46,7 @@ await t('RSK-02 a risk is edited and deleted from the list; a form without a tit
   ok((await marks(a)).every((s) => s === '10'), 'the badge does not show the new score 2 x 5');
   ok(await a.page.isHidden('#risks .risk-form button.danger'), 'the form still offers Delete');
   await a.page.click('#risks .icon-btn.danger');
-  await a.page.click('.risk-confirm button.danger');
+  await a.page.click('.confirm-popup button.danger');
   eq((await marks(a)).length, 0);
   ok((await a.page.textContent('#risks .risk-list'))?.includes('No risks yet'), 'the list is not empty');
 });
@@ -90,16 +90,16 @@ await t('RSK-05 a click on the badge opens the panel; the trash asks first, and 
   ok(await a.page.isVisible('#risks'), 'the badge did not open the panel');
   eq(await a.page.getAttribute('#risks-toggle', 'aria-expanded'), 'true');
   await a.page.click('#risks .icon-btn.danger');
-  ok(await a.page.isVisible('.risk-confirm'), 'no confirmation popup');
-  ok((await a.page.textContent('.risk-confirm'))?.includes('API changes'), 'the popup does not name the risk');
-  await a.page.click('.risk-confirm button:not(.danger)'); // Cancel
+  ok(await a.page.isVisible('.confirm-popup'), 'no confirmation popup');
+  ok((await a.page.textContent('.confirm-popup'))?.includes('API changes'), 'the popup does not name the risk');
+  await a.page.click('.confirm-popup button:not(.danger)'); // Cancel
   eq((await a.page.$$('#risks .risk-row')).length, 1);
   await a.page.click('#risks .icon-btn.danger');
   await a.page.keyboard.press('Escape'); // closes only the popup
   ok(await a.page.isVisible('#risks'), 'Escape closed the panel behind the popup');
   eq((await a.page.$$('#risks .risk-row')).length, 1);
   await a.page.click('#risks .icon-btn.danger');
-  await a.page.click('.risk-confirm button.danger');
+  await a.page.click('.confirm-popup button.danger');
   eq((await a.page.$$('#risks .risk-row')).length, 0);
   eq((await marks(a)).length, 0);
 });

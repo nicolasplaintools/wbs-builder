@@ -1,7 +1,8 @@
 // One node of the print as SVG shapes (source) and texts ({ x, y, size, fill, str, anchor } in chart pixels).
 // svg2pdf is slow per <text>, so the PDF draws the texts itself from this list; tileSvg can still include them
 // (texts: true) so the SVG alone stays a complete picture.
-import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../../layout/layout.js';
+import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, RESPONSIBLE_HEIGHT }
+  from '../../../layout/layout.js';
 import type { Progress, Status } from '../../../model/calc/progress.js';
 import { riskLevel, type RiskLevel } from '../../../model/risks.js';
 import type { Kind } from '../../../model/tree.js';
@@ -62,6 +63,7 @@ export class NodeParts {
     if (it.progress && !it.progress.empty) {
       this.progressBarShapes(it.progress);
     }
+    this.responsibleStrip();
     if (it.progress) {
       this.statusBadge(it.progress);
     }
@@ -111,6 +113,23 @@ export class NodeParts {
     }
   }
 
+  // the box without the strip of the responsible: the progress bar hugs the bottom of this
+  private get body(): number {
+    return this.it.p.h - (this.it.responsible === undefined ? 0 : RESPONSIBLE_HEIGHT);
+  }
+
+  // a thin line and the member's name, right-aligned, in the strip at the bottom
+  private responsibleStrip(): void {
+    const { it, pad } = this;
+    if (it.responsible === undefined) {
+      return;
+    }
+    const y = this.body;
+    this.shapes.push(`<line x1="${pad}" x2="${num(it.p.w - ELEMENT_PAD)}" y1="${num(y)}" y2="${num(y)}" `
+      + `stroke="${SOFT}" stroke-width="0.75"/>`);
+    this.text(it.p.w - ELEMENT_PAD, y + 13, it.responsible, { size: 11, fill: MUTED, anchor: 'end' });
+  }
+
   // the room the risk badge takes from the right end of the header
   private riskShift(): number {
     return this.it.risk === undefined ? 0 : RISK_SHIFT;
@@ -152,8 +171,8 @@ export class NodeParts {
   }
 
   private barPiece(q: BarPiece, count: number): void {
-    const { it, pad } = this;
-    const [y, h] = barRow(q, count, it.p.h);
+    const { pad } = this;
+    const [y, h] = barRow(q, count, this.body);
     const track = !q.thin && count > 1 ? '#DDD' : '#fff'; // the part beyond the plan: light gray
     this.shapes.push(`<rect x="${num(pad + q.x)}" y="${y}" width="${num(q.w)}" height="${h}" rx="${h / 2}" `
       + `fill="${track}" stroke="${INK}" stroke-width="0.75"/>`);
@@ -165,11 +184,10 @@ export class NodeParts {
 
   // a gray marker above the part beyond the plan; the names are drawn over it
   private overMarker(over: string, beyond: BarPiece, w: number): void {
-    const { p } = this.it;
     const pill = overPill(over, beyond, this.pad, w);
-    this.shapes.push(`<rect x="${num(pill.x)}" y="${p.h - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
+    this.shapes.push(`<rect x="${num(pill.x)}" y="${this.body - 18.5}" width="${num(pill.w)}" height="11" rx="3" `
       + 'fill="#C8C8C8"/>');
-    this.text(num(pill.x + pill.w / 2), p.h - 10, over, { size: 9, fill: INK, anchor: 'middle' });
+    this.text(num(pill.x + pill.w / 2), this.body - 10, over, { size: 9, fill: INK, anchor: 'middle' });
   }
 
   private statusBadge(pr: Progress): void {

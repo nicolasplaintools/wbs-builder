@@ -33,7 +33,8 @@ function ariaLabel(p: Placed, n: WbsNode, info: NodeInfo): string {
   const roughNote = info.rough ? roughKind : '';
   const shownTotal = total ? `, ${total.replace(/^(~|rough )/, '')}${roughNote}` : '';
   const risk = info.risk === undefined ? '' : `, risk exposure ${info.risk} (${riskLevel(info.risk)})`;
-  return `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}${risk}`;
+  const who = info.responsible ? `, responsible ${info.responsible.name}` : '';
+  return `${info.code} ${n.name}, ${KIND_LABEL[p.kind]}${shownTotal}${who}${risk}`;
 }
 
 // ARIA tree position of a node: flat treeitems with level / position / set size

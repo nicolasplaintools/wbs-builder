@@ -1,16 +1,17 @@
-// The question that comes before a risk is deleted: a small modal popup over the panel (a native dialog, so focus
-// stays inside it and Escape cancels). "Delete" runs the action; anything else only closes it.
+// The question that comes before something is deleted: a small modal popup (a native dialog, so focus stays inside
+// it and Escape cancels). "Delete" runs the action; anything else only closes it.
 import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
 
-export class RiskConfirm {
+export class ConfirmPopup {
   private readonly question = h('p', { class: 'confirm-text' });
-  private readonly dialog = h('dialog', { class: 'risk-confirm', 'aria-label': 'Delete risk' });
+  private readonly hint = h('p', { class: 'confirm-hint' });
+  private readonly dialog = h('dialog', { class: 'confirm-popup', 'aria-label': 'Confirm deletion' });
   private onYes: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
     const yes = button('Delete', () => this.answer(true), { danger: true });
-    this.dialog.append(this.question, h('p', { class: 'confirm-hint' }, 'You can bring it back with Undo.'),
+    this.dialog.append(this.question, this.hint,
       h('div', { class: 'actions' }, yes, button('Cancel', () => this.answer(false))));
     // keys and clicks in the popup belong to it, not to the panel or the chart behind
     this.dialog.addEventListener('keydown', (e) => e.stopPropagation());
@@ -26,9 +27,11 @@ export class RiskConfirm {
     return this.dialog.open;
   }
 
-  ask(title: string, onYes: () => void): void {
+  // the hint says what follows from yes; by default that Undo brings it back
+  ask(question: string, onYes: () => void, hint = 'You can bring it back with Undo.'): void {
     this.onYes = onYes;
-    this.question.textContent = `Delete the risk “${title}”?`;
+    this.question.textContent = question;
+    this.hint.textContent = hint;
     this.dialog.showModal();
     this.dialog.querySelector('button')?.focus();
   }

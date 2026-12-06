@@ -111,6 +111,9 @@ export class App {
     if (this.panels.risks.isOpen) {
       this.panels.risks.refresh();
     }
+    if (this.panels.team.isOpen) {
+      this.panels.team.refresh();
+    }
   }
 
   // the project changed: redraw and schedule the autosave

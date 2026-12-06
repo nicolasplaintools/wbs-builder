@@ -60,7 +60,10 @@ export const ACTIVITY_BAR = 4;
 export const ACTIVITY_INSET = 2 * ELEMENT_PAD + ACTIVITY_BAR; // text width = node width - inset
 export const CHEVRON_HEIGHT = 14; // the collapse button hangs just below its box, clear of the progress bar
 export const HEADER_HEIGHT = 15; // code + total row
-export const nodeHeight = (lines: number, lineHeight: number): number => 8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8;
+// a node with a responsible has a strip under the rest: a thin line and the member's name
+export const RESPONSIBLE_HEIGHT = 18;
+export const nodeHeight = (lines: number, lineHeight: number, responsible = false): number =>
+  8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8 + (responsible ? RESPONSIBLE_HEIGHT : 0);
 
 class Layouter {
   private readonly measureText: (s: string) => number;
@@ -98,11 +101,11 @@ class Layouter {
   }
 
   private elementHeight(n: ElementNode): number {
-    return nodeHeight(this.count(n.name, this.o.elementWidth - 2 * ELEMENT_PAD), this.o.lineHeight);
+    return nodeHeight(this.count(n.name, this.o.elementWidth - 2 * ELEMENT_PAD), this.o.lineHeight, !!n.responsible);
   }
 
   private activityHeight(n: ActivityNode): number {
-    return nodeHeight(this.count(n.name, this.o.activityWidth - ACTIVITY_INSET), this.o.lineHeight);
+    return nodeHeight(this.count(n.name, this.o.activityWidth - ACTIVITY_INSET), this.o.lineHeight, !!n.responsible);
   }
 
   private elementKids(n: ElementNode): string[] {

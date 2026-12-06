@@ -1,7 +1,7 @@
 // Draws one node into its SVG group: the box, the code, the effort line, the progress bar and badge, the name and the
 // collapse chevron. chart.ts decides when a node needs redrawing.
 import {
-  ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, type Placed,
+  ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT, RESPONSIBLE_HEIGHT, type Placed,
 } from '../../layout/layout.js';
 import { wrapText } from '../../present/text.js';
 import type { Progress, Status } from '../../model/calc/progress.js';
@@ -17,6 +17,7 @@ import {
 
 const LINE_HEIGHT = 17;
 const MAX_LINES = 3;
+const RESPONSIBLE_SCALE = 11 / 13; // the name of the responsible is set smaller than the node's name
 const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
 
 // status mark: a badge on the top-left corner of the box
@@ -85,6 +86,7 @@ export class NodeDrawer {
       this.appendIncompleteMark(totalText);
     }
     this.appendNameLines();
+    this.appendResponsible();
     if (info.chevron) {
       this.appendChevron(n);
     }
@@ -132,7 +134,7 @@ export class NodeDrawer {
     const w = p.w - pad - ELEMENT_PAD;
     const pieces = barPieces(pr, w);
     for (const q of pieces) {
-      const [y, h] = barRow(q, pieces.length, p.h);
+      const [y, h] = barRow(q, pieces.length, this.body);
       const beyond = !q.thin && pieces.length > 1; // the part beyond the plan has a yellow track
       g.append(el('rect', { class: beyond ? 'p-track over' : 'p-track', x: pad + q.x, y, width: q.w, height: h,
         rx: h / 2 }),
@@ -141,8 +143,8 @@ export class NodeDrawer {
     const over = overrunToken(pr, unit, info.hoursPerDay);
     if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name
       const pill = overPill(over, pieces[1], pad, w);
-      g.append(el('rect', { class: 'over-pill', x: pill.x, y: p.h - 18.5, width: pill.w, height: 11, rx: 3 }),
-        el('text', { class: 'over-text', x: pill.x + pill.w / 2, y: p.h - 10, 'text-anchor': 'middle' }, over));
+      g.append(el('rect', { class: 'over-pill', x: pill.x, y: this.body - 18.5, width: pill.w, height: 11, rx: 3 }),
+        el('text', { class: 'over-text', x: pill.x + pill.w / 2, y: this.body - 10, 'text-anchor': 'middle' }, over));
     }
   }
 
@@ -170,6 +172,25 @@ export class NodeDrawer {
     lines.forEach((line, i) => {
       g.append(el('text', { class: 'name', x: pad, y: 8 + HEADER_HEIGHT + 2 + i * LINE_HEIGHT + 13 }, line));
     });
+  }
+
+  // the box without the strip of the responsible: the progress bar hugs the bottom of this
+  private get body(): number {
+    return this.p.h - (this.info.responsible ? RESPONSIBLE_HEIGHT : 0);
+  }
+
+  // a thin line and the member's name, right-aligned, in the strip at the bottom
+  private appendResponsible(): void {
+    const { g, p, info, pad } = this;
+    const who = info.responsible;
+    if (!who) {
+      return;
+    }
+    const measure = this.measureText ?? ((s: string) => s.length * 6);
+    const [line] = wrapText(who.name, p.w - pad - ELEMENT_PAD, (s) => measure(s) * RESPONSIBLE_SCALE, 1);
+    const name = el('text', { class: 'resp', x: p.w - ELEMENT_PAD, y: this.body + 13, 'text-anchor': 'end' }, line);
+    name.append(el('title', {}, who.role ? `${who.name}, ${who.role}` : who.name));
+    g.append(el('line', { class: 'resp-line', x1: pad, x2: p.w - ELEMENT_PAD, y1: this.body, y2: this.body }), name);
   }
 
   private appendChevron(n: WbsNode): void {

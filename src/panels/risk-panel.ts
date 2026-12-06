@@ -6,7 +6,7 @@ import { riskLevel, riskScore } from '../model/risks.js';
 import { subtreeIds, type Risk, type Tree } from '../model/tree.js';
 import { h } from '../ui/dom.js';
 import { PENCIL, TRASH, icon } from '../ui/icon.js';
-import { RiskConfirm } from './risk-confirm.js';
+import { ConfirmPopup } from './confirm-popup.js';
 import { RiskForm } from './risk-form.js';
 
 export interface RiskPanelDeps {
@@ -28,7 +28,7 @@ export class RiskPanel {
     cancel: () => this.form.close(),
     team: () => this.deps.getTree().team,
   });
-  private readonly confirm: RiskConfirm;
+  private readonly confirm: ConfirmPopup;
   private target: string | null = null; // the node a new risk in the form goes to
   private readonly list = h('ul', { class: 'risk-list', 'aria-label': 'Risks' });
   private readonly order = h('select', { 'aria-label': 'Sort risks by' },
@@ -40,7 +40,7 @@ export class RiskPanel {
     private readonly deps: RiskPanelDeps) {
     this.el.replaceChildren(h('div', { class: 'side-head' }, h('strong', {}, 'Risks'), this.close),
       h('div', { class: 'risk-tools' }, this.order, this.add), this.list, this.form.el);
-    this.confirm = new RiskConfirm(this.el);
+    this.confirm = new ConfirmPopup(this.el);
     this.order.addEventListener('change', () => this.refresh());
     this.add.addEventListener('click', () => this.openNew());
     this.bindOpenClose();
@@ -131,7 +131,7 @@ export class RiskPanel {
   private askDelete(id: string): void {
     const r = this.deps.getTree().risks.find((x) => x.id === id);
     if (r) {
-      this.confirm.ask(r.title, () => this.removeRisk(id));
+      this.confirm.ask(`Delete the risk “${r.title}”?`, () => this.removeRisk(id));
     }
   }
 

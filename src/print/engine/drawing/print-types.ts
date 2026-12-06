@@ -19,6 +19,7 @@ export interface PrintNode {
   progress?: Progress | undefined;
   over?: string; // "+2" when the forecast is beyond the plan
   risk?: number | undefined; // the highest open risk score of the node and what is below it (risks printed)
+  responsible?: string | undefined; // the member's name as printed (cut to fit) in the strip at the bottom
   parts?: { shapes: string; texts: PrintText[] };
 }
 export interface PrintModel {

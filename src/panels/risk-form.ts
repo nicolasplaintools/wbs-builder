@@ -39,6 +39,8 @@ export class RiskForm {
     ...RISK_STATUSES.map((s) => h('option', { value: s }, s)));
   private readonly response = text('response', 'Response');
   private readonly owner = h('select', { name: 'owner', 'aria-label': 'Owner' });
+  private readonly noTeam = h('p', { class: 'risk-hint' },
+    'No team yet: add members with the team button in the toolbar.');
   private readonly heading = h('strong');
   private readonly hint = h('p', { class: 'risk-hint' },
     'Click another node on the chart to attach the risk to it.');
@@ -48,7 +50,8 @@ export class RiskForm {
   constructor(private readonly deps: RiskFormDeps) {
     this.el.append(this.heading, this.hint, this.field('Title', this.title),
       this.field('Probability', this.probability), this.field('Impact', this.impact), this.field('Status', this.status),
-      this.field('Response (what is done about it)', this.response), this.field('Owner', this.owner), this.problem,
+      this.field('Response (what is done about it)', this.response), this.field('Owner', this.owner), this.noTeam,
+      this.problem,
       h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save'),
         button('Cancel', () => deps.cancel())));
     this.el.addEventListener('submit', (e) => {
@@ -101,6 +104,7 @@ export class RiskForm {
     this.owner.replaceChildren(h('option', { value: '' }, 'Nobody'),
       ...this.deps.team().map((m) => h('option', { value: m.id }, m.name)));
     this.owner.value = selected;
+    this.noTeam.hidden = this.deps.team().length > 0;
   }
 
   close(): void {

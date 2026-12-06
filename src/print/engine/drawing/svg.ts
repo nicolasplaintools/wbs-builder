@@ -17,6 +17,7 @@ import type { ContentKind, ContentMode, PrintModel, PrintNode, PrintText, Rect }
 import { EFF, FULL, NAMES } from '../words.js';
 
 const MAX_LINES = 3;
+const RESPONSIBLE_SCALE = 11 / 13; // as on screen, the member's name is set smaller than the node's name
 
 export { FONT } from './print-style.js';
 export type { ContentKind, ContentMode, PrintModel, PrintNode, PrintText, Rect } from './print-types.js';
@@ -62,6 +63,12 @@ function totalText(c: PrintCtx, p: Placed, n: WbsNode, room: number): string {
   return fmtElementTotal(p.kind, c.totals.get(p.id)!, displayUnit, hoursPerDay);
 }
 
+// the name of the node's responsible, cut to the room it has; undefined when nobody is
+function responsibleText(c: PrintCtx, n: WbsNode, room: number): string | undefined {
+  const who = n.responsible ? c.tree.team.find((m) => m.id === n.responsible) : undefined;
+  return who && wrapText(who.name, room, (s) => c.measure(s) * RESPONSIBLE_SCALE, 1)[0];
+}
+
 function printNode(c: PrintCtx, p: Placed): PrintNode {
   const n = node(c.tree, p.id);
   const { displayUnit, hoursPerDay } = c.tree.settings;
@@ -78,6 +85,7 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
     incomplete: c.mode.totals && !isAct && c.totals.get(p.id)!.incomplete && !pr,
     progress: pr,
     risk,
+    responsible: responsibleText(c, n, p.w - pad - ELEMENT_PAD),
     over: pr ? overrunToken(pr, progressUnit(n, displayUnit), hoursPerDay) : '',
   };
 }

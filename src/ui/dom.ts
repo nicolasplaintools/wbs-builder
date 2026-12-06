@@ -19,7 +19,8 @@ export type DomId = 'ai-prompt' | 'ai-schema' | 'canvas' | 'collapse'
   | 'dirty' | 'expand' | 'file' | 'fit' | 'levels' | 'menu-toggle' | 'message'
   | 'more' | 'new' | 'open' | 'print' | 'progress-summary' | 'redo' | 'risks' | 'risks-toggle' | 'save' | 'saved'
   | 'settings' | 'show-activities'
-  | 'side' | 'tab-banner' | 'theme-toggle' | 'undo' | 'use-tab' | 'view-plan' | 'view-progress' | 'zoom-in'
+  | 'side' | 'tab-banner' | 'team' | 'team-toggle' | 'theme-toggle' | 'undo' | 'use-tab' | 'view-plan'
+  | 'view-progress' | 'zoom-in'
   | 'zoom-out' | 'zoom-reset';
 
 export const byId = <T extends HTMLElement = HTMLElement>(id: DomId): T => document.getElementById(id) as T;

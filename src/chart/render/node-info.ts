@@ -21,6 +21,7 @@ export interface NodeInfo {
   chevron: boolean;
   progress?: Progress | undefined; // set in the Progress view
   risk?: number | undefined; // the highest open risk score of the node and what is below it; none: no open risk
+  responsible?: { name: string; role: string } | undefined; // the team member the node is assigned to
 }
 
 // what the sheet around a node adds to the node itself
@@ -36,8 +37,10 @@ export function nodeInfo(tree: Tree, n: WbsNode, { code, roll, progress, risk, s
   const hasElems = n.type === ELEM && n.children.some((c) => tree.nodes[c]?.type === ELEM);
   const hasActs = n.type === ELEM && n.children.length > 0 && !hasElems;
   const { displayUnit: unit, hoursPerDay } = tree.settings;
+  const who = n.responsible ? tree.team.find((m) => m.id === n.responsible) : undefined;
   return { code, hours: roll.hours, incomplete: roll.incomplete, rough: roll.rough, unit, hoursPerDay,
-    chevron: hasElems || (hasActs && showActivities), progress, risk };
+    chevron: hasElems || (hasActs && showActivities), progress, risk,
+    responsible: who && { name: who.name, role: who.role } };
 }
 
 export const unitFor = (n: WbsNode, info: NodeInfo): Unit => progressUnit(n, info.unit);
