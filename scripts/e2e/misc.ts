@@ -144,3 +144,16 @@ await t('CTX-01 a click outside the chart closes the node action bar; the node s
   await a.page.keyboard.press('F2');
   ok(await a.popover().isVisible(), 'F2 does not open the edit popover after the bar was dismissed');
 });
+
+await t('AI-01 the AI prompt and schema buttons copy; the confirmation goes away by itself', async (go) => {
+  const a = await go();
+  await a.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copied = (): Promise<string> => a.page.evaluate(() => navigator.clipboard.readText());
+  await a.page.click('#ai-prompt');
+  ok((await copied()).includes('Output only the JSON'), 'the prompt was not copied');
+  ok((await a.page.textContent('#message'))?.includes('AI prompt copied'), 'no confirmation');
+  await a.page.click('#ai-schema');
+  const schema = JSON.parse(await copied()) as { title?: string };
+  eq(schema.title, 'WBS file');
+  await a.page.waitForSelector('#message', { state: 'hidden', timeout: 6000 });
+});
