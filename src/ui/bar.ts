@@ -13,6 +13,8 @@ interface BarField {
 }
 interface BarAction { label: string; run?: (values: Record<string, string>) => void }
 
+const FLASH_MS = 3000; // how long a confirmation stays in the bar
+
 type Input = HTMLInputElement | HTMLSelectElement;
 
 function fieldInput(f: BarField): Input {
@@ -108,6 +110,17 @@ export class Bar {
     this.el.replaceChildren(text);
     this.el.hidden = false;
     this.el.classList.toggle('error', error);
+  }
+
+  // a message that goes away by itself, unless something else has replaced it in the meantime
+  flash(text: string, ms = FLASH_MS): void {
+    this.message(text);
+    const shown = this.el.firstChild;
+    setTimeout(() => {
+      if (this.el.firstChild === shown) {
+        this.clear();
+      }
+    }, ms);
   }
 
   // text + optional fields [{ name, label, type, value, min, step, options (values, or [value, label] pairs) }] +

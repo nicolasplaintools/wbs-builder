@@ -62,7 +62,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
 }
 
 const ID_RADIX = 36;
-const MAX_HOURS_PER_DAY = 24;
+export const MAX_HOURS_PER_DAY = 24;
 
 export function newId(tree: Tree): string {
   let id;

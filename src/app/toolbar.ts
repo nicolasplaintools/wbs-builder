@@ -3,6 +3,7 @@ import { collapseOneLevel, expandOneLevel } from '../model/levels.js';
 import { setView } from '../model/tree.js';
 import { byId as $ } from '../ui/dom.js';
 import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
+import { installAiActions } from './ai-actions.js';
 import type { App } from './app.js';
 import { PLAN, PROG } from '../model/vocab.js';
 import { WHOLE } from '../print/engine/words.js';
@@ -53,4 +54,5 @@ export function installToolbar(app: App): void {
   installViewSwitch(app);
   installZoomButtons(app);
   installVisibilityControls(app);
+  installAiActions(app.bar);
 }
