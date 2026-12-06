@@ -33,7 +33,8 @@ function initPhoneMenu(): void {
   byId('menu-toggle').addEventListener('click', () => setMenu(!more.classList.contains('open')));
   more.addEventListener('click', (e) => {
     const b = (e.target as Element).closest('button');
-    const closing = ['new', 'open', 'save', 'print', 'settings', 'fit', 'view-plan', 'view-progress'];
+    const closing = ['new', 'open', 'save', 'print', 'settings', 'risks-toggle', 'team-toggle', 'fit', 'view-plan',
+      'view-progress'];
     if (b && closing.includes(b.id)) {
       setMenu(false);
     }

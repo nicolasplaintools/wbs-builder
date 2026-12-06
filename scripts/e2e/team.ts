@@ -96,3 +96,15 @@ await t('TEA-05 a risk owner is chosen from the team and the PDF is made with re
     a.page.click('.print-panel button[type=submit]')]);
   await a.page.waitForFunction(() => /^Created/.test(document.querySelector('.print-status')?.textContent ?? ''));
 });
+
+await t('TEA-06 on a phone the menu closes when the settings, risks or team panel is opened', async (go) => {
+  const a = await go({ viewport: { width: 390, height: 800 } });
+  for (const [button, panel] of [['#settings', '#side'], ['#risks-toggle', '#risks'], ['#team-toggle', '#team']]) {
+    await a.page.click('#menu-toggle');
+    ok(await a.page.isVisible('#more'), 'the menu did not open');
+    await a.page.click(button);
+    ok(await a.page.isHidden('#more'), `the menu stayed open after ${button}`);
+    ok(await a.page.isVisible(panel), `${panel} did not open`);
+    await a.page.click(`${panel} .side-close`); // on a phone the open panel covers the menu button
+  }
+});
