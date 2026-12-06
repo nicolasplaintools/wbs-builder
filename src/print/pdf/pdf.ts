@@ -7,6 +7,8 @@ import { progressOf } from '../../model/calc/progress.js';
 import type { Tree, View } from '../../model/tree.js';
 import { progressHeading } from '../../present/progress-format.js';
 import { PLAN, PROG } from '../../model/vocab.js';
+import { riskRows } from '../engine/risk-rows.js';
+import { RiskPages } from './risk-pages.js';
 import { SANS, SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
 import { FULL, LAND, PORT } from '../engine/words.js';
 
@@ -48,6 +50,7 @@ export interface ExportOptions {
   rootId?: string;
   content?: ContentKind;
   view?: View;
+  risks?: boolean; // risk badges on the nodes, and the risk table on pages after the chart
   paper?: Paper;
   orientation?: Orientation;
   scale: Scale;
@@ -87,9 +90,9 @@ function headingOf(o: Resolved, view: View): SheetCtx['heading'] {
 
 // the print model, the sheet plan and the empty document they are drawn into
 function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx {
-  const { tree, rootId, content, view, measureText } = o;
+  const { tree, rootId, content, view, risks, measureText } = o;
   const t0 = performance.now();
-  const model = buildPrintModel(tree, { rootId, content, view, measureText });
+  const model = buildPrintModel(tree, { rootId, content, view, risks, measureText });
   const heading = headingOf(o, model.view);
   const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: o.scale,
     overlapMm: o.overlapMm });
@@ -113,7 +116,7 @@ async function drawSheets(sheet: SheetCtx, o: Resolved, clock: Clock): Promise<v
   }
 }
 
-export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; sheets: number;
+export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; sheets: number; riskPages: number;
   timings: Record<string, number> }> {
   const o = withDefaults(opts);
   const t: Record<string, number> = { fonts: 0, model: 0, svg: 0, draw: 0, text: 0, output: 0 };
@@ -125,8 +128,9 @@ export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; shee
   clock('fonts', t0);
   const sheet = sheetContext(o, fonts, clock);
   await drawSheets(sheet, o, clock);
+  const riskPages = o.risks ? new RiskPages(sheet).draw(riskRows(o.tree, o.rootId)) : 0;
   t0 = performance.now();
   const blob = sheet.doc.output('blob');
   clock('output', t0);
-  return { blob, sheets: sheet.pl.count, timings: t };
+  return { blob, sheets: sheet.pl.count, riskPages, timings: t };
 }

@@ -127,3 +127,26 @@ await t('RSK-06 adding a risk: clicking another node moves it there, and the typ
   await a.click('Interview stakeholders');
   ok((await a.page.textContent('#risks .risk-form strong'))?.includes('Edit risk'), 'editing was retargeted');
 });
+
+await t('RSK-07 print: risks are offered only when there are some; the PDF gets a risk page or not', async (go) => {
+  const a = await go();
+  await a.page.click('#print');
+  ok(await a.page.isDisabled('.print-panel input[name=risks]'), 'the risks option is offered without risks');
+  ok((await a.page.textContent('.print-panel .row[aria-label=Risks]'))?.includes('none here'), 'no note');
+  await a.page.click('.print-panel button:text("Close")');
+  await a.page.click('#risks-toggle');
+  await addRisk(a, 'Design API', 'API changes', '4', '5');
+  await a.page.click('#print');
+  ok(await a.page.isEnabled('.print-panel input[name=risks]'), 'the risks option is not offered');
+  ok((await a.page.textContent('.print-panel .row[aria-label=Risks]'))?.includes('Include risks (1)'), 'no count');
+  const create = async (): Promise<string | null> => {
+    await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
+      a.page.click('.print-panel button[type=submit]')]);
+    await a.page.waitForFunction(() => /^Created/.test(document.querySelector('.print-status')?.textContent ?? ''));
+    return a.page.textContent('.print-status');
+  };
+  ok((await create())?.includes('and 1 risk page'), 'no risk page in the PDF');
+  await a.page.uncheck('.print-panel input[name=risks]');
+  const without = await create();
+  ok(without && !without.includes('risk page'), `a risk page was added anyway: ${without}`);
+});

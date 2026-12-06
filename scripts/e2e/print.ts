@@ -157,3 +157,16 @@ await t('PRT-02 branch PDF has the header path', async (go) => {
     a.page.click('.print-panel button[type=submit]')]);
   ok(/wbs-\d{4}-\d{2}-\d{2}\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename());
 });
+
+await t('PRT-35 the × beside the heading closes the print dialog and restores the chart', async (go) => {
+  const a = await go();
+  const all = await a.count();
+  await a.page.click('#print');
+  await a.click('Build,');
+  await a.page.click('input[name=scope][value=branch]');
+  ok((await a.count()) < all, 'chart not reduced to the branch');
+  eq(await a.page.getAttribute('.print-panel .print-x', 'aria-label'), 'Close');
+  await a.page.click('.print-panel .print-x');
+  ok(await a.page.isHidden('.print-panel'), 'the dialog is still open');
+  eq(await a.count(), all, 'full chart not restored');
+});

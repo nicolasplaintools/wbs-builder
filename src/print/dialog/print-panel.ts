@@ -2,6 +2,7 @@
 // chart, readability warnings, and the PDF download.
 import { printHeading, pdfFileName, unsupportedNames, isoDate } from '../engine/meta/meta.js';
 import { buildPrintModel, type ContentKind, type PrintModel } from '../engine/drawing/svg.js';
+import { riskRows } from '../engine/risk-rows.js';
 import { LARGE_SHEETS, defaultScale, plan, suggestSheetsWide, type Orientation, type Paper, type Plan, type Scale }
   from '../engine/tiling.js';
 import { node, type Tree, type View } from '../../model/tree.js';
@@ -62,6 +63,7 @@ class PrintPanel {
   private bindButtons(): void {
     const { panel, c } = this;
     c.close.addEventListener('click', () => this.close());
+    c.closeX.addEventListener('click', () => this.close());
     c.cancel.addEventListener('click', () => this.abort?.abort());
     panel.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -146,6 +148,7 @@ class PrintPanel {
     o.sheetsWide = Number(c.sheetsWide.value) || 1;
     o.percent = Number(c.percent.value) || 100;
     o.overlap = Number(c.overlap.value);
+    o.risks = c.risks.checked;
   }
 
   private writeControls(): void {
@@ -162,6 +165,7 @@ class PrintPanel {
     c.sheetsWide.value = String(o.sheetsWide);
     c.percent.value = String(o.percent);
     c.overlap.value = String(o.overlap);
+    c.risks.checked = o.risks;
     c.sheetsWide.disabled = o.scaleMode !== FIT;
     c.percent.disabled = o.scaleMode !== FIXED;
   }
@@ -235,16 +239,28 @@ class PrintPanel {
     this.syncScope(ctx);
     const root = this.rootId();
     this.showScope(root);
+    this.syncRisks(ctx, root);
     const { model, pl } = this.planSheets(ctx, root);
     this.c.summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
     this.renderWarnings(pl, model, ctx, root);
     this.showSheetGrid(pl);
   }
 
+  // the checkbox for risks is offered only when what is printed has some
+  private syncRisks(ctx: PrintContext, root: string): void {
+    const n = riskRows(ctx.tree, root).length;
+    this.c.risks.disabled = n === 0;
+    this.c.risksText.textContent = n ? `Include risks (${n})` : 'Include risks (none here)';
+  }
+
+  private withRisks(ctx: PrintContext, root: string): boolean {
+    return this.o.risks && riskRows(ctx.tree, root).length > 0;
+  }
+
   private planSheets(ctx: PrintContext, root: string): { model: PrintModel; pl: Plan } {
     const { o } = this;
     const model = buildPrintModel(ctx.tree, { rootId: root, content: o.content, view: this.effectiveView(),
-      measureText: ctx.measureText });
+      risks: this.withRisks(ctx, root), measureText: ctx.measureText });
     const pl = plan({ bounds: model.bounds, paper: o.paper, orientation: o.orientation, scale: this.scaleOpt(),
       overlapMm: o.overlap });
     return { model, pl };
@@ -289,8 +305,9 @@ class PrintPanel {
     const { o, c } = this;
     const { exportPdf } = await import('../pdf/pdf.js');
     const date = new Date();
-    const { blob, sheets, timings } = await exportPdf({
-      tree: ctx.tree, rootId: root, content: o.content, view: this.effectiveView(), paper: o.paper,
+    const { blob, sheets, riskPages, timings } = await exportPdf({
+      tree: ctx.tree, rootId: root, content: o.content, view: this.effectiveView(), risks: this.withRisks(ctx, root),
+      paper: o.paper,
       orientation: o.orientation, scale: this.scaleOpt(), overlapMm: o.overlap, measureText: ctx.measureText,
       title: printHeading(ctx.tree, root), date: isoDate(date), signal: this.abort!.signal,
       onProgress: (i, n) => {
@@ -298,7 +315,8 @@ class PrintPanel {
       },
     });
     const name = this.download(blob, pdfFileName(ctx.projectName, date, this.effectiveView()));
-    c.status.textContent = `Created ${name} (${sheets} sheet${sheets === 1 ? '' : 's'}).`;
+    const pages = riskPages ? ` and ${riskPages} risk page${riskPages === 1 ? '' : 's'}` : '';
+    c.status.textContent = `Created ${name} (${sheets} sheet${sheets === 1 ? '' : 's'}${pages}).`;
     console.debug('pdf timings (ms)',
       Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
   }

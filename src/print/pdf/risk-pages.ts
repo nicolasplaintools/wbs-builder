@@ -1,0 +1,123 @@
+// The risk table: extra pages at the end of the PDF, same paper and orientation as the chart sheets. One row per risk
+// with its score and level in words (the PDF is black and white), wrapped text, and the header row repeated on every
+// page. Closed and mitigated risks are printed in gray.
+import { OPEN } from '../../model/vocab.js';
+import type { PrintRisk } from '../engine/risk-rows.js';
+import { MARGIN_MM } from '../engine/tiling.js';
+import { SANS, type SheetCtx } from './sheet-painter.js';
+
+type Page = Pick<SheetCtx, 'doc' | 'size' | 'orientation' | 'title' | 'date'>;
+
+const FONT_PT = 8;
+const LINE_MM = 3.6;
+const PAD_MM = 1.2;
+const TITLE_Y = MARGIN_MM + 4;
+const TABLE_Y = MARGIN_MM + 8;
+const GRAY = 90;
+const SCORE_W = 12;
+const RATING_W = 14;
+const STATUS_W = 18;
+
+interface Column { head: string; w: number; text: (r: PrintRisk) => string }
+
+// the score and its level over two lines, then the columns that share what is left of the width
+function columns(width: number): Column[] {
+  const rest = width - SCORE_W - RATING_W - STATUS_W;
+  return [
+    { head: 'Score', w: SCORE_W, text: (r) => `${r.score}\n${r.level}` },
+    { head: 'P × I', w: RATING_W, text: (r) => `${r.probability} × ${r.impact}` },
+    { head: 'Risk', w: rest * 0.3, text: (r) => r.title },
+    { head: 'Node', w: rest * 0.26, text: (r) => r.node },
+    { head: 'Status', w: STATUS_W, text: (r) => r.status },
+    { head: 'Owner', w: rest * 0.14, text: (r) => r.owner },
+    { head: 'Response', w: rest * 0.3, text: (r) => r.response },
+  ];
+}
+
+export class RiskPages {
+  private readonly cols: Column[];
+  private y = TABLE_Y;
+  private pages = 0;
+
+  constructor(private readonly c: Page) {
+    this.cols = columns(c.size.w - 2 * MARGIN_MM);
+  }
+
+  // -> how many pages were added
+  draw(rows: PrintRisk[]): number {
+    if (!rows.length) {
+      return 0;
+    }
+    this.newPage();
+    for (const r of rows) {
+      this.drawRow(r);
+    }
+    return this.pages;
+  }
+
+  private newPage(): void {
+    const { doc, size, orientation } = this.c;
+    doc.addPage([size.w, size.h], orientation);
+    this.pages++;
+    this.drawHeader();
+    this.drawColumnHeads();
+  }
+
+  private drawHeader(): void {
+    const { doc, size, title, date } = this.c;
+    doc.setTextColor(0);
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(9);
+    doc.text(title, MARGIN_MM, 6.5, { maxWidth: size.w - 2 * MARGIN_MM - 40 });
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(8);
+    doc.text(`Risks · ${date}`, size.w - MARGIN_MM, 6.5, { align: 'right' });
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(11);
+    doc.text(this.pages > 1 ? 'Risk register (continued)' : 'Risk register', MARGIN_MM, TITLE_Y);
+  }
+
+  private drawColumnHeads(): void {
+    const { doc, size } = this.c;
+    doc.setFont(SANS, 'bold');
+    doc.setFontSize(FONT_PT);
+    let x = MARGIN_MM;
+    for (const col of this.cols) {
+      doc.text(col.head, x + PAD_MM, TABLE_Y + LINE_MM);
+      x += col.w;
+    }
+    this.y = TABLE_Y + LINE_MM + PAD_MM * 2;
+    doc.setLineWidth(0.3);
+    doc.line(MARGIN_MM, this.y - PAD_MM, size.w - MARGIN_MM, this.y - PAD_MM);
+  }
+
+  // the lines of each cell, wrapped to its column
+  private cells(r: PrintRisk): string[][] {
+    const { doc } = this.c;
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(FONT_PT);
+    return this.cols.map((col) => doc.splitTextToSize(col.text(r), col.w - 2 * PAD_MM) as string[]);
+  }
+
+  private drawRow(r: PrintRisk): void {
+    const { doc, size } = this.c;
+    const cells = this.cells(r);
+    const height = Math.max(...cells.map((l) => l.length)) * LINE_MM + 2 * PAD_MM;
+    if (this.y + height > size.h - MARGIN_MM) {
+      this.newPage();
+    }
+    doc.setFont(SANS, 'normal');
+    doc.setFontSize(FONT_PT);
+    doc.setTextColor(r.status === OPEN ? 0 : GRAY);
+    let x = MARGIN_MM;
+    cells.forEach((lines, i) => {
+      doc.text(lines, x + PAD_MM, this.y + LINE_MM - 0.8);
+      x += this.cols[i].w;
+    });
+    this.y += height;
+    doc.setDrawColor(200);
+    doc.setLineWidth(0.1);
+    doc.line(MARGIN_MM, this.y - PAD_MM, size.w - MARGIN_MM, this.y - PAD_MM);
+    doc.setDrawColor(0);
+  }
+}

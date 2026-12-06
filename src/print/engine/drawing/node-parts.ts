@@ -3,11 +3,12 @@
 // (texts: true) so the SVG alone stays a complete picture.
 import { ACTIVITY_BAR, CHEVRON_HEIGHT, ELEMENT_PAD, HEADER_HEIGHT } from '../../../layout/layout.js';
 import type { Progress, Status } from '../../../model/calc/progress.js';
+import { riskLevel, type RiskLevel } from '../../../model/risks.js';
 import type { Kind } from '../../../model/tree.js';
 import { DONE, EST, TODO, WIP } from '../../../model/vocab.js';
 import { barPieces, barRow, collapsedWidth, overPill, type BarPiece } from '../../../present/progress-format.js';
 import type { PrintNode, PrintText } from './print-types.js';
-import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, SMALL_CHAR, SOFT, num } from './print-style.js';
+import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, RISK_R, RISK_SHIFT, SMALL_CHAR, SOFT, num } from './print-style.js';
 
 const RECT_STYLE = {
   project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
@@ -16,6 +17,13 @@ const RECT_STYLE = {
   planningPackage: { fill: 'none', stroke: EDGE, sw: 1.25, dash: '5 3' },
   activity: { fill: '#fff', stroke: SOFT, sw: 1 },
 } as Record<Kind, { fill: string; stroke: string; sw: number; dash?: string }>;
+
+// the risk badge in black and white: the level is in the fill (white, gray, black) and the score is always printed
+const RISK_FILL: Record<RiskLevel, { fill: string; ink: string }> = {
+  low: { fill: '#fff', ink: INK },
+  medium: { fill: '#D9D9D9', ink: INK },
+  high: { fill: INK, ink: '#fff' },
+};
 
 interface TextStyle { size: number; fill: string; anchor?: PrintText['anchor'] }
 
@@ -57,6 +65,9 @@ export class NodeParts {
     if (it.progress) {
       this.statusBadge(it.progress);
     }
+    if (it.risk !== undefined) {
+      this.riskBadge(it.risk);
+    }
     if (it.p.hidden) {
       this.collapsedPill();
     }
@@ -95,13 +106,27 @@ export class NodeParts {
     const { it, pad } = this;
     this.text(pad, 19, it.code, { size: 11.5, fill: MUTED });
     if (it.total) {
-      this.text(it.p.w - ELEMENT_PAD, 19, it.total, { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
+      this.text(it.p.w - ELEMENT_PAD - this.riskShift(), 19, it.total,
+        { size: 11.5, fill: it.isAct ? INK : MUTED, anchor: 'end' });
     }
+  }
+
+  // the room the risk badge takes from the right end of the header
+  private riskShift(): number {
+    return this.it.risk === undefined ? 0 : RISK_SHIFT;
+  }
+
+  private riskBadge(score: number): void {
+    const { fill, ink } = RISK_FILL[riskLevel(score)];
+    const cx = this.it.p.w - 4 - RISK_R;
+    this.shapes.push(`<circle cx="${num(cx)}" cy="13" r="${RISK_R}" fill="${fill}" stroke="${INK}" `
+      + 'stroke-width="1"/>');
+    this.text(num(cx), 16.2, String(score), { size: 9, fill: ink, anchor: 'middle' });
   }
 
   private incompleteMark(): void {
     const { p, total } = this.it;
-    const cx = p.w - ELEMENT_PAD - total.length * SMALL_CHAR - 10;
+    const cx = p.w - ELEMENT_PAD - this.riskShift() - total.length * SMALL_CHAR - 10;
     this.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
     this.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
   }
