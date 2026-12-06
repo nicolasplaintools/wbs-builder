@@ -8,17 +8,35 @@ Static, browser-only web app for building a Work Breakdown Structure (PMI/PMBOK 
 
 Full specification: [docs/SPEC.md](docs/SPEC.md)
 
+## AI-ready: generate a WBS with any AI tool
+
+The toolbar has two buttons that copy text for an AI tool (the confirmation in the message bar goes away after a few seconds):
+
+- **AI prompt** copies a prompt fragment: it tells the AI to answer with the JSON only, describes the file format and its structural rules, gives a worked example and embeds the JSON Schema. Paste it into any chat or agent, add what the project is about, and open the JSON it returns with **Open** (or drop the file on the chart).
+- **Schema** copies the JSON Schema (draft 2020-12) alone, for tools that accept a schema for structured output or for validating the answer.
+
+The schema cannot express every rule (a package holds only packages or only activities, the root holds no activities, every node is reachable from the root once, only a childless package has a rough estimate); the prompt states them and the app enforces them when it opens the file, with a readable message. Both texts are built from the model's own constants in `src/files/ai/`, so they follow the format. Tests check the example and saved files against the schema (Ajv, a dev dependency only).
+
+## Risk register
+
+Each node can carry risks. A risk has a title, a **probability** and an **impact** (whole numbers from 1 to 5), a status (`open`, `mitigated` or `closed`), and an optional response and owner. The **score** is probability × impact (1 to 25) and is never stored; up to 6 is low, up to 12 medium, above that high.
+
+- **Risks panel** (warning-triangle button): lists the register, sortable by score, node or status. **Add risk** attaches a risk to the selected node; while the form is open, clicking another node moves the risk there. The pencil edits a risk, the trash deletes it after a confirmation popup, and a click on a row selects its node. Every change is an undo step, and deleting a node takes its risks along (undo brings them back).
+- **Badge on the chart**: a node with open risks shows the highest open score of its branch on its top-right corner, in a faint gray, yellow or red by level; the number and the accessible label carry the level too. Clicking the badge opens the panel.
+- **PDF**: with **Include risks** on in the print dialog (offered when what is printed has risks), each such node gets a black and white badge (white, gray or black disc by level, score inside), and extra pages after the chart list the risks: score and level, probability × impact, risk, node, status, owner and response. A branch print lists only its own risks.
+- **File**: the native `.wbs.json` is now version 2 with an optional `risks` list. Version 1 files are not read. The AI prompt and schema describe `risks`, so an AI can produce them.
+
 ## Layout
 
 ```
-src/model/     tree, numbering, levels; edit-commands/ (commands, undo), calc/ (effort, roll-up, progress)
+src/model/     tree, numbering, levels, risks; edit-commands/ (commands, undo; risks/), calc/ (effort, roll-up, progress, risk)
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
-src/files/     formats/ (json, outline), storage/ (autosave), samples/
+src/files/     formats/ (json, outline, risk parser), ai/ (prompt and JSON Schema for AI tools), storage/ (autosave), samples/
 src/chart/     svg chart, zoom/pan; render/ (drawing), input/ (pointer, keys, drag and drop)
-src/panels/    edit popover, settings panel
+src/panels/    edit popover, settings panel, risk panel (list, form, delete confirmation)
 src/ui/        DOM helpers, message bar
-src/print/     engine/ (tiling; drawing/, meta/), pdf/ (export), dialog/ (print panel)
+src/print/     engine/ (tiling, risk rows; drawing/, meta/), pdf/ (export, risk pages), dialog/ (print panel)
 src/app/       page wiring: state, file actions, keyboard, toolbar, other-tab guard
 tests/         unit tests
 scripts/       build, browser tests (e2e, monkey), font and contrast tools
