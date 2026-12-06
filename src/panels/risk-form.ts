@@ -9,7 +9,6 @@ import { OPEN } from '../model/vocab.js';
 
 export interface RiskFormDeps {
   save: (fields: NewRisk, riskId: string | null) => void;
-  remove: (riskId: string) => void;
   cancel: () => void;
 }
 
@@ -40,15 +39,16 @@ export class RiskForm {
   private readonly response = text('response', 'Response');
   private readonly owner = text('owner', 'Owner');
   private readonly heading = h('strong');
+  private readonly hint = h('p', { class: 'risk-hint' },
+    'Click another node on the chart to attach the risk to it.');
   private readonly problem = h('p', { class: 'form-error', role: 'alert' });
-  private readonly del = button('Delete', () => this.onDelete(), { danger: true });
   private riskId: string | null = null;
 
   constructor(private readonly deps: RiskFormDeps) {
-    this.el.append(this.heading, this.field('Title', this.title), this.field('Probability', this.probability),
-      this.field('Impact', this.impact), this.field('Status', this.status),
+    this.el.append(this.heading, this.hint, this.field('Title', this.title),
+      this.field('Probability', this.probability), this.field('Impact', this.impact), this.field('Status', this.status),
       this.field('Response (what is done about it)', this.response), this.field('Owner', this.owner), this.problem,
-      h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save'), this.del,
+      h('div', { class: 'actions' }, h('button', { type: 'submit' }, 'Save'),
         button('Cancel', () => deps.cancel())));
     this.el.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -64,6 +64,16 @@ export class RiskForm {
     return !this.el.hidden;
   }
 
+  // true while the form is open for a risk that does not exist yet
+  get isNew(): boolean {
+    return this.isOpen && this.riskId === null;
+  }
+
+  // the heading names the node a new risk goes to; it changes when another node is picked
+  retitle(heading: string): void {
+    this.heading.textContent = heading;
+  }
+
   // the risk being edited, or null for a new one or a closed form
   get editing(): string | null {
     return this.isOpen ? this.riskId : null;
@@ -72,6 +82,7 @@ export class RiskForm {
   open(heading: string, risk: Risk | null): void {
     this.riskId = risk ? risk.id : null;
     this.heading.textContent = heading;
+    this.hint.hidden = risk !== null;
     const r = risk ?? BLANK;
     this.title.value = r.title;
     this.probability.value = String(r.probability);
@@ -80,7 +91,6 @@ export class RiskForm {
     this.response.value = r.response;
     this.owner.value = r.owner;
     this.problem.textContent = '';
-    this.del.hidden = !risk;
     this.el.hidden = false;
     this.title.focus();
   }
@@ -104,11 +114,5 @@ export class RiskForm {
       response: this.response.value,
       owner: this.owner.value,
     }, this.riskId);
-  }
-
-  private onDelete(): void {
-    if (this.riskId) {
-      this.deps.remove(this.riskId);
-    }
   }
 }

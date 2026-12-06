@@ -35,7 +35,7 @@ await t('RSK-02 a risk is edited and deleted from the list; a form without a tit
   const a = await go();
   await a.page.click('#risks-toggle');
   await addRisk(a, 'Design API', 'API changes', '2', '2');
-  await a.page.click('#risks .risk-row');
+  await a.page.click('#risks .icon-btn:not(.danger)');
   await a.page.fill('#risks input[name=title]', '');
   await a.page.click('#risks button[type=submit]');
   ok((await a.page.textContent('#risks .form-error'))?.includes('needs a title'), 'no message for an empty title');
@@ -44,8 +44,9 @@ await t('RSK-02 a risk is edited and deleted from the list; a form without a tit
   await a.page.click('#risks button[type=submit]');
   ok((await a.page.textContent('#risks .risk-list'))?.includes('API breaks'), 'the edit is not listed');
   ok((await marks(a)).every((s) => s === '10'), 'the badge does not show the new score 2 x 5');
-  await a.page.click('#risks .risk-row');
-  await a.page.click('#risks .risk-form button.danger');
+  ok(await a.page.isHidden('#risks .risk-form button.danger'), 'the form still offers Delete');
+  await a.page.click('#risks .icon-btn.danger');
+  await a.page.click('.risk-confirm button.danger');
   eq((await marks(a)).length, 0);
   ok((await a.page.textContent('#risks .risk-list'))?.includes('No risks yet'), 'the list is not empty');
 });
@@ -61,7 +62,7 @@ await t('RSK-03 deleting a node takes its risks along and undo brings them back;
     eq((await a.page.$$('#risks .risk-row')).length, 0);
     await a.page.keyboard.press('Control+z');
     eq((await a.page.$$('#risks .risk-row')).length, 1);
-    await a.page.click('#risks .risk-row');
+    await a.page.click('#risks .icon-btn:not(.danger)');
     await a.page.selectOption('#risks select[name=status]', 'closed');
     await a.page.click('#risks button[type=submit]');
     eq((await marks(a)).length, 0);
@@ -77,4 +78,52 @@ await t('RSK-04 the risk and settings panels step aside for each other; Escape c
   await a.page.click('#risks-toggle');
   await a.page.keyboard.press('Escape');
   ok(await a.page.isHidden('#risks'), 'Escape did not close the panel');
+});
+
+await t('RSK-05 a click on the badge opens the panel; the trash asks first, and Cancel keeps the risk', async (go) => {
+  const a = await go();
+  await a.page.click('#risks-toggle');
+  await addRisk(a, 'Design API', 'API changes', '3', '3');
+  await a.page.click('#risks-toggle'); // close the panel
+  ok(await a.page.isHidden('#risks'), 'the panel did not close');
+  await a.page.click('.node[aria-label*=" Design API"] .risk-mark');
+  ok(await a.page.isVisible('#risks'), 'the badge did not open the panel');
+  eq(await a.page.getAttribute('#risks-toggle', 'aria-expanded'), 'true');
+  await a.page.click('#risks .icon-btn.danger');
+  ok(await a.page.isVisible('.risk-confirm'), 'no confirmation popup');
+  ok((await a.page.textContent('.risk-confirm'))?.includes('API changes'), 'the popup does not name the risk');
+  await a.page.click('.risk-confirm button:not(.danger)'); // Cancel
+  eq((await a.page.$$('#risks .risk-row')).length, 1);
+  await a.page.click('#risks .icon-btn.danger');
+  await a.page.keyboard.press('Escape'); // closes only the popup
+  ok(await a.page.isVisible('#risks'), 'Escape closed the panel behind the popup');
+  eq((await a.page.$$('#risks .risk-row')).length, 1);
+  await a.page.click('#risks .icon-btn.danger');
+  await a.page.click('.risk-confirm button.danger');
+  eq((await a.page.$$('#risks .risk-row')).length, 0);
+  eq((await marks(a)).length, 0);
+});
+
+await t('RSK-06 adding a risk: clicking another node moves it there, and the typed text stays', async (go) => {
+  const a = await go();
+  await a.page.click('#risks-toggle');
+  await a.click('Interview stakeholders');
+  await a.page.click('#risks .risk-tools button');
+  const heading = (): Promise<string | null> => a.page.textContent('#risks .risk-form strong');
+  ok((await heading())?.includes('Interview stakeholders'), `heading: ${await heading()}`);
+  ok(await a.page.isVisible('#risks .risk-hint'), 'no hint that a click on a node changes the target');
+  await a.page.fill('#risks input[name=title]', 'Typed before the click');
+  await a.click('Build component library');
+  ok((await heading())?.includes('Build component library'), `the heading did not follow: ${await heading()}`);
+  eq(await a.page.inputValue('#risks input[name=title]'), 'Typed before the click');
+  await a.page.click('#canvas', { position: { x: 5, y: 500 } }); // empty canvas: the target stays
+  ok((await heading())?.includes('Build component library'), 'a click on the empty canvas changed the target');
+  await a.page.click('#risks button[type=submit]');
+  const row = await a.page.textContent('#risks .risk-row');
+  ok(row?.includes('Build component library') && !row.includes('Interview stakeholders'), `wrong node: ${row}`);
+  // editing a risk does not retarget it
+  await a.page.click('#risks .icon-btn:not(.danger)');
+  ok(await a.page.isHidden('#risks .risk-hint'), 'the hint shows while editing');
+  await a.click('Interview stakeholders');
+  ok((await a.page.textContent('#risks .risk-form strong'))?.includes('Edit risk'), 'editing was retargeted');
 });

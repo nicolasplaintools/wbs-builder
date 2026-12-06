@@ -250,6 +250,11 @@ export class ChartInput {
       this.moved = false;
       return;
     }
+    const mark = (e.target as Element).closest<SVGElement>('[data-risk]');
+    if (mark) {
+      this.host.onRiskClick?.(mark.dataset['risk']!);
+      return;
+    }
     const chev = (e.target as Element).closest<SVGElement>('[data-chevron]');
     if (chev) {
       this.host.onToggleCollapse?.(chev.dataset['chevron']!);

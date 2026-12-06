@@ -22,6 +22,7 @@ export interface InputHost {
   notify: () => void;
   onToggleCollapse: ((id: string) => void) | undefined;
   onActivate: ((id: string) => void) | undefined;
+  onRiskClick: ((id: string) => void) | undefined;
   onDrop: ((id: string, target: DropTarget) => void) | undefined;
   onRefused: ((reason: string) => void) | undefined;
 }

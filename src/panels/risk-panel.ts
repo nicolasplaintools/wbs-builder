@@ -5,6 +5,8 @@ import { codes } from '../model/numbering.js';
 import { riskLevel, riskScore } from '../model/risks.js';
 import { subtreeIds, type Risk, type Tree } from '../model/tree.js';
 import { h } from '../ui/dom.js';
+import { PENCIL, TRASH, icon } from '../ui/icon.js';
+import { RiskConfirm } from './risk-confirm.js';
 import { RiskForm } from './risk-form.js';
 
 export interface RiskPanelDeps {
@@ -23,9 +25,10 @@ const ORDERS: [Order, string][] = [['score', 'Score (highest first)'], ['node', 
 export class RiskPanel {
   private readonly form = new RiskForm({
     save: (fields, id) => this.save(fields, id),
-    remove: (id) => this.removeRisk(id),
     cancel: () => this.form.close(),
   });
+  private readonly confirm: RiskConfirm;
+  private target: string | null = null; // the node a new risk in the form goes to
   private readonly list = h('ul', { class: 'risk-list', 'aria-label': 'Risks' });
   private readonly order = h('select', { 'aria-label': 'Sort risks by' },
     ...ORDERS.map(([v, l]) => h('option', { value: v }, l)));
@@ -36,6 +39,7 @@ export class RiskPanel {
     private readonly deps: RiskPanelDeps) {
     this.el.replaceChildren(h('div', { class: 'side-head' }, h('strong', {}, 'Risks'), this.close),
       h('div', { class: 'risk-tools' }, this.order, this.add), this.list, this.form.el);
+    this.confirm = new RiskConfirm(this.el);
     this.order.addEventListener('change', () => this.refresh());
     this.add.addEventListener('click', () => this.openNew());
     this.bindOpenClose();
@@ -58,9 +62,19 @@ export class RiskPanel {
     this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'risk-empty' }, 'No risks yet.')]));
   }
 
-  // the selection changed: "Add risk" needs a node
+  // the selection changed: "Add risk" needs a node, and a risk being added follows the node that was clicked
   selectionChanged(): void {
-    this.add.disabled = this.deps.selected() === null;
+    const id = this.deps.selected();
+    this.add.disabled = id === null;
+    if (id !== null && id !== this.target && this.form.isNew) {
+      this.target = id;
+      this.form.retitle(this.headingFor(id));
+    }
+  }
+
+  private headingFor(id: string): string {
+    const tree = this.deps.getTree();
+    return `New risk on ${codes(tree).get(id) ?? ''} ${tree.nodes[id]?.name ?? ''}`;
   }
 
   // opens the form for a new risk on the selected node
@@ -69,9 +83,8 @@ export class RiskPanel {
     if (!id) {
       return;
     }
-    const tree = this.deps.getTree();
-    const code = codes(tree).get(id) ?? '';
-    this.form.open(`New risk on ${code} ${tree.nodes[id]?.name ?? ''}`, null);
+    this.target = id;
+    this.form.open(this.headingFor(id), null);
   }
 
   private sorted(tree: Tree): Risk[] {
@@ -85,15 +98,26 @@ export class RiskPanel {
     return [...tree.risks].sort((a, b) => by[this.order.value as Order](a, b) || at(a) - at(b));
   }
 
+  // one risk: the line that selects its node, and the buttons to edit and delete it
   private row(tree: Tree, r: Risk, code: string): HTMLElement {
     const score = riskScore(r);
     const pick = h('button', { type: 'button', class: `risk-row ${r.id === this.form.editing ? 'sel' : ''}`,
-      'aria-label': `${r.title}, score ${score} ${riskLevel(score)}, ${r.status}, on ${code}` },
+      'aria-label': `${r.title}, score ${score} ${riskLevel(score)}, ${r.status}, on ${code}`,
+      title: 'Show the node on the chart' },
     h('span', { class: `risk-score ${riskLevel(score)}` }, String(score)),
     h('span', { class: 'risk-title' }, r.title),
     h('span', { class: 'risk-meta' }, `${code} ${tree.nodes[r.nodeId]?.name ?? ''} · ${r.status}`));
-    pick.addEventListener('click', () => this.openRisk(r));
-    return h('li', {}, pick);
+    pick.addEventListener('click', () => this.deps.select(r.nodeId));
+    return h('li', { class: 'risk-item' }, pick,
+      this.iconButton(PENCIL, `Edit risk ${r.title}`, () => this.openRisk(r)),
+      this.iconButton(TRASH, `Delete risk ${r.title}`, () => this.askDelete(r.id), true));
+  }
+
+  private iconButton(path: string, label: string, run: () => void, danger = false): HTMLButtonElement {
+    const b = h('button', { type: 'button', class: `icon-btn${danger ? ' danger' : ''}`, 'aria-label': label,
+      title: label.replace(/ risk .*/, '') }, icon(path));
+    b.addEventListener('click', run);
+    return b;
   }
 
   private openRisk(r: Risk): void {
@@ -102,16 +126,29 @@ export class RiskPanel {
     this.refresh();
   }
 
+  // asks first; the risk is deleted only when the popup is confirmed
+  private askDelete(id: string): void {
+    const r = this.deps.getTree().risks.find((x) => x.id === id);
+    if (r) {
+      this.confirm.ask(r.title, () => this.removeRisk(id));
+    }
+  }
+
+  // the node's badge was clicked: show the panel with that node selected
+  openFor(nodeId: string): void {
+    this.deps.select(nodeId);
+    this.setOpen(true);
+  }
+
   private save(fields: NewRisk, id: string | null): void {
     if (id) {
       this.deps.edit(id, fields);
     }
     else {
-      const nodeId = this.deps.selected();
-      if (!nodeId) {
+      if (!this.target || !this.deps.getTree().nodes[this.target]) {
         return;
       }
-      this.deps.add(nodeId, fields);
+      this.deps.add(this.target, fields);
     }
     this.form.close();
     this.refresh();

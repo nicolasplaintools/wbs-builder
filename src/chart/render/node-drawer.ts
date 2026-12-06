@@ -40,10 +40,12 @@ function statusMark(status: Status, description: string): SVGGElement | null {
 
 // risk mark: a badge on the top-right corner of the box with the highest open risk score of the branch; its colour
 // follows the level and its text is the number, so the colour is not the only signal
-function riskMark(score: number, width: number): SVGGElement {
+function riskMark(score: number, { width, id }: { width: number; id: string }): SVGGElement {
   const level = riskLevel(score);
-  const g = el('g', { class: `risk-mark ${level}`, transform: `translate(${width} 0)` });
-  g.append(el('title', {}, `Risk exposure ${score} (${level}): the highest open risk here and below`),
+  const g = el('g', { class: `risk-mark ${level}`, transform: `translate(${width} 0)`, 'data-risk': id, role: 'button',
+    'aria-label': `Open the risks, exposure ${score} (${level})` });
+  const tip = `Risk exposure ${score} (${level}): the highest open risk here and below. Click to open the risks.`;
+  g.append(el('title', {}, tip),
     el('circle', { r: 9 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, String(score)));
   return g;
 }
@@ -77,7 +79,7 @@ export class NodeDrawer {
     }
     this.appendStatusBadge();
     if (info.risk !== undefined) {
-      g.append(riskMark(info.risk, p.w));
+      g.append(riskMark(info.risk, { width: p.w, id: p.id }));
     }
     if (info.incomplete && p.kind !== ACT && !pr) {
       this.appendIncompleteMark(totalText);

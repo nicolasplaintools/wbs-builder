@@ -8,6 +8,7 @@ export interface ChartOptions {
   onToggleCollapse?: (id: string) => void;
   onViewport?: (vp: Viewport) => void;
   onActivate?: (id: string) => void;
+  onRiskClick?: (nodeId: string) => void; // the risk badge of a node was clicked
   onDrop?: (id: string, target: DropTarget) => void;
   onRefused?: (reason: string) => void;
 }

@@ -79,7 +79,8 @@ class ChartView {
         this.dragId = id;
       },
       refresh: () => this.refresh(), notify: () => this.notify(),
-      onToggleCollapse: callbacks.onToggleCollapse, onActivate: callbacks.onActivate, onDrop: callbacks.onDrop,
+      onToggleCollapse: callbacks.onToggleCollapse, onActivate: callbacks.onActivate,
+      onRiskClick: callbacks.onRiskClick, onDrop: callbacks.onDrop,
       onRefused: callbacks.onRefused,
     });
   }

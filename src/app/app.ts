@@ -34,6 +34,7 @@ export class App {
     },
     onToggleCollapse: (id) => this.toggleCollapse(id),
     onActivate: (id) => this.activate(id),
+    onRiskClick: (id) => this.panels.risks.openFor(id),
     onDrop: (id, target) => this.moveNode(id, target.parentId, target.index),
     onRefused: (reason) => this.bar.message(reason, true),
   });

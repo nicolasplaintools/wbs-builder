@@ -235,7 +235,22 @@ body {
 .risk-tools select { flex: 1; min-width: 0; }
 .risk-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
 .risk-empty { color: var(--muted); font-size: 13px; }
-.side .risk-row { width: 100%; display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; text-align: left; padding: 4px 6px; }
+.risk-item { display: flex; align-items: stretch; gap: 4px; }
+.side .risk-row { flex: 1; min-width: 0; display: grid; grid-template-columns: 28px 1fr; column-gap: 8px; text-align: left; padding: 4px 6px; }
+.side .icon-btn { flex: none; width: 30px; display: grid; place-items: center; padding: 0; color: var(--muted); }
+.side .icon-btn .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .icon-btn:hover { color: var(--ink); }
+.side .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger); }
+.risk-mark { cursor: pointer; }
+.risk-confirm { background: var(--node); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: 16px 18px; max-width: 320px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); }
+.risk-confirm::backdrop { background: rgb(0 0 0 / 0.35); }
+.risk-confirm .confirm-text { margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
+.risk-confirm .confirm-hint { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.risk-confirm .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.risk-confirm button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--edge-soft); border-radius: 6px; padding: 3px 12px; cursor: pointer; }
+.risk-confirm button:hover { background: var(--accent-tint); }
+.risk-confirm button.danger { color: var(--danger); border-color: var(--danger); }
+.risk-confirm button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .side .risk-row.sel { background: var(--accent-tint); border-color: var(--accent); }
 .risk-score { grid-row: span 2; align-self: center; text-align: center; font-weight: 700; border-radius: 10px; border: 1.5px solid var(--edge); background: var(--risk-low); font-size: 12px; line-height: 20px; }
 .risk-score.medium { background: var(--risk-medium); border-color: var(--over); }
@@ -248,6 +263,7 @@ body {
 .risk-form .actions { display: flex; gap: 6px; margin-top: 8px; }
 .risk-form .actions button { padding: 3px 12px; }
 .risk-title { overflow-wrap: anywhere; }
+.risk-hint { margin: 0; color: var(--muted); font-size: 12px; }
 .risk-form .form-error { margin: 0; color: var(--danger); font-size: 13px; }
 .side-form { display: grid; gap: 6px; }
 .side-form label { color: var(--muted); font-size: 12px; margin-top: 6px; }
