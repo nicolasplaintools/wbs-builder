@@ -26,6 +26,15 @@ Each node can carry risks. A risk has a title, a **probability** and an **impact
 - **PDF**: with **Include risks** on in the print dialog (offered when what is printed has risks), each such node gets a black and white badge (white, gray or black disc by level, score inside), and extra pages after the chart list the risks: score and level, probability × impact, risk, node, status, owner and response. A branch print lists only its own risks.
 - **File**: the native `.wbs.json` has an optional `risks` list (see Team for the file version). The AI prompt and schema describe `risks`, so an AI can produce them.
 
+## Progress and plan variance
+
+The **Progress** view records actual and remaining effort per activity; an activity is done when its remaining effort is set to 0. Each box shows `actual / forecast · percent`, where forecast = actual + remaining. In a box too narrow for that, a done activity says its figure once (`11 · 100%`) so the percent stays.
+
+- **Markers**: a yellow `+N` pill marks effort beyond the plan, a green `−N` pill effort saved against it. An activity shows one of the two; a package adds up the overruns and the savings of its activities separately (`+3 −1`), so a package that ends on plan can still show both.
+- **Edit form**: the forecast line adds `+N over plan` and `−N under plan`.
+- **Toolbar summary and PDF heading**: `Project 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan`.
+- **PDF and accessibility**: the PDF draws the same pills in gray; the accessible label of a box says "3 person-days over plan, 1 person-day under plan".
+
 ## Team
 
 The project can have a team: members with a name and an optional role. Any node can name one member as **responsible**, and a risk can name one as its **owner**.
