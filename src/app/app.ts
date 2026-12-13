@@ -1,22 +1,20 @@
 // The running application: the project (tree and its undo history), the panels around it, and the operations that
 // keep them in step. Keyboard, toolbar and startup are in their own modules and work through this object.
-import { addChildActivity, addChildElement, deleteNode, editNode } from '../model/edit-commands/actions.js';
+import { addChildActivity } from '../model/edit-commands/actions.js';
 import { History, move } from '../model/edit-commands/commands.js';
-import { assumedActual, clearProgress, markDone, reopen } from '../model/edit-commands/progress-commands.js';
 import { ModelError, element, node, parentOf, setCollapsed, type Tree } from '../model/tree.js';
 import { Bar } from '../ui/bar.js';
 import { createChart, type Chart } from '../chart/chart.js';
 import { createMeasurer } from '../chart/svg-dom.js';
 import { byId as $ } from '../ui/dom.js';
-import { fmtEffort } from '../present/format.js';
-import { createOverlays } from '../panels/overlays.js';
+import { NodePanel } from '../panels/node-panel.js';
+import { nodeHandlers } from './node-handlers.js';
 import { createPrintPanel } from '../print/dialog/print-panel.js';
 import { FileActions } from './file-actions.js';
 import { Readouts, openAutosave, showViewport } from './readouts.js';
 import { createSidePanels } from './side-panels.js';
 import { TabWatcher } from './tabs.js';
 
-type Overlays = ReturnType<typeof createOverlays>;
 type PrintPanel = ReturnType<typeof createPrintPanel>;
 
 export class App {
@@ -40,19 +38,7 @@ export class App {
   });
   private readonly readouts = new Readouts();
   readonly otherTabs = new TabWatcher(() => this.autosave?.schedule(this.tree));
-  readonly overlays: Overlays = createOverlays($('canvas'), this.chart, {
-    getTree: () => this.tree,
-    onAddElement: (id) => this.addAndEdit(addChildElement, id),
-    onAddActivity: (id) => this.addAndEdit(addChildActivity, id),
-    onApply: (id, fields) => this.attempt(() => editNode(this.history, id, fields)),
-    onMarkDone: (id) => this.markNodeDone(id),
-    onReopen: (id) => this.reopenNode(id),
-    onClearProgress: (id) => this.attempt(() => this.history.execute(clearProgress(id))),
-    onDiscardNew: (id) => this.discardNew(id),
-    onDelete: (id) => this.attempt(() => this.chart.select(deleteNode(this.history, id))),
-    onPrintBranch: () => this.printPanel.openBranch(),
-    isBarSuppressed: () => this.printPanel.isOpen, // the print dialog is the only thing to act on
-  });
+  readonly nodePanel = new NodePanel($('node'), this.chart, nodeHandlers(this));
   readonly printPanel: PrintPanel = createPrintPanel($('canvas'), {
     chart: this.chart,
     getContext: () => ({
@@ -168,7 +154,7 @@ export class App {
       this.revealActivities();
     }
     this.chart.select(id);
-    this.overlays.openForm(id, { fresh: true });
+    this.nodePanel.openForm(id, { fresh: true });
   }
 
   // a new activity is never invisible: Show activities goes back on
@@ -189,7 +175,7 @@ export class App {
   // a node was double-clicked; while the print dialog is open it is the only thing to act on
   private activate(id: string): void {
     if (!this.printPanel.isOpen) {
-      this.overlays.openForm(id);
+      this.nodePanel.openForm(id);
     }
   }
 
@@ -200,38 +186,6 @@ export class App {
       // dropped into a collapsed node it is hidden: the selection stays on that node
       this.chart.select(this.chart.layout?.nodes.has(id) ? id : parentId);
     });
-  }
-
-  private reopenNode(id: string): void {
-    this.attempt(() => this.history.execute(reopen(id)));
-    this.chart.focus();
-  }
-
-  // a node added and then cancelled leaves nothing behind, not even an undo step
-  private discardNew(id: string): void {
-    const parent = parentOf(this.tree, id);
-    if (this.history.undoStack.at(-1)?.id !== id || !this.history.discardLast()) {
-      return;
-    }
-    if (parent) {
-      this.chart.select(parent);
-    }
-  }
-
-  // an activity with nothing recorded takes its planned effort as actual: said in one line, with a way back
-  markNodeDone(id: string): void {
-    const n = node(this.tree, id);
-    const assumed = assumedActual(n);
-    if (this.attempt(() => this.history.execute(markDone(id))) && assumed) {
-      this.offerUndo(`Actual set to planned ${fmtEffort(assumed)}.`);
-    }
-    this.chart.focus();
-  }
-
-  private offerUndo(text: string): void {
-    this.bar.ask({ text, actions: [{ label: 'Undo', run: () => {
-      this.history.undo();
-    } }, { label: 'Dismiss' }] });
   }
 
   undo(): void {

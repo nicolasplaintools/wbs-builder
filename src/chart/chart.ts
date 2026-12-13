@@ -261,6 +261,14 @@ class ChartView {
     this.callbacks.onSelect?.(id);
   }
 
+  // pans the least needed to bring a node into view (the canvas just got narrower, for one)
+  reveal(id: string): void {
+    const p = this.result?.nodes.get(id);
+    if (p) {
+      this.applyViewport(reveal(this.vp, p, this.size));
+    }
+  }
+
   get selected(): string | null {
     return this.selectedId;
   }

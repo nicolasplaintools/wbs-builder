@@ -64,9 +64,10 @@ async function open(
     async click(text: string): Promise<void> {
       await app.node(text).locator('.n-rect').click({ force: true });
     },
-    bar: () => page.locator('.ctx'),
-    barButtons: async () => (await page.$$eval('.ctx button', (b) => b.map((x) => x.textContent))).filter(Boolean),
-    popover: () => page.locator('.popover'),
+    bar: () => page.locator('#node .node-actions'),
+    barButtons: async () => (await page.$$eval('#node .node-actions button', (b) => b.map((x) => x.textContent)))
+      .filter(Boolean),
+    popover: () => page.locator('#node .node-form'),
     async close(): Promise<void> {
       await context.close();
     },

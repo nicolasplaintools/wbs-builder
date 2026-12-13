@@ -17,7 +17,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 // error; tests/dom-ids.test.ts checks that each one exists.
 export type DomId = 'ai-prompt' | 'ai-schema' | 'canvas' | 'collapse'
   | 'dirty' | 'expand' | 'file' | 'fit' | 'levels' | 'menu-toggle' | 'message'
-  | 'more' | 'new' | 'open' | 'print' | 'progress-summary' | 'redo' | 'risks' | 'risks-toggle' | 'save' | 'saved'
+  | 'more' | 'new' | 'node' | 'open' | 'print' | 'progress-summary' | 'redo' | 'risks' | 'risks-toggle' | 'save'
+  | 'saved'
   | 'settings' | 'show-activities'
   | 'side' | 'tab-banner' | 'team' | 'team-toggle' | 'theme-toggle' | 'undo' | 'use-tab' | 'view-plan'
   | 'view-progress' | 'zoom-in'

@@ -1,4 +1,5 @@
-// The panels at the right of the chart: settings, the risk register and the team. Opening one closes the others.
+// The panels at the right of the chart: settings, the risk register and the team. Opening one closes the others, and
+// the node panel too.
 import { History, setSettings } from '../model/edit-commands/commands.js';
 import { addRisk, editRisk, removeRisk } from '../model/edit-commands/risk-commands.js';
 import { addMember, editMember, removeMember, setResponsible } from '../model/edit-commands/team-commands.js';
@@ -17,10 +18,18 @@ export interface SidePanelHost {
     select: (id: string | null) => void;
     subscribe: (fn: () => void) => unknown;
   };
+  readonly nodePanel: { hide: () => void };
   attempt: <T>(fn: () => T) => T | undefined;
 }
 
-export function createSidePanels(host: SidePanelHost): { settings: SettingsPanel; risks: RiskPanel; team: TeamPanel } {
+interface SidePanels {
+  settings: SettingsPanel;
+  risks: RiskPanel;
+  team: TeamPanel;
+  hideAll: () => void; // closes the three (the node panel steps aside by itself)
+}
+
+export function createSidePanels(host: SidePanelHost): SidePanels {
   const run = (cmd: () => unknown): void => {
     host.attempt(cmd);
   };
@@ -30,6 +39,7 @@ export function createSidePanels(host: SidePanelHost): { settings: SettingsPanel
     onOpen: () => {
       risks.closePanel();
       team.hide();
+      host.nodePanel.hide();
     },
   });
   const risks: RiskPanel = new RiskPanel($('risks'), $('risks-toggle'), {
@@ -42,6 +52,7 @@ export function createSidePanels(host: SidePanelHost): { settings: SettingsPanel
     onOpen: () => {
       settings.hide();
       team.hide();
+      host.nodePanel.hide();
     },
   });
   const team: TeamPanel = new TeamPanel($('team'), $('team-toggle'), {
@@ -54,11 +65,17 @@ export function createSidePanels(host: SidePanelHost): { settings: SettingsPanel
     onOpen: () => {
       settings.hide();
       risks.closePanel();
+      host.nodePanel.hide();
     },
   });
   host.chart.subscribe(() => {
     risks.selectionChanged(); // "Add risk" needs a selected node
     team.selectionChanged();
   });
-  return { settings, risks, team };
+  const hideAll = (): void => {
+    settings.hide();
+    risks.closePanel();
+    team.hide();
+  };
+  return { settings, risks, team, hideAll };
 }

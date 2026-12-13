@@ -21,11 +21,11 @@ await t('NAV-08 Space in a field types a space and does not pan', async (go) => 
   await a.page.keyboard.press('F2');
   await a.page.keyboard.press('Control+a');
   await a.page.keyboard.type('a b');
-  eq(await a.page.inputValue('.popover input[name=name]'), 'a b');
+  eq(await a.page.inputValue('.node-form input[name=name]'), 'a b');
 });
 
 await t('NAV-09 arrows pan with nothing selected, move selection otherwise', async (go) => {
-  const a = await go();
+  const a = await go({ viewport: { width: 2400, height: 900 } }); // room for the node panel without panning
   await a.page.click('#zoom-in');
   const tf = () => a.page.$eval('.chart g', (g) => g.getAttribute('transform'));
   await a.page.locator('.chart').focus();

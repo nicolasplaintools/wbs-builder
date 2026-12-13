@@ -58,7 +58,7 @@ await t('RSK-03 deleting a node takes its risks along and undo brings them back;
     await addRisk(a, 'Design API', 'API changes', '5', '5');
     await a.click('Design API');
     await a.page.keyboard.press('Delete');
-    await a.page.click('.ctx button.danger');
+    await a.page.click('dialog[open].confirm-popup button.danger');
     eq((await a.page.$$('#risks .risk-row')).length, 0);
     await a.page.keyboard.press('Control+z');
     eq((await a.page.$$('#risks .risk-row')).length, 1);

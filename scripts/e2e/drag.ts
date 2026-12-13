@@ -10,9 +10,17 @@ type Box = { x: number; y: number; width: number; height: number };
 const mid = (b: Box): [number, number] => [b.x + b.width / 2, b.y + b.height / 2];
 const codeOf = async (a: App, name: string) =>
   (await a.labels()).find((l: string) => new RegExp(`^[\\d.]+(-A\\d+)? ${name}[ ,]`).test(l))?.split(' ')[0];
+// the node panel narrows the canvas: a drag starts from the full width, as the cases were laid out
+const closeNodePanel = async (a: App): Promise<void> => {
+  if (await a.page.locator('#node').isVisible()) {
+    await a.page.click('#node .side-close');
+    await a.page.waitForTimeout(150); // the canvas has grown back
+  }
+};
 // press on `from`, pass the drag threshold, glide to (x, y); `release: false` leaves the button down
 async function dragTo(a: App, from: string, x: number, y: number,
   { release = true, steps = 10 }: { release?: boolean; steps?: number } = {}): Promise<void> {
+  await closeNodePanel(a);
   const [fx, fy] = mid(await rectOf(a, from));
   await a.page.mouse.move(fx, fy);
   await a.page.mouse.down();
@@ -22,8 +30,10 @@ async function dragTo(a: App, from: string, x: number, y: number,
     await a.page.mouse.up();
   }
 }
-const dragOnto = async (a: App, from: string, to: string, o?: { release?: boolean; steps?: number }) => dragTo(a, from,
-  ...mid(await rectOf(a, to)), o);
+const dragOnto = async (a: App, from: string, to: string, o?: { release?: boolean; steps?: number }) => {
+  await closeNodePanel(a);
+  return dragTo(a, from, ...mid(await rectOf(a, to)), o);
+};
 async function panBy(a: App, dx: number, dy: number): Promise<void> { // drag the empty canvas
   // The pointer must stay inside the window (Firefox drops moves outside it), so look for an empty spot to start from
   // whose end point is inside too.
@@ -187,6 +197,8 @@ await t('MOV-11 drag at 10% and 400% zoom: the drop lands on what the pointer is
   }
   await dragOnto(a, 'Training', 'Design,');
   eq(await codeOf(a, 'Training'), '1.2.3', '10%');
+  await a.page.locator('.chart').focus();
+  await a.page.keyboard.press('Escape'); // nothing selected: no node panel narrows the canvas while panning
   await a.page.click('#zoom-reset');
   for (let i = 0; i < 60; i++) {
     await a.page.click('#zoom-in');

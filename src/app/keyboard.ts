@@ -83,7 +83,7 @@ function onMarkDoneKey(app: App, id: string): void {
     app.attempt(() => app.history.execute(reopen(id)));
   }
   else {
-    app.overlays.openMarkDone(id);
+    app.nodePanel.openMarkDone(id);
   }
 }
 
@@ -117,10 +117,10 @@ interface KeyRule {
 // the first rule whose `when` holds handles the key
 const PLAIN_KEYS: KeyRule[] = [
   { when: (_a, e) => SELECTION_KEY.test(e.key), run: (a, e, id) => onSelectionKey(a, e.key, id) },
-  { when: (_a, e) => e.key === 'F2' || e.key === 'Enter', run: (a, _e, id) => a.overlays.openForm(id) },
+  { when: (_a, e) => e.key === 'F2' || e.key === 'Enter', run: (a, _e, id) => a.nodePanel.openForm(id) },
   { when: (a, e) => /^d$/i.test(e.key) && a.tree.view === PROG, run: (a, _e, id) => onMarkDoneKey(a, id) },
   { when: (a, e, id) => /^(Delete|Backspace)$/.test(e.key) && id !== a.tree.rootId,
-    run: (a, _e, id) => a.overlays.openConfirm(id) },
+    run: (a, _e, id) => a.nodePanel.openConfirm(id) },
   { when: (_a, e) => e.key === 'Insert', run: (a, e, id) => onInsertKey(a, e.shiftKey, id) },
   { when: (_a, e) => e.key === 'Escape', run: (a) => onEscape(a) },
 ];
@@ -146,7 +146,7 @@ function printDialogBlocks(app: App, e: KeyboardEvent): boolean {
 
 function chartKeys(app: App, e: KeyboardEvent): void {
   const id = app.chart.selected;
-  if (!id || app.overlays.busy || printDialogBlocks(app, e)) {
+  if (!id || app.nodePanel.busy || printDialogBlocks(app, e)) {
     return;
   }
   if (handleChartKey(app, e, id)) {

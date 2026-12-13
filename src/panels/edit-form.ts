@@ -105,9 +105,3 @@ function nameInput(n: WbsNode): HTMLInputElement {
 export function formParts(t: Tree, id: string, n: WbsNode): FormParts {
   return { name: nameInput(n), ...effortParts(t, id, n) };
 }
-
-// what the popover holds: the name and effort rows, room for a problem, and the buttons
-export function formLayout({ name, rows }: FormParts, problem: HTMLElement, buttons: HTMLElement[]): HTMLElement[] {
-  return [h('label', { class: 'row' }, h('span', {}, 'Name'), name), ...rows, problem,
-    h('div', { class: 'actions' }, ...buttons)];
-}

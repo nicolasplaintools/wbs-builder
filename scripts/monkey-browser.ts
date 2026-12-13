@@ -117,7 +117,7 @@ async function session(seed: number): Promise<void> {
     // not
     async rough() {
       await page.keyboard.press('F2');
-      const f = page.locator('.popover input[aria-label="Rough estimate value"]');
+      const f = page.locator('.node-form input[aria-label="Rough estimate value"]');
       if (await f.isVisible().catch(() => false)) {
         await f.fill(pick(['10', '2,5', '0', '', '0.125', '-1', '1e3', 'abc',
           '100001', '7.25']));
@@ -151,7 +151,7 @@ async function session(seed: number): Promise<void> {
       await page.keyboard.press('F2');
       const val = () => pick(['0', '1', '2,5', '4', '0.125', '-1', 'abc', '', '1e3', '100001', '7.25']);
       for (const name of ['Actual', 'Remaining']) {
-        const f = page.locator(`.popover input.progress-input[aria-label*="${name}"]`);
+        const f = page.locator(`.node-form input.progress-input[aria-label*="${name}"]`);
         if (await f.isVisible().catch(() => false)) {
           await f.fill(val());
         }
@@ -160,7 +160,7 @@ async function session(seed: number): Promise<void> {
     },
     async confirmDelete() {
       await page.keyboard.press('Delete');
-      const yes = page.locator('.ctx button.danger').last();
+      const yes = page.locator('dialog[open].confirm-popup button.danger').last();
       if (rnd() < 0.7 && await yes.isVisible().catch(() => false)) {
         await yes.click();
       }
@@ -230,7 +230,7 @@ async function session(seed: number): Promise<void> {
       }
     },
     async ctxButton() {
-      const b = page.locator('.ctx button:not(.danger)');
+      const b = page.locator('#node .node-actions button:not(.danger)');
       const n = await b.count();
       if (n) {
         await b.nth(Math.floor(rnd() * n)).click({ timeout: 1000 }).catch(() => {});

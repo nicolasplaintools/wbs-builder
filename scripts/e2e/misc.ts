@@ -63,7 +63,7 @@ await t('MKY-01 clicking every toolbar button for a while keeps things consisten
     await a.page.click(`#${id}`, { timeout: 2000 }).catch(() => {});
   }
   ok((await a.page.locator('.print-panel:visible').count()) <= 1, 'stacked dialogs');
-  ok((await a.page.locator('.popover:visible').count()) <= 1, 'stacked popovers');
+  ok((await a.page.locator('.node-form:visible').count()) <= 1, 'stacked popovers');
 });
 
 await t('MKY-05 collapse/expand 100 times ends matching the label', async (go) => {
@@ -120,30 +120,31 @@ await t('SET-01 settings open in a right side panel; changes apply at once, undo
   eq(await a.page.getAttribute('#settings', 'aria-expanded'), 'false');
 });
 
-await t('CTX-01 a click outside the chart closes the node action bar; the node stays selected', async (go) => {
-  const a = await go();
-  const bar = a.page.locator('.ctx');
-  await a.click('Back end');
-  ok(await bar.isVisible(), 'no action bar on a selected node');
-  await a.page.click('#zoom-in');
-  ok(!(await bar.isVisible()), 'toolbar click left the bar open');
-  eq(await a.page.locator('.node.sel').count(), 1, 'the selection was lost');
-  await a.page.click('#settings');
-  await a.click('Back end');
-  ok(await bar.isVisible(), 'a click on the chart does not bring the bar back');
-  await a.page.click('#set-hours');
-  ok(!(await bar.isVisible()), 'a click in the settings panel left the bar open');
-  await a.click('Back end');
-  await a.page.keyboard.press('Delete'); // the delete confirmation closes the same way, and deletes nothing
-  ok(await a.page.locator('.ctx-text').isVisible(), 'no delete confirmation');
-  const before = await a.count();
-  await a.page.click('#fit');
-  ok(!(await bar.isVisible()), 'toolbar click left the confirmation open');
-  eq(await a.count(), before, 'something was deleted');
-  await a.page.locator('.chart').focus();
-  await a.page.keyboard.press('F2');
-  ok(await a.popover().isVisible(), 'F2 does not open the edit popover after the bar was dismissed');
-});
+await t('CTX-01 the node panel follows the selection; × closes it until the next click; other panels take its place',
+  async (go) => {
+    const a = await go();
+    const panel = a.page.locator('#node');
+    ok(!(await panel.isVisible()), 'node panel open with nothing selected');
+    await a.click('Back end');
+    ok(await panel.isVisible(), 'no node panel on a selected node');
+    await a.page.click('#zoom-in');
+    ok(await panel.isVisible(), 'a toolbar click closed the node panel');
+    await a.page.click('#node .side-close');
+    ok(!(await panel.isVisible()), '× did not close the node panel');
+    eq(await a.page.locator('.node.sel').count(), 1, 'the selection was lost');
+    await a.click('Back end');
+    ok(await panel.isVisible(), 'a click on the chart does not bring the node panel back');
+    await a.page.click('#settings');
+    ok(!(await panel.isVisible()), 'the node panel stayed open beside the settings panel');
+    await a.click('Back end');
+    ok(!(await panel.isVisible()), 'a node click took the place of the settings panel');
+    await a.page.click('#settings');
+    await a.click('Build API');
+    ok(await panel.isVisible(), 'no node panel after the settings panel was closed and a node was clicked');
+    await a.page.locator('.chart').focus();
+    await a.page.keyboard.press('Escape');
+    ok(!(await panel.isVisible()), 'Escape on the chart left the node panel open');
+  });
 
 await t('AI-01 the AI prompt and schema buttons copy; the confirmation goes away by itself', async (go) => {
   const a = await go();

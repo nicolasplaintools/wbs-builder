@@ -26,12 +26,18 @@ Each node can carry risks. A risk has a title, a **probability** and an **impact
 - **PDF**: with **Include risks** on in the print dialog (offered when what is printed has risks), each such node gets a black and white badge (white, gray or black disc by level, score inside), and extra pages after the chart list the risks: score and level, probability × impact, risk, node, status, owner and response. A branch print lists only its own risks.
 - **File**: the native `.wbs.json` has an optional `risks` list (see Team for the file version). The AI prompt and schema describe `risks`, so an AI can produce them.
 
+## Node panel
+
+A click on a node opens the **node panel** at the right (a bottom sheet on phones), in place of a floating menu. It shows the node's **name** and effort (and actual and remaining in the Progress view) with Apply and Cancel, the **actions** (`+ Package`, `+ Activity`, Mark done or Reopen, Print branch, Delete), who is **responsible**, and the node's **risks** with Add risk and a pencil and trash on each. Responsible, risks and the actions act at once; name and effort are one undo step on Apply. F2, Enter or a double-click put the cursor in the name field; a node you just added opens there with its name selected, and Escape or Cancel removes it again. Delete and marking a package done ask first.
+
+The panel follows the selection. The × closes it until the next click on the chart, Escape on the chart deselects, and it steps aside while the settings, risk or team panel or the print dialog is open. It does not open while a node is being dragged.
+
 ## Progress and plan variance
 
 The **Progress** view records actual and remaining effort per activity; an activity is done when its remaining effort is set to 0. Each box shows `actual / forecast · percent`, where forecast = actual + remaining. In a box too narrow for that, a done activity says its figure once (`11 · 100%`) so the percent stays.
 
 - **Markers**: a yellow `+N` pill marks effort beyond the plan, a green `−N` pill effort saved against it. An activity shows one of the two; a package adds up the overruns and the savings of its activities separately (`+3 −1`), so a package that ends on plan can still show both.
-- **Edit form**: the forecast line adds `+N over plan` and `−N under plan`.
+- **Node panel**: the forecast line adds `+N over plan` and `−N under plan`.
 - **Toolbar summary and PDF heading**: `Project 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan`.
 - **PDF and accessibility**: the PDF draws the same pills in gray; the accessible label of a box says "3 person-days over plan, 1 person-day under plan".
 
@@ -52,7 +58,7 @@ src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
 src/files/     formats/ (json, outline, risk and team parsers), ai/ (prompt and JSON Schema for AI tools), storage/ (autosave), samples/
 src/chart/     svg chart, zoom/pan; render/ (drawing), input/ (pointer, keys, drag and drop)
-src/panels/    edit popover, settings, risk and team panels (list, form), shared delete confirmation
+src/panels/    node, settings, risk and team panels (list, form), shared delete confirmation
 src/ui/        DOM helpers, message bar
 src/print/     engine/ (tiling, risk rows; drawing/, meta/), pdf/ (export, risk pages), dialog/ (print panel)
 src/app/       page wiring: state, file actions, keyboard, toolbar, other-tab guard

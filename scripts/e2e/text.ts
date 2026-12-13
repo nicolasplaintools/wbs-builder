@@ -43,7 +43,7 @@ await t('TXT-04/MKY-07 name length limit 200', async (go) => {
   await a.page.keyboard.press('F2');
   await a.page.keyboard.press('Control+a');
   await a.page.evaluate(() => {
-    const i = document.querySelector<HTMLInputElement>('.popover input[name=name]')!;
+    const i = document.querySelector<HTMLInputElement>('.node-form input[name=name]')!;
     i.value = 'N'.repeat(100000);
     i.dispatchEvent(new Event('input', { bubbles: true }));
   });
@@ -58,10 +58,10 @@ await t('TXT-09 newline pasted into the name becomes a space', async (go) => {
   await a.click('Back end');
   await a.page.keyboard.press('F2');
   await a.page.evaluate(() => {
-    const i = document.querySelector<HTMLInputElement>('.popover input[name=name]')!;
+    const i = document.querySelector<HTMLInputElement>('.node-form input[name=name]')!;
     i.value = 'two\nlines';
   });
-  const v = await a.page.inputValue('.popover input[name=name]');
+  const v = await a.page.inputValue('.node-form input[name=name]');
   ok(!/\n/.test(v), 'newline kept');
 });
 
@@ -72,9 +72,9 @@ await t('EFF-30/31/32/34 rough estimate: set on a planning package, shown, repla
   const text = (name: string) => a.node(name).locator('.total').textContent();
   await a.click('Prototype'); // planning package
   await a.page.keyboard.press('F2');
-  ok(await a.page.locator('.popover input[aria-label="Rough estimate value"]').isVisible(),
+  ok(await a.page.locator('.node-form input[aria-label="Rough estimate value"]').isVisible(),
     'no rough estimate field on a planning package');
-  await a.page.fill('.popover input[aria-label="Rough estimate value"]', '10');
+  await a.page.fill('.node-form input[aria-label="Rough estimate value"]', '10');
   await a.page.keyboard.press('Enter');
   eq(await text('Prototype'), 'rough 10 person-days');
   eq(await text('Design,'), '~20 person-days', 'ancestor marks the rough total'); // 10 + 10 from Visual design
@@ -89,7 +89,7 @@ await t('EFF-30/31/32/34 rough estimate: set on a planning package, shown, repla
   for (const name of ['Visual design', 'Design,', 'Interview stakeholders', 'Website Redesign']) {
     await a.click(name);
     await a.page.keyboard.press('F2');
-    eq(await a.page.locator('.popover input[aria-label="Rough estimate value"]').count(), 0,
+    eq(await a.page.locator('.node-form input[aria-label="Rough estimate value"]').count(), 0,
       `rough field offered on ${name}`);
     await a.page.keyboard.press('Escape');
   }
@@ -100,7 +100,7 @@ await t('EFF-04..08 effort field parsing', async (go) => {
   const tryEffort = async (text: string) => {
     await a.click('Design API');
     await a.page.keyboard.press('F2');
-    const f = a.page.locator('.popover input[name=value]');
+    const f = a.page.locator('.node-form input[name=value]');
     await f.fill('');
     await f.evaluate((el, v) => {
       (el as HTMLInputElement).value = v;

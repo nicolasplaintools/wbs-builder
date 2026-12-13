@@ -47,7 +47,9 @@ export class RiskForm {
   private readonly problem = h('p', { class: 'form-error', role: 'alert' });
   private riskId: string | null = null;
 
-  constructor(private readonly deps: RiskFormDeps) {
+  // followsClicks: a click on another node on the chart moves a new risk there (the risk panel); in the node panel it
+  // does not
+  constructor(private readonly deps: RiskFormDeps, private readonly followsClicks = true) {
     this.el.append(this.heading, this.hint, this.field('Title', this.title),
       this.field('Probability', this.probability), this.field('Impact', this.impact), this.field('Status', this.status),
       this.field('Response (what is done about it)', this.response), this.field('Owner', this.owner), this.noTeam,
@@ -86,7 +88,7 @@ export class RiskForm {
   open(heading: string, risk: Risk | null): void {
     this.riskId = risk ? risk.id : null;
     this.heading.textContent = heading;
-    this.hint.hidden = risk !== null;
+    this.hint.hidden = risk !== null || !this.followsClicks;
     const r = risk ?? BLANK;
     this.title.value = r.title;
     this.probability.value = String(r.probability);

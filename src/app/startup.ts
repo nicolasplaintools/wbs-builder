@@ -35,7 +35,7 @@ function flushOnLeave(app: App): void {
 // leaving needs no confirmation (autosave keeps the data), except while a name or effort edit is still open
 function warnOnOpenEdit(app: App): void {
   window.addEventListener('beforeunload', (e) => {
-    if (app.overlays.editing) {
+    if (app.nodePanel.editing) {
       e.preventDefault();
       // older Chrome needs returnValue besides preventDefault
       // eslint-disable-next-line @typescript-eslint/no-deprecated

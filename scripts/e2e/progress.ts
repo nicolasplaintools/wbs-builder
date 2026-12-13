@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { t, eq, ok, type App, type Go } from './harness.js';
 
 // a project with recorded progress, made by saving the sample, editing the file and dropping it back on the chart
+// the question of the confirm popup in the node panel
+const popupText = async (a: App): Promise<string> => (await a.page.textContent('dialog[open].confirm-popup')) ?? '';
+
 async function withProgress(a: App): Promise<void> {
   const [dl] = await Promise.all([a.page.waitForEvent('download'), a.page.click('#save')]);
   const file = JSON.parse(readFileSync((await dl.path()), 'utf8')) as { nodes: Record<string, unknown>[] };
@@ -112,21 +115,21 @@ const edit = async (a: App, name: string): Promise<void> => {
 await t('PRG-05 the progress popover: planned read-only, remaining auto until typed, one undo step', async (go) => {
   const a = await progressView(go);
   await edit(a, 'Design API'); // planned 3 pd
-  ok(await a.page.locator('.popover input[name=value]').isDisabled(), 'planned should be read-only');
+  ok(await a.page.locator('.node-form input[name=value]').isDisabled(), 'planned should be read-only');
   eq(await a.page.evaluate(() => (document.activeElement as HTMLInputElement).name), 'actual', 'focus');
-  const forecast = () => a.page.textContent('.popover .forecast');
+  const forecast = () => a.page.textContent('.node-form .forecast');
   eq(await forecast(), 'Forecast 3 pd · 0%');
-  await a.page.fill('.popover input[name=actual]', '1');
+  await a.page.fill('.node-form input[name=actual]', '1');
   eq(await forecast(), 'Forecast 3 pd · 33%');
-  eq(await a.page.getAttribute('.popover input[name=remaining]', 'placeholder'), '2', 'derived value as placeholder');
-  ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag');
-  await a.page.fill('.popover input[name=remaining]', '4');
-  ok(!(await a.page.locator('.popover .auto').isVisible()), 'auto tag stays with a typed value');
+  eq(await a.page.getAttribute('.node-form input[name=remaining]', 'placeholder'), '2', 'derived value as placeholder');
+  ok(await a.page.locator('.node-form .auto').isVisible(), 'auto tag');
+  await a.page.fill('.node-form input[name=remaining]', '4');
+  ok(!(await a.page.locator('.node-form .auto').isVisible()), 'auto tag stays with a typed value');
   eq(await forecast(), 'Forecast 5 pd · 20% · +2 over plan');
-  await a.page.fill('.popover input[name=remaining]', ''); // back to derived
-  ok(await a.page.locator('.popover .auto').isVisible(), 'auto tag back');
+  await a.page.fill('.node-form input[name=remaining]', ''); // back to derived
+  ok(await a.page.locator('.node-form .auto').isVisible(), 'auto tag back');
   eq(await forecast(), 'Forecast 3 pd · 33%');
-  await a.page.fill('.popover input[name=remaining]', '4');
+  await a.page.fill('.node-form input[name=remaining]', '4');
   await a.page.keyboard.press('Enter');
   eq(await figures(a, 'Design API'), [1, 5]);
   await a.page.locator('.chart').focus();
@@ -134,12 +137,12 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   ok(/0 of 3 person-days/.test((await label(a, 'Design API'))!), 'one undo should restore both fields');
   await a.page.keyboard.press('Control+Shift+z');
   await edit(a, 'Design API');
-  eq(await a.page.inputValue('.popover input[name=remaining]'), '4');
-  await a.page.fill('.popover input[name=remaining]', ''); // cleared: derived again, not an explicit 2
+  eq(await a.page.inputValue('.node-form input[name=remaining]'), '4');
+  await a.page.fill('.node-form input[name=remaining]', ''); // cleared: derived again, not an explicit 2
   await a.page.keyboard.press('Enter');
   eq(await figures(a, 'Design API'), [1, 3]);
   await edit(a, 'Design API');
-  eq(await a.page.inputValue('.popover input[name=remaining]'), '', 'remaining should be null again');
+  eq(await a.page.inputValue('.node-form input[name=remaining]'), '', 'remaining should be null again');
   await a.page.keyboard.press('Escape');
 });
 
@@ -148,9 +151,9 @@ await t('PRG-20 work beyond the plan is drawn on the bar, in the popover and in 
   const pill = a.node('Design API').locator('.over-pill');
   eq(await pill.count(), 0, 'pill while on plan');
   await edit(a, 'Design API'); // planned 3 pd
-  await a.page.fill('.popover input[name=actual]', '1');
-  await a.page.fill('.popover input[name=remaining]', '4');
-  eq(await a.page.textContent('.popover .forecast .over'), '+2 over plan');
+  await a.page.fill('.node-form input[name=actual]', '1');
+  await a.page.fill('.node-form input[name=remaining]', '4');
+  eq(await a.page.textContent('.node-form .forecast .over'), '+2 over plan');
   await a.page.keyboard.press('Enter');
   eq(await pill.count(), 1, 'pill over plan');
   eq(await a.node('Design API').locator('.over-text').textContent(), '+2');
@@ -171,10 +174,10 @@ await t('PRG-05 invalid progress input is refused with a message and nothing cha
   const before = await label(a, 'Design API');
   for (const bad of ['abc', '-1', '1e3', '0x10', '999999999']) {
     await edit(a, 'Design API');
-    await a.page.fill('.popover input[name=actual]', bad);
+    await a.page.fill('.node-form input[name=actual]', bad);
     await a.page.keyboard.press('Enter');
     ok(await a.popover().isVisible(), `"${bad}" closed the popover`);
-    ok((await a.page.textContent('.popover .form-error'))!.length > 0, `no message for "${bad}"`);
+    ok((await a.page.textContent('.node-form .form-error'))!.length > 0, `no message for "${bad}"`);
     await a.page.keyboard.press('Escape');
     eq(await label(a, 'Design API'), before, `"${bad}" changed the node`);
   }
@@ -183,15 +186,15 @@ await t('PRG-05 invalid progress input is refused with a message and nothing cha
 await t('PRG-05 Edit plan unlocks the plan; Clear progress forgets both values in one step', async (go) => {
   const a = await progressView(go);
   await edit(a, 'Design API');
-  await a.page.fill('.popover input[name=actual]', '2');
-  await a.page.click('.popover button:has-text("Edit plan")');
-  ok(!(await a.page.locator('.popover input[name=value]').isDisabled()), 'plan still locked');
-  await a.page.fill('.popover input[name=value]', '8');
-  eq(await a.page.textContent('.popover .forecast'), 'Forecast 8 pd · 25%');
+  await a.page.fill('.node-form input[name=actual]', '2');
+  await a.page.click('.node-form button:has-text("Edit plan")');
+  ok(!(await a.page.locator('.node-form input[name=value]').isDisabled()), 'plan still locked');
+  await a.page.fill('.node-form input[name=value]', '8');
+  eq(await a.page.textContent('.node-form .forecast'), 'Forecast 8 pd · 25%');
   await a.page.keyboard.press('Enter');
   eq(await figures(a, 'Design API'), [2, 8]);
   await edit(a, 'Design API');
-  await a.page.click('.popover button:has-text("Clear progress")');
+  await a.page.click('.node-form button:has-text("Clear progress")');
   eq(await figures(a, 'Design API'), [0, 8]);
   await a.page.locator('.chart').focus();
   await a.page.keyboard.press('Control+z');
@@ -214,8 +217,8 @@ await t('PRG-07 mark done on a package names the count, is one undo step', async
   const a = await progressView(go);
   await a.click('Discovery,');
   await a.page.keyboard.press('d');
-  ok(/Mark 4 activities as done\?/.test((await a.page.textContent('.ctx'))!), 'no count in the confirmation');
-  await a.page.click('.ctx button:has-text("Mark done")');
+  ok(/Mark 4 activities as done\?/.test((await popupText(a))), 'no count in the confirmation');
+  await a.page.click('dialog[open].confirm-popup button:has-text("Mark done")');
   ok(/done/.test((await label(a, 'Discovery,'))!), 'package not done');
   ok(/done/.test((await label(a, 'Interview stakeholders'))!), 'activity not done');
   await a.page.locator('.chart').focus();
@@ -261,16 +264,16 @@ await t('PRG-16 deleting a branch with recorded work says so', async (go) => {
   await withProgress(a);
   await a.click('Back end');
   await a.page.keyboard.press('Delete');
-  ok(/Includes 4 person-days of recorded work/.test((await a.page.textContent('.ctx'))!),
-    await a.page.textContent('.ctx') ?? '');
+  ok(/Includes 4 person-days of recorded work/.test((await popupText(a))),
+    await popupText(a));
   await a.page.keyboard.press('Escape');
   await a.click('Interview stakeholders');
   await a.page.keyboard.press('Delete');
-  ok(/Includes 2 person-days of recorded work/.test((await a.page.textContent('.ctx'))!), 'one activity');
+  ok(/Includes 2 person-days of recorded work/.test((await popupText(a))), 'one activity');
   await a.page.keyboard.press('Escape');
   await a.click('Prototype'); // nothing recorded: no extra line
   await a.page.keyboard.press('Delete');
-  ok(!/recorded work/.test((await a.page.textContent('.ctx'))!), 'a line about work that was never recorded');
+  ok(!/recorded work/.test((await popupText(a))), 'a line about work that was never recorded');
 });
 
 // ---------------------------------------------------------------- printing (step 6)

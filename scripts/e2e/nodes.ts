@@ -4,7 +4,7 @@ import { t, eq, ok } from './harness.js';
 await t('MOD-09/10/11/12 toolbar per node kind', async (go) => {
   const a = await go();
   await a.click('Back end'); // work package
-  eq(await a.barButtons(), ['+ Activity', 'Edit', 'Print branch', 'Delete'], 'work package');
+  eq(await a.barButtons(), ['+ Activity', 'Print branch', 'Delete'], 'work package');
   await a.click('Design,'); // summary element
   ok((await a.barButtons()).includes('+ Package') && !(await a.barButtons()).includes('+ Activity'),
     `summary ${(await a.barButtons()).join(', ')}`);
@@ -12,7 +12,7 @@ await t('MOD-09/10/11/12 toolbar per node kind', async (go) => {
   const planning = await a.barButtons();
   ok(planning.includes('+ Package') && planning.includes('+ Activity'), `planning ${planning.join(', ')}`);
   await a.click('Interview stakeholders');
-  eq(await a.barButtons(), ['Edit', 'Delete'], 'activity');
+  eq(await a.barButtons(), ['Delete'], 'activity');
 });
 
 await t('MOD-07 root: cannot be deleted', async (go) => {
@@ -20,17 +20,17 @@ await t('MOD-07 root: cannot be deleted', async (go) => {
   await a.click('Website Redesign');
   ok(!(await a.barButtons()).includes('Delete'), 'root offers Delete');
   await a.page.keyboard.press('Delete');
-  ok((await a.bar().textContent())!.indexOf('Delete “') < 0, 'confirmation opened for the root');
+  eq(await a.page.locator('dialog[open].confirm-popup').count(), 0, 'confirmation opened for the root');
 });
 
 // ---------------------------------------------------------------- delete
 await t('DEL-01 confirmation states count and effort; one undo step', async (go) => {
   const a = await go();
   await a.click('Requirements');
-  await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
-  const text = (await a.bar().textContent())!;
+  await a.page.click('#node .node-actions button:text-is("Delete")');
+  const text = (await a.page.textContent('dialog[open].confirm-popup'))!;
   ok(/Delete “Requirements”\? \d+ nodes?, [\d.]+ person-days? go with it/.test(text), text);
-  await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await a.page.click('dialog[open].confirm-popup button.danger');
   const after = await a.names();
   ok(!after.includes('Requirements'), 'not deleted');
   await a.page.keyboard.press('Control+z');
@@ -52,7 +52,7 @@ await t('DEL-05 after delete, selection goes to the next sibling, else previous,
   const a = await go();
   await a.click('Discovery');
   await a.page.keyboard.press('Delete');
-  await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await a.page.click('dialog[open].confirm-popup button.danger');
   const sel = await a.page.$eval('.node.sel .name', (n) => n.textContent).catch(() => null);
   eq(sel, 'Design', 'next sibling');
 });
@@ -68,15 +68,12 @@ await t('DEL-06 holding Delete asks once', async (go) => {
 });
 
 // ---------------------------------------------------------------- edit popover
-await t('EDT-01 four ways to open the popover', async (go) => {
+await t('EDT-01 three ways to reach the name field of the node panel', async (go) => {
   const a = await go();
-  for (const how of ['dbl', 'F2', 'Enter', 'button']) {
+  for (const how of ['dbl', 'F2', 'Enter']) {
     await a.click('Back end');
     if (how === 'dbl') {
       await a.node('Back end').locator('.n-rect').dblclick({ force: true });
-    }
-    else if (how === 'button') {
-      await a.page.getByRole('button', { name: 'Edit', exact: true }).click();
     }
     else {
       await a.page.keyboard.press(how);
@@ -113,7 +110,7 @@ await t('EDT-09/10 Ctrl+Z, Delete, Backspace, arrows and Space stay in the field
   await a.page.keyboard.press('F2');
   await a.page.keyboard.type('abc d');
   await a.page.keyboard.press('Control+z');
-  ok((await a.page.inputValue('.popover input[name=name]')) !== 'abc d', 'ctrl+z did not undo typing');
+  ok((await a.page.inputValue('.node-form input[name=name]')) !== 'abc d', 'ctrl+z did not undo typing');
   for (const k of ['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'Space']) {
     await a.page.keyboard.press(k);
   }
@@ -121,12 +118,12 @@ await t('EDT-09/10 Ctrl+Z, Delete, Backspace, arrows and Space stay in the field
   ok(await a.popover().isVisible(), 'popover closed');
 });
 
-await t('EDT-11 a second popover replaces the first', async (go) => {
+await t('EDT-11 the node panel follows the selection', async (go) => {
   const a = await go();
   await a.click('Back end');
   await a.page.keyboard.press('F2');
   await a.node('Build API').locator('.n-rect').click({ force: true });
-  eq(await a.page.locator('.popover:visible').count(), 0, 'popover still open for the old node');
+  eq(await a.page.inputValue('#node .node-form input[name=name]'), 'Build API', 'the panel shows the old node');
 });
 
 await t('ADD-01/03 add shows the node selected with its popover; adds expand a collapsed node', async (go) => {
@@ -134,7 +131,7 @@ await t('ADD-01/03 add shows the node selected with its popover; adds expand a c
   await a.click('Back end');
   await a.page.getByRole('button', { name: '+ Activity' }).click();
   ok(await a.popover().isVisible(), 'no popover');
-  const ph = (await a.page.getAttribute('.popover input[name=name]', 'placeholder'))!;
+  const ph = (await a.page.getAttribute('.node-form input[name=name]', 'placeholder'))!;
   ok(/verb/i.test(ph), ph);
   await a.page.keyboard.press('Escape');
 });

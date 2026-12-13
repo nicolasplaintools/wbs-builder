@@ -87,7 +87,7 @@ await t('AUT-04 IndexedDB unavailable: app works and says so', async (go) => {
     `status: "${(await a.page.textContent('#saved'))!}"`);
 });
 
-await t('AUT-09/10 leaving needs no confirmation, except while an edit is open in the popover', async (go) => {
+await t('AUT-09/10 leaving needs no confirmation, except while typed text is not applied yet', async (go) => {
   const a = await go({ init: () => {
     delete window.showSaveFilePicker;
   } });
@@ -99,8 +99,9 @@ await t('AUT-09/10 leaving needs no confirmation, except while an edit is open i
   eq(await prompted(), false, 'prompt on a clean project');
   await a.click('Back end');
   await a.page.keyboard.press('F2');
-  eq(await prompted(), true, 'no prompt with an edit open');
+  eq(await prompted(), false, 'prompt with the panel open but nothing typed');
   await a.page.keyboard.type('x');
+  eq(await prompted(), true, 'no prompt with typed text not applied');
   await a.page.keyboard.press('Enter');
   eq(await prompted(), false, 'prompt after the edit was applied (autosave keeps it)');
   ok(/Unsaved/.test((await a.page.textContent('#dirty'))!), 'file-unsaved indicator missing');
@@ -131,7 +132,7 @@ await t('ADD-02 Escape on a just-added node removes it without an undo entry; En
     const before = await a.count();
     await a.click('Back end');
     await a.page.getByRole('button', { name: '+ Activity' }).click();
-    eq(await a.page.inputValue('.popover input[name=name]'), 'New activity');
+    eq(await a.page.inputValue('.node-form input[name=name]'), 'New activity');
     await a.page.keyboard.press('Escape');
     eq(await a.count(), before, 'node left behind');
     await a.page.locator('.chart').focus();

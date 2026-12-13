@@ -51,13 +51,13 @@ async function fit(a: App): Promise<void> {
 async function addNode(a: App, parent: string, kind: '+ Package' | '+ Activity', name: string,
   effort?: { value: number; unit: Unit }): Promise<void> {
   await a.click(parent);
-  await a.page.click(`.ctx button:text-is("${kind}")`);
-  await a.page.fill('.popover input[name=name]', name);
+  await a.page.click(`#node .node-actions button:text-is("${kind}")`);
+  await a.page.fill('.node-form input[name=name]', name);
   if (effort) {
-    await a.page.fill('.popover input[name=value]', String(effort.value));
-    await a.page.selectOption('.popover select[name=unit]', effort.unit);
+    await a.page.fill('.node-form input[name=value]', String(effort.value));
+    await a.page.selectOption('.node-form select[name=unit]', effort.unit);
   }
-  await a.page.click('.popover button[type=submit]');
+  await a.page.click('.node-form button[type=submit]');
   await settle(a);
 }
 
@@ -68,9 +68,8 @@ async function buildStructure(a: App): Promise<void> {
   await settle(a);
   eq(await a.count(), 2, 'a new project is its root and one package to start from');
   await a.click('New element');
-  await a.page.click('.ctx button:text-is("Edit")');
-  await a.page.fill('.popover input[name=name]', STREAMS[0].name);
-  await a.page.click('.popover button[type=submit]');
+  await a.page.fill('.node-form input[name=name]', STREAMS[0].name);
+  await a.page.click('.node-form button[type=submit]');
   for (const s of STREAMS.slice(1)) {
     await addNode(a, ROOT, '+ Package', s.name);
   }
@@ -231,12 +230,11 @@ async function recordProgress(a: App): Promise<void> {
   await fit(a);
   for (const [name, [actual, remaining]] of Object.entries(EXECUTION)) {
     await a.click(name);
-    await a.page.click('.ctx button:text-is("Edit")');
-    await a.page.fill('.popover input[name=actual]', String(actual));
+    await a.page.fill('.node-form input[name=actual]', String(actual));
     if (remaining !== null) {
-      await a.page.fill('.popover input[name=remaining]', String(remaining));
+      await a.page.fill('.node-form input[name=remaining]', String(remaining));
     }
-    await a.page.click('.popover button[type=submit]');
+    await a.page.click('.node-form button[type=submit]');
     await settle(a);
   }
 }
