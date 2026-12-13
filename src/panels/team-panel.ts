@@ -81,6 +81,11 @@ export class TeamPanel {
     this.who.replaceChildren(h('option', { value: '' }, 'Nobody'),
       ...tree.team.map((m) => h('option', { value: m.id }, m.role ? `${m.name} (${m.role})` : m.name)));
     this.who.value = n?.responsible ?? '';
+    // a node has at most one responsible: once it is set, there is nobody left to add for it
+    this.add.hidden = !!n?.responsible;
+    if (this.add.hidden && this.form.editing === null) {
+      this.form.close();
+    }
   }
 
   private assignSelected(): void {

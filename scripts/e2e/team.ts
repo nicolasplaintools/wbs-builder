@@ -108,3 +108,15 @@ await t('TEA-06 on a phone the menu closes when the settings, risks or team pane
     await a.page.click(`${panel} .side-close`); // on a phone the open panel covers the menu button
   }
 });
+
+await t('TEA-07 a node that has a responsible offers no Add member; Nobody, or another node, brings it back',
+  async (go) => {
+    const a = await go();
+    await addAndAssign(a, 'Design API', 'Dana Rossi');
+    ok(await a.page.isHidden('#team .risk-tools button'), 'Add member is offered for a node that has a responsible');
+    await a.page.selectOption('#team select[aria-label^=Responsible]', '');
+    ok(await a.page.isVisible('#team .risk-tools button'), 'Add member did not come back after Nobody');
+    await a.page.selectOption('#team select[aria-label^=Responsible]', { label: 'Dana Rossi' });
+    await a.click('Interview stakeholders');
+    ok(await a.page.isVisible('#team .risk-tools button'), 'Add member is missing on a node without a responsible');
+  });
