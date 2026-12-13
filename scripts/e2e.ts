@@ -12,6 +12,7 @@ import './e2e/drag.js';
 import './e2e/progress.js';
 import './e2e/risks.js';
 import './e2e/team.js';
+import './e2e/journey.js';
 
 await browser.close();
 server.close();
