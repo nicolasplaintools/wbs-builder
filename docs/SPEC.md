@@ -10,6 +10,9 @@ across multiple sheets, save to file and IndexedDB autosave.
 Added since v1 (see the README for how they work):
 
 - Progress view: actual and remaining effort per activity, status marks and progress bars, also in the PDF.
+- Plan variance: a box shows `+N` for effort beyond its plan and `−N` for effort saved. A package adds up its
+  activities' overruns and savings separately (`+3 −1`), so they never cancel out; the summary, the edit form, the
+  screen-reader label and the PDF say the same.
 - AI-ready: two toolbar buttons copy a prompt fragment (format, structural rules, example, JSON Schema) and the JSON
   Schema alone, so any AI tool can produce a file the app opens. Both are built from the model's constants.
 - Risk register: a risk belongs to one node and has a title, probability and impact (1 to 5), a status (open,

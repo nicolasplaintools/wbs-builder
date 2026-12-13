@@ -9,7 +9,7 @@ import { ACTIVITY_BAR, ACTIVITY_INSET, CHEVRON_HEIGHT, ELEMENT_PAD, layout, type
   from '../../../layout/layout.js';
 import { wrapText } from '../../../present/text.js';
 import { fmtEffort, fmtElementTotal } from '../../../present/format.js';
-import { effortLine, overrunToken, progressUnit } from '../../../present/progress-format.js';
+import { effortLine, progressUnit, varianceToken } from '../../../present/progress-format.js';
 import { ACT, PLAN, PROG } from '../../../model/vocab.js';
 import { NodeParts } from './node-parts.js';
 import { EDGE, FONT, RISK_SHIFT, SMALL_CHAR, esc, num } from './print-style.js';
@@ -86,7 +86,7 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
     progress: pr,
     risk,
     responsible: responsibleText(c, n, p.w - pad - ELEMENT_PAD),
-    over: pr ? overrunToken(pr, progressUnit(n, displayUnit), hoursPerDay) : '',
+    over: pr ? varianceToken(pr, progressUnit(n, displayUnit), hoursPerDay) : '',
   };
 }
 

@@ -13,6 +13,7 @@ import { unitFor, type Drawable } from './node-info.js';
 import { fmtEffort, fmtElementTotal } from '../../present/format.js';
 import {
   barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressDescription,
+  varianceToken,
 } from '../../present/progress-format.js';
 
 const LINE_HEIGHT = 17;
@@ -140,11 +141,13 @@ export class NodeDrawer {
         rx: h / 2 }),
       el('rect', { class: 'p-fill', x: pad + q.x, y, width: q.fill, height: h, rx: h / 2 }));
     }
-    const over = overrunToken(pr, unit, info.hoursPerDay);
-    if (over && pieces[1]) { // a yellow marker just above the part beyond the plan, behind the name
-      const pill = overPill(over, pieces[1], pad, w);
-      g.append(el('rect', { class: 'over-pill', x: pill.x, y: this.body - 18.5, width: pill.w, height: 11, rx: 3 }),
-        el('text', { class: 'over-text', x: pill.x + pill.w / 2, y: this.body - 10, 'text-anchor': 'middle' }, over));
+    const marker = varianceToken(pr, unit, info.hoursPerDay);
+    if (marker) { // a marker just above the part beyond the plan (or at the bar's end), behind the name
+      const kind = overrunToken(pr, unit, info.hoursPerDay) ? 'over' : 'under'; // yellow for any overrun, else green
+      const pill = overPill(marker, pieces[1] ?? { x: w, w: 0, fill: 0, thin: false }, pad, w);
+      g.append(el('rect', { class: `${kind}-pill`, x: pill.x, y: this.body - 18.5, width: pill.w, height: 11, rx: 3 }),
+        el('text', { class: `${kind}-text`, x: pill.x + pill.w / 2, y: this.body - 10, 'text-anchor': 'middle' },
+          marker));
     }
   }
 

@@ -5,7 +5,7 @@ import { History, addActivity, addElement, setRough, setSettings } from '../src/
 import { markDone, setProgress } from '../src/model/edit-commands/progress-commands.js';
 import { activityProgress, progressOf } from '../src/model/calc/progress.js';
 import { createTree, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../src/model/tree.js';
-import { mulberry32 } from './helpers.js';
+import { mulberry32, sample } from './helpers.js';
 
 const pd = (value: number): Effort => ({ value, unit: 'pd' });
 const act = (planned: number | null, actual?: number | null, remaining?: number | null): ActivityNode => ({
@@ -213,4 +213,27 @@ test('PRG-17 switching the display unit pd -> ph -> pd changes no stored value a
   assert.equal(JSON.stringify(h.tree.nodes), raw);
   h.execute(setSettings({ displayUnit: 'pd' }));
   assert.equal(snap(), before);
+});
+
+test('PRG-21 a package adds up what its activities go over and what they save, so the two never cancel out', () => {
+  const { tree, h, a, a1, a2, root } = sample(); // Design 3 pd (24 h), Build 12 ph
+  h.execute(setProgress(a1, { actual: { value: 2, unit: 'pd' }, remaining: { value: 0, unit: 'pd' } })); // saves 8 h
+  h.execute(setProgress(a2, { actual: { value: 20, unit: 'ph' }, remaining: { value: 0, unit: 'ph' } })); // over 8 h
+  const all = progressOf(tree);
+  assert.deepEqual([all.get(a1)!.over, all.get(a1)!.under], [0, 8]);
+  assert.deepEqual([all.get(a2)!.over, all.get(a2)!.under], [8, 0]);
+  const pack = all.get(a)!;
+  assert.equal(pack.forecast, pack.planned); // on plan as a whole ...
+  assert.deepEqual([pack.over, pack.under], [8, 8]); // ... yet with 8 h beyond and 8 h saved
+  assert.deepEqual([all.get(root)!.over, all.get(root)!.under], [8, 8]);
+});
+
+test('PRG-21 no plan, work in progress and a rough estimate carry no overrun and no saving', () => {
+  const { tree, h, a1, a2, b1 } = sample();
+  h.execute(setProgress(a1, { actual: { value: 1, unit: 'pd' } })); // remaining derived: the forecast is the plan
+  h.execute(setProgress(a2, { actual: { value: 4, unit: 'ph' }, remaining: { value: 8, unit: 'ph' } }));
+  const all = progressOf(tree);
+  for (const id of [a1, a2, b1]) {
+    assert.deepEqual([all.get(id)!.over, all.get(id)!.under], [0, 0]);
+  }
 });

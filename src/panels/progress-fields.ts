@@ -6,7 +6,7 @@ import { hoursOf, toUnit } from '../model/calc/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
 import { h } from '../ui/dom.js';
 import { fmtNumber, unitName } from '../present/format.js';
-import { overrunToken } from '../present/progress-format.js';
+import { overrunToken, underrunToken } from '../present/progress-format.js';
 
 export type ProgressRead =
   | { error: string; field: HTMLInputElement }
@@ -121,8 +121,12 @@ export class ProgressFields {
     this.remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
     forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit} · ${result.percent}%`;
     const over = overrunToken(result, unit, hoursPerDay);
+    const under = underrunToken(result, unit, hoursPerDay);
     if (over) {
       forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
+    }
+    if (under) {
+      forecast.append(' · ', h('span', { class: 'under' }, `${under} under plan`));
     }
   }
 }

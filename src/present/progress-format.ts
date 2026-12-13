@@ -15,14 +15,26 @@ export const STATUS_TEXT: Record<Status, string> = {
 
 const shown = (hours: number, unit: Unit, hoursPerDay: number): string => fmtNumber(toUnit(hours, unit, hoursPerDay));
 
-// how far the forecast goes beyond the plan, as "+2" in the shown unit; '' when it does not (or nothing was planned)
-export function overrunToken(p: Progress, unit: Unit, hoursPerDay: number): string {
-  if (p.empty || p.planned <= 0 || p.forecast - p.planned <= 1e-9) {
-    return '';
-  }
-  const v = shown(p.forecast - p.planned, unit, hoursPerDay);
-  return v === '0' ? '' : `+${v}`;
-}
+// "+2" in the shown unit; '' when it rounds to nothing
+const signed = (sign: string, hours: number, unit: Unit, hoursPerDay: number): string => {
+  const v = shown(hours, unit, hoursPerDay);
+  return hours <= 1e-9 || v === '0' ? '' : `${sign}${v}`;
+};
+
+const MINUS = '\u2212';
+
+// how much effort goes beyond the plan, as "+2" in the shown unit (for a package: the sum of its activities' overruns);
+// '' when none does
+export const overrunToken = (p: Progress, unit: Unit, hoursPerDay: number): string =>
+  p.empty ? '' : signed('+', p.over, unit, hoursPerDay);
+
+// how much effort is saved against the plan, as "−1"; '' when none is
+export const underrunToken = (p: Progress, unit: Unit, hoursPerDay: number): string =>
+  p.empty ? '' : signed(MINUS, p.under, unit, hoursPerDay);
+
+// the marker of a box: "+3", "−1" or "+3 −1" (a package with both); '' when on plan
+export const varianceToken = (p: Progress, unit: Unit, hoursPerDay: number): string =>
+  [overrunToken(p, unit, hoursPerDay), underrunToken(p, unit, hoursPerDay)].filter(Boolean).join(' ');
 
 // the effort line, longest first, so a box too narrow for the first can take the next: "3 / 7 pd · 43%", then without
 // the unit, then without the percent. No percent while nothing is recorded; "?" when the remaining effort is a guess;
@@ -82,15 +94,17 @@ export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number
   const f = toUnit(p.forecast, unit, hoursPerDay);
   const text = `${shown(p.actual, unit, hoursPerDay)} of ${fmtNumber(f)} ${unitName(unit, f)}, ${p.percent} percent, `
     + STATUS_TEXT[p.status];
-  const over = overrunToken(p, unit, hoursPerDay);
-  const o = over ? `, ${over.slice(1)} ${unitName(unit, Number(over.slice(1)))} over plan` : '';
+  const words = (token: string, how: string): string =>
+    (token ? `, ${token.slice(1)} ${unitName(unit, Number(token.slice(1)))} ${how} plan` : '');
+  const o = words(overrunToken(p, unit, hoursPerDay), 'over') + words(underrunToken(p, unit, hoursPerDay), 'under');
   return (p.needsEstimate && p.status !== EST ? `${text}, some work needs a remaining estimate` : text) + o;
 }
 
-// " · +5 over plan" when the forecast is beyond the plan, else nothing
+// " · +5 over plan · −2 under plan" for what goes beyond and what stays below the plan, else nothing
 const overNote = (p: Progress, unit: Unit, hoursPerDay: number): string => {
   const over = overrunToken(p, unit, hoursPerDay);
-  return over ? ` · ${over} over plan` : '';
+  const under = underrunToken(p, unit, hoursPerDay);
+  return (over ? ` · ${over} over plan` : '') + (under ? ` · ${under} under plan` : '');
 };
 
 export function summaryText(root: Progress, unit: Unit, hoursPerDay: number): string {

@@ -165,8 +165,8 @@ export class NodeParts {
     for (const q of pieces) {
       this.barPiece(q, pieces.length);
     }
-    if (this.it.over && pieces[1]) {
-      this.overMarker(this.it.over, pieces[1], w);
+    if (this.it.over) {
+      this.overMarker(this.it.over, pieces[1] ?? { x: w, w: 0, fill: 0, thin: false }, w);
     }
   }
 
@@ -182,7 +182,7 @@ export class NodeParts {
     }
   }
 
-  // a gray marker above the part beyond the plan; the names are drawn over it
+  // a gray marker above the part beyond the plan (or at the bar's end); the names are drawn over it
   private overMarker(over: string, beyond: BarPiece, w: number): void {
     const pill = overPill(over, beyond, this.pad, w);
     this.shapes.push(`<rect x="${num(pill.x)}" y="${this.body - 18.5}" width="${num(pill.w)}" height="11" rx="3" `

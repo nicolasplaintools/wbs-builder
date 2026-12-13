@@ -244,22 +244,24 @@ async function recordProgress(a: App): Promise<void> {
 // the Progress view must say, for every level, how much is spent, forecast and beyond the plan
 async function checkExecution(a: App): Promise<void> {
   const expected: [string, string][] = [
-    ['Work A1', '4 of 4 person-days, 100 percent, done'], // under budget: nothing says "under"
+    ['Work A1', '4 of 4 person-days, 100 percent, done, 1 person-day under plan'],
     ['Work A2', '3 of 3 person-days, 100 percent, done'],
     ['Work A3', '11 of 11 person-days, 100 percent, done, 3 person-days over plan'],
     ['Work B3', '2 of 5 person-days, 40 percent, in progress, 1 person-day over plan'],
+    ['Work B2', '5 of 5 person-days, 100 percent, done, 1 person-day under plan'],
     ['Work B4', '20 of 20 person-hours, 100 percent, done, 4 person-hours over plan'],
     ['Work C1', '4 of 10 person-days, 40 percent, in progress'],
     ['Work C2', '0 of 24 person-hours, 0 percent, not started'],
-    ['Stream A', '18 of 18 person-days, 100 percent, done, 2 person-days over plan'],
-    ['Stream B', '11.5 of 14.5 person-days, 79 percent, in progress, 0.5 person-days over plan'],
+    ['Stream A', '18 of 18 person-days, 100 percent, done, 3 person-days over plan, 1 person-day under plan'],
+    ['Stream B', '11.5 of 14.5 person-days, 79 percent, in progress, 1.5 person-days over plan, '
+      + '1 person-day under plan'],
     ['Stream C', '4 of 13 person-days, 30 percent, in progress'],
-    [ROOT, '33.5 of 45.5 person-days, 73 percent, in progress, 2.5 person-days over plan'],
+    [ROOT, '33.5 of 45.5 person-days, 73 percent, in progress, 4.5 person-days over plan, 2 person-days under plan'],
   ];
   for (const [name, text] of expected) {
     ok((await labelOf(a, name)).includes(text), `${name}: wanted "${text}", got "${await labelOf(a, name)}"`);
   }
-  eq(await a.page.textContent('#progress-summary'), 'Project 73% · Forecast 45.5 pd · +2.5 over plan');
+  eq(await a.page.textContent('#progress-summary'), 'Project 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan');
 }
 
 // what the boxes of the activities show, in the Progress view: effort line and the marker beyond the plan
@@ -269,7 +271,8 @@ async function report(a: App): Promise<void> {
     for (const w of s.works) {
       const n = a.node(w.act);
       const line = await n.locator('.total').evaluate((e) => e.childNodes[0].textContent);
-      const over = (await n.locator('.over-text').count()) ? await n.locator('.over-text').textContent() : '';
+      const mark = n.locator('.over-text, .under-text');
+      const over = (await mark.count()) ? await mark.textContent() : '';
       rows.push(`${w.act.padEnd(8)} plan ${String(w.effort).padStart(2)} ${w.unit}  box "${line}"  marker "${over}"`);
     }
   }
@@ -294,8 +297,8 @@ async function printAll(a: App): Promise<void> {
   await a.page.click('#print');
   await a.page.check('.print-panel input[name=scope][value=whole]');
   const text = await makePdf(a, 'whole');
-  const wanted = ['Progress · 73% · Forecast 45.5 pd · +2.5 over plan', SAM, LEE, DANA, 'Vendor delay', 'Scope creep',
-    'Tool licences', 'Budget cut', 'Old API', 'Work A3', 'Pack B4', 'Stream C'];
+  const wanted = ['Progress · 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan', SAM, LEE, DANA,
+    'Vendor delay', 'Scope creep', 'Tool licences', 'Budget cut', 'Old API', 'Work A3', 'Pack B4', 'Stream C'];
   for (const w of wanted) {
     ok(text.includes(w), `the PDF does not contain "${w}"`);
   }
