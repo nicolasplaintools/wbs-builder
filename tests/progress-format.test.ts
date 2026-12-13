@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Progress } from '../src/model/calc/progress.js';
-import { barPieces, overrunToken, progressDescription, progressHeading, progressLines, summaryText, underrunToken,
-  varianceToken }
+import { barPieces, effortLine, overrunToken, progressDescription, progressHeading, progressLines, summaryText,
+  underrunToken, varianceToken }
   from '../src/present/progress-format.js';
 
 const base: Progress = { planned: 56, actual: 24, remaining: 32, forecast: 56, over: 0, under: 0, percent: 42,
@@ -19,6 +19,9 @@ test('PRG-view the effort line, longest first, shortens without losing the figur
   assert.deepEqual(progressLines({ ...base, empty: true }, 'pd', 8), ['–']);
   const cancelled = { ...base, actual: 0, remaining: 0, forecast: 0, percent: 100, status: 'done' as const };
   assert.equal(progressLines(cancelled, 'pd', 8)[0], '0 / 0 pd · 100%');
+  const done = { ...base, actual: 88, remaining: 0, forecast: 88, percent: 100, status: 'done' as const };
+  assert.deepEqual(progressLines(done, 'pd', 8), ['11 / 11 pd · 100%', '11 / 11 · 100%', '11 · 100%', '11 / 11']);
+  assert.equal(effortLine(done, 'pd', 8, 11 * 6.4), '11 · 100%'); // too narrow for "11 / 11 · 100%": keeps the percent
 });
 
 test('PRG-18 the description reads name-free: actual of forecast, percent, status', () => {

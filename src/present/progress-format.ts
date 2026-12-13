@@ -38,7 +38,7 @@ export const varianceToken = (p: Progress, unit: Unit, hoursPerDay: number): str
 
 // the effort line, longest first, so a box too narrow for the first can take the next: "3 / 7 pd · 43%", then without
 // the unit, then without the percent. No percent while nothing is recorded; "?" when the remaining effort is a guess;
-// "~" when a rough estimate is in the figures
+// "~" when a rough estimate is in the figures; a done one repeats no figure: "11 · 100%"
 export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): string[] {
   if (p.empty) {
     return ['–'];
@@ -46,7 +46,10 @@ export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): str
   const base = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)} / ${shown(p.forecast, unit, hoursPerDay)}`
     + (p.needsEstimate ? '?' : '');
   const pct = p.actual > 0 || p.status === DONE ? ` · ${p.percent}%` : '';
-  return [...new Set([`${base} ${unit}${pct}`, `${base}${pct}`, base])];
+  // when the work is done, actual and forecast are the same figure: say it once before giving up the percent
+  const figure = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)}`;
+  const once = p.status === DONE && !p.needsEstimate ? [`${figure}${pct}`] : [];
+  return [...new Set([`${base} ${unit}${pct}`, `${base}${pct}`, ...once, base])];
 }
 
 // the bar along the bottom of a box, `width` px long and scaled to the forecast. Within the plan it is one piece. Over
