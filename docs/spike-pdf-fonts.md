@@ -6,7 +6,9 @@ weights embedded, selectable text, and no clipping. Verified in headless Chrome,
 Findings the print module must respect:
 
 1. **TTF needed.** The `@ibm/plex-*` npm packages ship only WOFF/WOFF2; jsPDF embeds TTF only.
-   `scripts/woff-to-ttf.js` unwraps WOFF 1.0 into TTF (lossless) into `public/fonts/`.
+   `public/fonts/` holds IBM's own TTF files, unmodified, from the IBM/plex releases `@ibm/plex-sans@1.1.0` and
+   `@ibm/plex-sans-condensed@2.0.0` (the same versions as the npm packages; asset `ibm-plex-sans*.zip`, folder
+   `fonts/complete/ttf`). The glyph tables are identical to the ones an earlier WOFF-to-TTF unwrap gave.
 2. **Register weights as style only.** `doc.addFont(file, 'PlexCond', 'bold')` — do not pass a weight argument:
    jsPDF concatenates style + weight (`"boldbold"`) and svg2pdf then fails to find the face and falls back to Times.
 3. **Use `font-weight="bold"` (or 700) in SVG text for PDF.** svg2pdf only maps `bold`/700 to the bold face, so the
