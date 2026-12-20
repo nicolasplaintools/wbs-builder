@@ -292,7 +292,9 @@ body {
 .side input:focus-visible, .side select:focus-visible, .side button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 720px) {
   .side { position: fixed; right: 0; top: 0; bottom: 0; z-index: 10; width: min(300px, 100%); box-shadow: -4px 0 12px rgb(0 0 0 / 0.2); }
-  #node { top: auto; left: 0; width: 100%; max-height: 50vh; border-left: 0; border-top: 1px solid var(--edge-soft); box-sizing: border-box; box-shadow: 0 -4px 12px rgb(0 0 0 / 0.2); }
+  /* the node panel is a sheet below the chart, not over it: the chart gets shorter and keeps the node in view */
+  .workspace { flex-direction: column; }
+  #node { position: static; width: 100%; max-height: 50vh; border-left: 0; border-top: 1px solid var(--edge-soft); box-sizing: border-box; box-shadow: none; }
 }
 
 /* progress view */

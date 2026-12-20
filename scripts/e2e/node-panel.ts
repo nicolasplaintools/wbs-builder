@@ -106,6 +106,28 @@ await t('NOD-07 on a phone the panel is a sheet along the bottom, at most half t
   const box = (await a.page.locator('#node').boundingBox())!;
   ok(box, 'no node panel on a tap');
   ok(box.width >= 389, `not full width: ${box.width}`);
-  ok(Math.abs(box.y + box.height - 800) < 2, `not at the bottom: ${box.y + box.height}`);
+  const footer = (await a.page.locator('.statusbar').boundingBox())!;
+  ok(Math.abs(box.y + box.height - footer.y) < 2, `not at the bottom: ${box.y + box.height}`);
   ok(box.height <= 401, `taller than half the screen: ${box.height}`);
+});
+
+await t('NOD-08 on a phone a node low on the screen stays in view above the sheet', async (go) => {
+  const a = await go({ viewport: { width: 390, height: 600 }, touch: true });
+  await a.page.click('#menu-toggle');
+  await a.page.click('#zoom-reset');
+  await a.page.click('#menu-toggle'); // the menu closes
+  await a.page.locator('.chart').focus();
+  const top = async (): Promise<number> => (await a.node('Design API').locator('.n-rect').boundingBox())!.y;
+  for (let i = 0; i < 40 && (await top()) < 360; i++) {
+    await a.page.keyboard.press('ArrowUp'); // nothing selected: the arrows pan, the chart moves down
+  }
+  ok((await top()) >= 360, 'could not bring the node into the lower half of the screen');
+  await a.node('Design API').locator('.n-rect').tap({ force: true });
+  await a.page.waitForTimeout(300);
+  const sheet = (await a.page.locator('#node').boundingBox())!;
+  const canvas = (await a.page.locator('#canvas').boundingBox())!;
+  const node = (await a.node('Design API').locator('.n-rect').boundingBox())!;
+  ok(node.y + node.height <= sheet.y + 1, `the node (bottom ${node.y + node.height}) is under the sheet`);
+  ok(node.y >= canvas.y - 1, `the node is above the chart (${node.y} < ${canvas.y})`);
+  ok(Math.abs(canvas.y + canvas.height - sheet.y) < 2, 'the chart and the sheet do not meet');
 });

@@ -10,7 +10,7 @@ across multiple sheets, save to file and IndexedDB autosave.
 Added since v1 (see the README for how they work):
 
 - Progress view: actual and remaining effort per activity, status marks and progress bars, also in the PDF.
-- Node panel: a click on a node opens a right-hand panel (a bottom sheet on phones) with the name and effort form,
+- Node panel: a click on a node opens a right-hand panel (on phones a sheet below the chart) with the name and effort form,
   the node's actions, its responsible and its risks; it replaces the floating action bar and the edit popover. It follows
   the selection, steps aside for the other right panels and the print dialog, and stays shut while a node is dragged.
 - Plan variance: a box shows `+N` for effort beyond its plan and `−N` for effort saved. A package adds up its
