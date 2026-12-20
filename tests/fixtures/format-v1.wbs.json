@@ -1,0 +1,168 @@
+{
+  "format": "wbs",
+  "version": 1,
+  "project": {
+    "rootId": "n_1",
+    "hoursPerDay": 7.5,
+    "displayUnit": "ph",
+    "view": "progress"
+  },
+  "nodes": [
+    {
+      "id": "n_1",
+      "type": "element",
+      "name": "Format v1",
+      "children": [
+        "n_2",
+        "n_3",
+        "n_5",
+        "n_6"
+      ],
+      "collapsed": false,
+      "roughEffort": null
+    },
+    {
+      "id": "n_2",
+      "type": "element",
+      "name": "New element",
+      "children": [
+        "n_7",
+        "n_8"
+      ],
+      "collapsed": false,
+      "roughEffort": null,
+      "responsible": "m_1"
+    },
+    {
+      "id": "n_7",
+      "type": "activity",
+      "name": "Design",
+      "effort": {
+        "value": 3,
+        "unit": "pd"
+      },
+      "actual": {
+        "value": 2,
+        "unit": "pd"
+      }
+    },
+    {
+      "id": "n_8",
+      "type": "activity",
+      "name": "Build",
+      "effort": {
+        "value": 12,
+        "unit": "ph"
+      },
+      "actual": {
+        "value": 12,
+        "unit": "ph"
+      },
+      "remaining": {
+        "value": 0,
+        "unit": "ph"
+      }
+    },
+    {
+      "id": "n_3",
+      "type": "element",
+      "name": "Stream B",
+      "children": [
+        "n_4"
+      ],
+      "collapsed": false,
+      "roughEffort": null
+    },
+    {
+      "id": "n_4",
+      "type": "element",
+      "name": "Pack B1",
+      "children": [
+        "n_9"
+      ],
+      "collapsed": false,
+      "roughEffort": null
+    },
+    {
+      "id": "n_9",
+      "type": "activity",
+      "name": "Test",
+      "effort": {
+        "value": 5,
+        "unit": "pd"
+      },
+      "actual": {
+        "value": 4,
+        "unit": "pd"
+      },
+      "remaining": {
+        "value": 3,
+        "unit": "pd"
+      },
+      "responsible": "m_2"
+    },
+    {
+      "id": "n_5",
+      "type": "element",
+      "name": "Stream C",
+      "children": [
+        "n_a"
+      ],
+      "collapsed": true,
+      "roughEffort": null
+    },
+    {
+      "id": "n_a",
+      "type": "activity",
+      "name": "Ship",
+      "effort": {
+        "value": 2,
+        "unit": "pd"
+      }
+    },
+    {
+      "id": "n_6",
+      "type": "element",
+      "name": "Planning only",
+      "children": [],
+      "collapsed": false,
+      "roughEffort": {
+        "value": 12,
+        "unit": "pd"
+      }
+    }
+  ],
+  "risks": [
+    {
+      "id": "r_1",
+      "nodeId": "n_7",
+      "title": "API changes",
+      "probability": 4,
+      "impact": 3,
+      "status": "open",
+      "response": "Pin the API",
+      "owner": "m_1"
+    },
+    {
+      "id": "r_2",
+      "nodeId": "n_3",
+      "title": "Vendor delay",
+      "probability": 2,
+      "impact": 5,
+      "status": "mitigated",
+      "response": ""
+    }
+  ],
+  "team": [
+    {
+      "id": "m_1",
+      "name": "Dana Rossi",
+      "role": "Designer"
+    },
+    {
+      "id": "m_2",
+      "name": "Lee Bruno",
+      "role": ""
+    }
+  ]
+}

@@ -31,6 +31,9 @@ Added since v1 (see the README for how they work):
   how many nodes and risks lose them, and undo brings everything back). A new member is not assigned automatically.
   A node with a responsible shows the full name right-aligned on a strip under its name, with a thin line, on the
   chart and in the PDF. Not done: filtering by person, effort per person, inheriting the responsible from a parent.
-- File format: `.wbs.json` is version 3, with optional `risks` and `team` lists, `responsible` on nodes and `owner`
-  on risks (member ids; the app refuses ids that are not in the team). Versions 1 and 2 are not read (the app is not
-  in production, so no migration was written).
+- File format: `.wbs.json` is **version 1 and frozen**. It never went public, so the internal versions before it were
+  folded into this one. It has optional `risks` and `team` lists, `responsible` on nodes and `owner` on risks (member
+  ids; the app refuses ids that are not in the team); a node without a responsible and a risk without an owner have no
+  such key. From now on the format only grows by optional fields that older files lack; changing what a field means,
+  or making one required, needs a new version and a migration. `tests/format-v1.test.ts` with the file
+  `tests/fixtures/format-v1.wbs.json` guards this: the file must keep opening and be written back byte for byte.

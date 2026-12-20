@@ -25,7 +25,7 @@ test('OPN-02/03 wrong format, and versions', () => {
   assert.throws(() => parseFile('{"format":"other"}'), /not a WBS file/i);
   const t = JSON.parse(toJson(sampleTree()));
   assert.throws(() => parseFile({ ...t, version: 4 }), /newer|unsupported/i);
-  for (const v of [0, 1, 2, '3', undefined]) {
+  for (const v of [0, 2, -1, '1', null, undefined]) {
     assert.throws(() => parseFile({ ...t, version: v }),
       /invalid|unsupported|version/i);
   }

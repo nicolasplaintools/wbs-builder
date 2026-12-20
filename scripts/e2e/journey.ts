@@ -186,7 +186,7 @@ async function save(a: App): Promise<Record<string, unknown>> {
 
 function checkSaved(file: Record<string, unknown>): void {
   const nodes = file['nodes'] as { responsible?: string }[];
-  eq(file['version'], 3);
+  eq(file['version'], 1);
   eq(nodes.length, ALL.length);
   ok(nodes.every((n) => n.responsible), 'every node has a responsible in the file');
   const team = file['team'] as { id: string; name: string }[];

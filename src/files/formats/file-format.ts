@@ -1,4 +1,4 @@
-// The native file format: {"format":"wbs","version":2,"project":{...settings},"nodes":[...],"risks":[...],"team":[...]}
+// The native file format: {"format":"wbs","version":1,"project":{...settings},"nodes":[...],"risks":[...],"team":[...]}
 import type { Member, Risk, View, WbsNode } from '../../model/tree.js';
 
 export interface WbsFile {
@@ -11,4 +11,4 @@ export interface WbsFile {
 }
 
 export const FORMAT = 'wbs';
-export const VERSION = 3;
+export const VERSION = 1; // frozen: see "File format" in docs/SPEC.md
