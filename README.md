@@ -8,7 +8,7 @@ Static, browser-only web app for building a Work Breakdown Structure (PMI/PMBOK 
 
 Full specification: [docs/SPEC.md](docs/SPEC.md)
 
-Licence: [MIT](LICENSE). The bundled fonts (IBM Plex) and libraries keep their own licences.
+Licence: [MIT](LICENSE). The fonts (IBM Plex) and the bundled libraries keep their own licences; their texts are in `public/THIRD-PARTY-NOTICES.txt`, which the build serves next to the app. After a dependency changes, run `npm run build && npm run notices && npm run build`.
 
 ## AI-ready: generate a WBS with any AI tool
 
