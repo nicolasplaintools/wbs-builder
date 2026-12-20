@@ -279,7 +279,7 @@ async function session(seed: number): Promise<void> {
     // (no named helper functions in the body below: it is serialized into the page, where tsx's __name does not exist)
     const rough = await page.evaluate(() => {
       const items = [...document.querySelectorAll('.node')];
-      const includes = '(includes rough estimates)';
+      const includes = ', includes rough estimates';
       let own = 0;
       let rootLabel = '';
       for (const n of items) {
@@ -290,7 +290,7 @@ async function session(seed: number): Promise<void> {
         if (/^1 /.test(lab)) {
           rootLabel = lab;
         }
-        if (lab.includes('(rough estimate)')) {
+        if (lab.includes(', rough estimate')) {
           own++;
           if (!/, planning package,/.test(lab)) {
             return `a non-planning node says rough: ${lab}`;
@@ -302,10 +302,10 @@ async function session(seed: number): Promise<void> {
             return `a rough package does not show "rough": ${lab}`;
           }
         }
-        if (lab.includes(includes) && /, (planning package|activity),/.test(lab)) {
+        if (lab.includes(includes) && /, (planning package|activity)(,|$)/.test(lab)) {
           return `wrong kind says includes rough: ${lab}`;
         }
-        const roughLabel = lab.includes(includes) || (progressView && lab.includes('(rough estimate)'));
+        const roughLabel = lab.includes(includes) || (progressView && lab.includes(', rough estimate'));
         if (/^~/.test(tot) !== roughLabel) {
           return `the ~ mark and the label disagree: ${lab}`;
         }

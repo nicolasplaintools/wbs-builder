@@ -3,7 +3,7 @@ import { canMove, element, node, parentOf, type Tree, type WbsNode } from '../..
 import type { LayoutResult, Placed } from '../../layout/layout.js';
 import { ACT, ELEM } from '../../model/vocab.js';
 
-export type Indicator =
+type Indicator =
   | { type: 'box'; x: number; y: number; w: number; h: number }
   | { type: 'hbar'; x: number; y: number; w: number }
   | { type: 'vbar'; x: number; y: number; h: number };

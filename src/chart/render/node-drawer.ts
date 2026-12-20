@@ -9,17 +9,15 @@ import type { Unit, WbsNode } from '../../model/tree.js';
 import { ACT, DONE, ELEM, EST, TODO, WIP } from '../../model/vocab.js';
 import { riskLevel } from '../../model/risks.js';
 import { el } from '../svg-dom.js';
-import { unitFor, type Drawable } from './node-info.js';
-import { fmtEffort, fmtElementTotal } from '../../present/format.js';
+import { SMALL_CHAR, unitFor, visibleTotal, type Drawable } from './node-info.js';
 import {
-  barPieces, barRow, collapsedWidth, effortLine, overPill, overrunToken, progressDescription,
-  varianceToken,
+  barPieces, barRow, collapsedWidth, overPill, overrunToken, progressDescription, varianceToken,
 } from '../../present/progress-format.js';
 
 const LINE_HEIGHT = 17;
 const MAX_LINES = 3;
 const RESPONSIBLE_SCALE = 11 / 13; // the name of the responsible is set smaller than the node's name
-const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
+const HIDDEN = { 'aria-hidden': 'true' }; // drawn text that the label of the node already says
 
 // status mark: a badge on the top-left corner of the box
 function statusMark(status: Status, description: string): SVGGElement | null {
@@ -35,7 +33,7 @@ function statusMark(status: Status, description: string): SVGGElement | null {
     g.append(el('path', { class: 'tick', d: 'M-3.5 0.5 L-1 3 L3.5 -2.5' }));
   }
   else {
-    g.append(el('text', { y: 3.5, 'text-anchor': 'middle' }, '?'));
+    g.append(el('text', { ...HIDDEN, y: 3.5, 'text-anchor': 'middle' }, '?'));
   }
   return g;
 }
@@ -48,7 +46,8 @@ function riskMark(score: number, { width, id }: { width: number; id: string }): 
     'aria-label': `Open the risks, exposure ${score} (${level})` });
   const tip = `Risk exposure ${score} (${level}): the highest open risk here and below. Click to open the risks.`;
   g.append(el('title', {}, tip),
-    el('circle', { r: 9 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, String(score)));
+    el('circle', { r: 9 }),
+    el('text', { ...HIDDEN, y: 3.5, 'text-anchor': 'middle' }, String(score)));
   return g;
 }
 
@@ -61,7 +60,7 @@ export class NodeDrawer {
   private readonly pad: number;
   private readonly unit: Unit;
 
-  constructor(private readonly g: SVGGElement, d: Drawable, private readonly measureText: Measure) {
+  constructor(private readonly g: SVGGElement, private readonly d: Drawable, private readonly measureText: Measure) {
     this.p = d.p;
     this.n = d.n;
     this.info = d.info;
@@ -74,7 +73,7 @@ export class NodeDrawer {
     const pr = info.progress;
     g.replaceChildren();
     this.appendFrame();
-    const totalText = this.appendTotal();
+    const totalText = visibleTotal(this.d);
     g.classList.toggle('done', !!pr && p.kind === ACT && pr.status === DONE);
     if (pr && !pr.empty) {
       this.appendProgressBar(pr);
@@ -87,24 +86,14 @@ export class NodeDrawer {
       this.appendIncompleteMark(totalText);
     }
     this.appendNameLines();
+    this.appendTotal(totalText); // after the name: the drawn text reads code, name, effort, as the label does
     this.appendResponsible();
     if (info.chevron) {
       this.appendChevron(n);
     }
-  }
-
-  // the effort text in the header: the Progress view takes the longest line that fits beside the code; a planning
-  // package has no activities yet, so in the Plan view it shows only its rough estimate, if it has one
-  private totalText(): string {
-    const { p, n, info, pad, unit } = this;
-    const pr = info.progress;
-    if (pr) {
-      return effortLine(pr, unit, info.hoursPerDay, p.w - pad - ELEMENT_PAD - (info.code.length + 1) * SMALL_CHAR);
-    }
-    if (p.kind === ACT) {
-      return fmtEffort(n.type === ACT ? n.effort : null);
-    }
-    return fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
+    // a space between the drawn texts, so that the text of the node reads "1.1 Discovery 12 person-days" as its label
+    // does; SVG draws nothing for it
+    g.querySelectorAll(':scope > text').forEach((t) => t.before(' '));
   }
 
   private appendFrame(): void {
@@ -117,16 +106,14 @@ export class NodeDrawer {
     g.append(el('text', { class: 'code', x: pad, y: 8 + 11 }, info.code));
   }
 
-  // the effort text in the header, with the progress figures as its tooltip; returns the text
-  private appendTotal(): string {
+  // the effort text in the header, with the progress figures as its tooltip
+  private appendTotal(text: string): void {
     const { g, p, info } = this;
-    const text = this.totalText();
     const total = el('text', { class: 'total', x: p.w - ELEMENT_PAD, y: 8 + 11, 'text-anchor': 'end' }, text);
     if (info.progress) {
       total.append(el('title', {}, progressDescription(info.progress, this.unit, info.hoursPerDay)));
     }
     g.append(total);
-    return text;
   }
 
   // a thin bar along the bottom edge: the plan, the part beyond it, and the share complete
@@ -146,8 +133,8 @@ export class NodeDrawer {
       const kind = overrunToken(pr, unit, info.hoursPerDay) ? 'over' : 'under'; // yellow for any overrun, else green
       const pill = overPill(marker, pieces[1] ?? { x: w, w: 0, fill: 0, thin: false }, pad, w);
       g.append(el('rect', { class: `${kind}-pill`, x: pill.x, y: this.body - 18.5, width: pill.w, height: 11, rx: 3 }),
-        el('text', { class: `${kind}-text`, x: pill.x + pill.w / 2, y: this.body - 10, 'text-anchor': 'middle' },
-          marker));
+        el('text', { ...HIDDEN, class: `${kind}-text`, x: pill.x + pill.w / 2, y: this.body - 10,
+          'text-anchor': 'middle' }, marker));
     }
   }
 
@@ -162,9 +149,9 @@ export class NodeDrawer {
 
   private appendIncompleteMark(totalText: string): void {
     const cx = this.p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
-    const mark = el('g', { class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
+    const mark = el('g', { ...HIDDEN, class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
     const why = 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities';
-    mark.append(el('title', {}, why), el('circle', { r: 6 }), el('text', { y: 3.5, 'text-anchor': 'middle' }, '!'));
+    mark.append(el('title', {}, why), el('circle', { r: 6 }), el('path', { class: 'sign', d: 'M0 -3 V0.8 M0 3 V3.1' }));
     this.g.append(mark);
   }
 
@@ -191,7 +178,8 @@ export class NodeDrawer {
     }
     const measure = this.measureText ?? ((s: string) => s.length * 6);
     const [line] = wrapText(who.name, p.w - pad - ELEMENT_PAD, (s) => measure(s) * RESPONSIBLE_SCALE, 1);
-    const name = el('text', { class: 'resp', x: p.w - ELEMENT_PAD, y: this.body + 13, 'text-anchor': 'end' }, line);
+    const name = el('text', { ...HIDDEN, class: 'resp', x: p.w - ELEMENT_PAD, y: this.body + 13,
+      'text-anchor': 'end' }, line);
     name.append(el('title', {}, who.role ? `${who.name}, ${who.role}` : who.name));
     g.append(el('line', { class: 'resp-line', x1: pad, x2: p.w - ELEMENT_PAD, y1: this.body, y2: this.body }), name);
   }
@@ -199,18 +187,18 @@ export class NodeDrawer {
   private appendChevron(n: WbsNode): void {
     const { g, p } = this;
     const collapsed = n.type === ELEM && n.collapsed;
-    const label = collapsed ? `+${p.hidden}` : '−';
+    const label = `+${p.hidden}`;
     const w = collapsed ? collapsedWidth(label) : CHEVRON_HEIGHT;
     const chev = el('g', {
       class: 'chev',
       'data-chevron': p.id,
       transform: `translate(${p.w / 2} ${p.h + 1 + CHEVRON_HEIGHT / 2})`, // outside the box, below its bottom edge
-      role: 'button',
-      'aria-label': collapsed ? 'Expand' : 'Collapse',
+      ...HIDDEN, // the tree item says "expanded" or not; the chevron is for the mouse
     });
     chev.append(
       el('rect', { x: -w / 2, y: -CHEVRON_HEIGHT / 2, width: w, height: CHEVRON_HEIGHT, rx: CHEVRON_HEIGHT / 2 }),
-      el('text', { y: 4, 'text-anchor': 'middle' }, label),
+      collapsed ? el('text', { y: 4, 'text-anchor': 'middle' }, label)
+        : el('path', { class: 'sign', d: 'M-3.5 0 H3.5' }),
     );
     g.append(chev);
   }

@@ -94,10 +94,11 @@ body {
 .over-text { fill: var(--on-over); font: 700 9px "IBM Plex Sans", sans-serif; }
 .under-text { fill: var(--on-over); font: 700 9px "IBM Plex Sans", sans-serif; }
 .incomplete circle { fill: none; stroke: var(--accent); stroke-width: 1.25; }
-.incomplete text { font-size: 10px; fill: var(--accent); font-weight: 600; }
+.incomplete .sign { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
 .chev { cursor: pointer; }
 .chev rect { fill: var(--node); stroke: var(--edge); stroke-width: 1.25; }
 .chev text { font-size: 11px; fill: var(--ink); }
+.chev .sign { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
 
 /* editing forms */
 .toolbar button:disabled { opacity: .45; cursor: default; background: none; }

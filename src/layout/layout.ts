@@ -36,7 +36,7 @@ export interface Placed {
 export interface Edge { from: string; to: string; points: [number, number][] }
 export interface LayoutResult { nodes: Map<string, Placed>; edges: Edge[]; width: number; height: number }
 
-export const DEFAULTS: LayoutOptions = {
+const DEFAULTS: LayoutOptions = {
   elementWidth: 180,
   activityWidth: 160,
   hGap: 24,         // horizontal gap between sibling slots
@@ -62,7 +62,7 @@ export const CHEVRON_HEIGHT = 14; // the collapse button hangs just below its bo
 export const HEADER_HEIGHT = 15; // code + total row
 // a node with a responsible has a strip under the rest: a thin line and the member's name
 export const RESPONSIBLE_HEIGHT = 18;
-export const nodeHeight = (lines: number, lineHeight: number, responsible = false): number =>
+const nodeHeight = (lines: number, lineHeight: number, responsible = false): number =>
   8 + HEADER_HEIGHT + 2 + lines * lineHeight + 8 + (responsible ? RESPONSIBLE_HEIGHT : 0);
 
 class Layouter {

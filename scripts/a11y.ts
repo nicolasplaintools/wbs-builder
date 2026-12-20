@@ -8,10 +8,14 @@ const { server, url } = serveDist();
 const browser = await launchBrowser();
 
 interface Hit { id: string; impact: string; help: string; nodes: { target: string[]; html: string }[] }
+// the frozen format fixture has every mark a node can carry: responsible, risk badge, progress, variance, collapsed
+const FIXTURE = new URL('../tests/fixtures/format-v1.wbs.json', import.meta.url).pathname;
 const STATES: [string, string[]][] = [
   ['chart', []], ['node panel', ['.node']], ['settings', ['#settings']], ['risks', ['#risks-toggle']],
   ['team', ['#team-toggle']], ['print', ['#print']], ['progress view', ['#view-progress']],
   ['node panel in progress view', ['#view-progress', '.node']],
+  ['fixture project', ['fixture']], ['fixture project, node panel', ['fixture', '.node']],
+  ['fixture project, plan view', ['fixture', '#view-plan']],
 ];
 const SIZES: [string, { width: number; height: number }, boolean][] = [['desktop', { width: 1400, height: 800 }, false],
   ['phone', { width: 390, height: 780 }, true]];
@@ -26,6 +30,11 @@ for (const theme of ['light', 'dark']) {
       await page.goto(url);
       await page.waitForSelector('.node');
       for (const c of clicks) {
+        if (c === 'fixture') {
+          await page.setInputFiles('#file', FIXTURE);
+          await page.waitForTimeout(500);
+          continue;
+        }
         if (touch && c.startsWith('#') && !(await page.locator(c).first().isVisible())) {
           await page.locator('#menu-toggle').click(); // the phone folds the toolbar into a menu
         }

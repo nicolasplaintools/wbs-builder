@@ -88,7 +88,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
 const ID_RADIX = 36;
 export const MAX_HOURS_PER_DAY = 24;
 
-export function newId(tree: Tree): string {
+function newId(tree: Tree): string {
   let id;
   do {
     id = 'n_' + (++tree.seq).toString(ID_RADIX);
@@ -153,7 +153,7 @@ export function level(tree: Tree, id: string): number {
   return l;
 }
 
-export function isDescendant(tree: Tree, id: string, ancestorId: string): boolean {
+function isDescendant(tree: Tree, id: string, ancestorId: string): boolean {
   for (let p = parentOf(tree, id); p; p = parentOf(tree, p)) {
     if (p === ancestorId) {
       return true;

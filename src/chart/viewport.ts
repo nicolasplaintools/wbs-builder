@@ -12,7 +12,7 @@ export const ZOOM_OUT = 0.8;
 const PERCENT = 100;
 export const scalePercent = (s: number): number => Math.round(s * PERCENT);
 
-export const clampScale = (s: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
+const clampScale = (s: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
 export const panBy = (vp: Viewport, dx: number, dy: number): Viewport => ({ ...vp, tx: vp.tx + dx, ty: vp.ty + dy });
 

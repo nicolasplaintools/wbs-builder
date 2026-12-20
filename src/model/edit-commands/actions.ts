@@ -5,12 +5,12 @@ import {
 import { progressOf } from '../calc/progress.js';
 import { setProgress } from './progress-commands.js';
 import { rollup } from '../calc/rollup.js';
-import { ModelError, canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
+import { canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
   type Tree, type WbsNode } from '../tree.js';
 import { ACT, ELEM } from '../vocab.js';
 
 export const NEW_ELEMENT_NAME = 'New element';
-export const NEW_ACTIVITY_NAME = 'New activity';
+const NEW_ACTIVITY_NAME = 'New activity';
 
 // adding below a collapsed node opens it so the new node is visible
 export function addChildElement(history: History, parentId: string): string {
@@ -124,4 +124,3 @@ export function pasteAsChild(history: History, id: string, targetId: string): vo
   history.execute(move(id, targetId, index));
 }
 
-export { ModelError };

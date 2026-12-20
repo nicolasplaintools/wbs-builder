@@ -20,7 +20,7 @@ const MAX_LINES = 3;
 const RESPONSIBLE_SCALE = 11 / 13; // as on screen, the member's name is set smaller than the node's name
 
 export { FONT } from './print-style.js';
-export type { ContentKind, ContentMode, PrintModel, PrintNode, PrintText, Rect } from './print-types.js';
+export type { ContentKind, ContentMode, PrintModel, PrintText, Rect } from './print-types.js';
 
 export const CONTENT: Record<ContentKind, ContentMode> = {
   [FULL]: { label: 'WBS with activities and effort', activities: true, totals: true },

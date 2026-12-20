@@ -4,7 +4,7 @@ import { FIT, FIXED, LAND, PORT } from './words.js';
 export type Paper = 'A4' | 'A3' | 'Letter' | 'Tabloid';
 export type Orientation = 'landscape' | 'portrait';
 export type Scale = { mode: 'fit'; sheetsWide: number } | { mode: 'fixed'; percent: number };
-export interface Bounds { width: number; height: number }
+interface Bounds { width: number; height: number }
 export interface Size { w: number; h: number }
 export interface Tile { col: number; row: number; label: string; world: { x: number; y: number; w: number; h: number } }
 export interface Plan {
@@ -22,7 +22,7 @@ export interface PlanOptions {
 export const MM_PER_PX = 25.4 / 96; // CSS px -> mm at 100%
 export const MARGIN_MM = 12;        // room on every sheet for the header, crop marks and neighbour labels
 export const MIN_TEXT_PT = 6;       // smaller node text is not readable on paper
-export const SMALLEST_TEXT_PX = 11.5; // the codes and totals are the smallest text on a node
+const SMALLEST_TEXT_PX = 11.5; // the codes and totals are the smallest text on a node
 export const MAX_SHEETS_WIDE = 10;
 export const LARGE_SHEETS = 50;    // more sheets than this get a warning with the count before generating
 export const MIN_PERCENT = 25;

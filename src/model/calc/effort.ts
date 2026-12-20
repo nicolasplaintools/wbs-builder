@@ -1,5 +1,5 @@
 // Parsing of an effort typed into a field: plain decimal numbers only, no exponents, no hex, no words.
-export const MAX_EFFORT = 100000;
+const MAX_EFFORT = 100000;
 
 const HUNDREDTHS = 100;
 // two decimals; the + 0 turns -0 into 0

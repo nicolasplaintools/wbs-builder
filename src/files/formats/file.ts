@@ -8,7 +8,7 @@ import { FORMAT, VERSION, type WbsFile } from './file-format.js';
 import { FileParser } from './file-parser.js';
 
 export { FileError } from './file-error.js';
-export { FORMAT, VERSION, type WbsFile } from './file-format.js';
+export { VERSION, type WbsFile } from './file-format.js';
 
 // a copy of the node as the file holds it: progress is written only when recorded
 function fileNode(tree: Tree, id: string): WbsNode {

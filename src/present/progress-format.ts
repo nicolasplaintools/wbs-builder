@@ -6,7 +6,7 @@ import type { Unit, WbsNode } from '../model/tree.js';
 import { fmtNumber, unitName } from './format.js';
 import { ACT, DONE, EST } from '../model/vocab.js';
 
-export const STATUS_TEXT: Record<Status, string> = {
+const STATUS_TEXT: Record<Status, string> = {
   notStarted: 'not started',
   inProgress: 'in progress',
   done: 'done',

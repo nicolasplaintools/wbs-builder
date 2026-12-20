@@ -3,8 +3,9 @@
 import type { Progress } from '../../model/calc/progress.js';
 import type { Roll } from '../../model/calc/rollup.js';
 import type { Unit, Tree, WbsNode } from '../../model/tree.js';
-import type { Placed } from '../../layout/layout.js';
-import { progressUnit } from '../../present/progress-format.js';
+import { ACTIVITY_BAR, ELEMENT_PAD, type Placed } from '../../layout/layout.js';
+import { fmtEffort, fmtElementTotal } from '../../present/format.js';
+import { effortLine, progressUnit } from '../../present/progress-format.js';
 import { ACT, ELEM } from '../../model/vocab.js';
 
 // a placed node with its model node and display facts
@@ -44,6 +45,23 @@ export function nodeInfo(tree: Tree, n: WbsNode, { code, roll, progress, risk, s
 }
 
 export const unitFor = (n: WbsNode, info: NodeInfo): Unit => progressUnit(n, info.unit);
+
+export const SMALL_CHAR = 6.4; // approx. glyph width of 11.5 px tabular figures, to place the "incomplete" mark
+
+// the effort text in the header: the Progress view takes the longest line that fits beside the code; a planning
+// package has no activities yet, so in the Plan view it shows only its rough estimate, if it has one
+export function visibleTotal({ p, n, info }: Drawable): string {
+  const pr = info.progress;
+  if (pr) {
+    const pad = p.kind === ACT ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
+    return effortLine(pr, unitFor(n, info), info.hoursPerDay, p.w - pad - ELEMENT_PAD
+      - (info.code.length + 1) * SMALL_CHAR);
+  }
+  if (p.kind === ACT) {
+    return fmtEffort(n.type === ACT ? n.effort : null);
+  }
+  return fmtElementTotal(p.kind, info, info.unit, info.hoursPerDay);
+}
 
 // everything that decides how a node looks: equal signatures mean the drawn node can stay as it is
 export function nodeSignature({ p, n, info }: Drawable, state: NodeState): string {

@@ -68,7 +68,15 @@ async function open(
     names: () => page.$$eval('.node .name', (g) => g.map((n) => n.textContent)),
     count: () => page.locator('.node').count(),
     // by name prefix, so "Design" is not "Website Redesign"
-    node: (text: string): Locator => page.locator(`.node[aria-label*=" ${text}"]`).first(),
+    // the label reads "<code> <name> <effort>, <kind>, ...": a name is matched by its start, or, with a trailing
+    // comma, as the whole name (which ends at a space or a comma, so "Design," is not "Design API")
+    node: (text: string): Locator => {
+      if (!text.endsWith(',')) {
+        return page.locator(`.node[aria-label*=" ${text}"]`).first();
+      }
+      const name = text.slice(0, -1);
+      return page.locator(`.node[aria-label*=" ${name} "], .node[aria-label*=" ${name},"]`).first();
+    },
     async click(text: string): Promise<void> {
       await app.node(text).locator('.n-rect').click({ force: true });
     },
