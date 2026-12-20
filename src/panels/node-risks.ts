@@ -31,7 +31,7 @@ export class NodeRisks {
 
   constructor(private readonly deps: NodeRisksDeps, private readonly confirm: ConfirmPopup) {
     this.el = h('div', { class: 'node-section' },
-      h('div', { class: 'node-risks-head' }, h('h3', { class: 'node-heading' }, 'Risks'), this.add), this.list,
+      h('div', { class: 'node-risks-head' }, h('h2', { class: 'node-heading' }, 'Risks'), this.add), this.list,
       this.form.el);
     this.add.addEventListener('click', () => this.openNew());
   }

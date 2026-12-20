@@ -52,7 +52,7 @@ body {
 }
 
 /* toolbar */
-.brand { margin-right: 4px; }
+.brand { margin: 0 4px 0 0; font-size: inherit; font-weight: bold; }
 .group { display: flex; align-items: center; gap: 4px; padding-right: 12px; border-right: 1px solid var(--edge-soft); }
 .toolbar { flex-wrap: wrap; }
 .toolbar #theme-toggle { margin-left: 0; }

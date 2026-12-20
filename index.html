@@ -9,8 +9,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="toolbar" role="toolbar" aria-label="Main">
-    <strong class="brand">WBS Builder</strong>
+  <header class="toolbar" aria-label="Main">
+    <h1 class="brand">WBS Builder</h1>
     <div class="group" aria-label="History">
       <button id="undo" type="button" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
       <button id="redo" type="button" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -29,7 +29,7 @@
     </div>
     <div class="group" aria-label="Zoom">
       <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6"/></svg><span class="label">Zoom out</span></button>
-      <button id="zoom-reset" type="button" aria-label="Reset zoom to 100%">100%</button>
+      <button id="zoom-reset" type="button" aria-label="100%, reset zoom to 100%">100%</button>
       <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6"/></svg><span class="label">Zoom in</span></button>
       <button id="fit" type="button" title="Fit the whole chart in the window" aria-label="Fit the whole chart in the window"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg><span class="label">Fit</span></button>
     </div>

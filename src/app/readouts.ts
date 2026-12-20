@@ -34,7 +34,9 @@ const GRID_STEP = 14; // chart pixels between the background dots
 
 // the zoom label and the dot grid behind the chart follow the viewport
 export function showViewport(vp: Viewport): void {
-  $('zoom-reset').textContent = `${scalePercent(vp.scale)}%`;
+  const percent = `${scalePercent(vp.scale)}%`;
+  $('zoom-reset').textContent = percent;
+  $('zoom-reset').setAttribute('aria-label', `${percent}, reset zoom to 100%`); // the visible text is in the name
   styleGrid(vp);
 }
 

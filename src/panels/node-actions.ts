@@ -44,7 +44,7 @@ export class NodeActions {
   private forId: string | null = null;
 
   constructor(private readonly handlers: ActionHandlers, private readonly confirm: ConfirmPopup) {
-    this.el = h('div', { class: 'node-section' }, h('h3', { class: 'node-heading' }, 'Actions'), this.row, this.note);
+    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Actions'), this.row, this.note);
   }
 
   // rebuilds the buttons only when what they depend on has changed

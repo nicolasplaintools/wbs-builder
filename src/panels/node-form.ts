@@ -75,10 +75,10 @@ export class NodeForm {
     const progress = parts.progress?.rows ?? [];
     const plan = parts.rows.filter((r) => !progress.includes(r));
     this.el.replaceChildren(
-      h('div', { class: 'node-section' }, h('h3', { class: 'node-heading' }, 'Details'),
+      h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Details'),
         h('label', { class: 'row' }, h('span', {}, 'Name'), parts.name), ...plan),
       ...(progress.length
-        ? [h('div', { class: 'node-section' }, h('h3', { class: 'node-heading' }, 'Progress'), ...progress)]
+        ? [h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Progress'), ...progress)]
         : []),
       problem, h('div', { class: 'actions' }, ...clear, h('button', { type: 'submit' }, 'Apply'),
         button('Cancel', () => this.cancel())));

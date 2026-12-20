@@ -16,7 +16,7 @@ export class NodeResponsible {
   private sig = '';
 
   constructor(private readonly deps: ResponsibleDeps) {
-    this.el = h('div', { class: 'node-section' }, h('h3', { class: 'node-heading' }, 'Responsible'), this.who,
+    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Responsible'), this.who,
       this.hint);
     this.who.addEventListener('change', () => {
       if (this.id !== null) {

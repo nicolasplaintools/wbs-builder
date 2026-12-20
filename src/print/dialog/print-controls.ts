@@ -82,7 +82,7 @@ const choice = (radio: HTMLElement, caption: string | Node, ...rest: (string | N
 
 export function buildPanel(o: PrintOptions): { panel: HTMLFormElement; c: Controls } {
   const c = buildControls(o);
-  const panel = h('form', { class: 'print-panel', role: 'region', 'aria-label': 'Print to PDF' },
+  const panel = h('form', { class: 'print-panel', 'aria-label': 'Print to PDF' },
     h('div', { class: 'print-head' }, h('h2', {}, 'Print to PDF'), c.closeX),
     h('div', { class: 'row', role: 'group', 'aria-label': 'Print' }, h('span', {}, 'Print'),
       h('div', { class: 'opts stack' }, choice(c.scopeWhole, 'Whole chart'), choice(c.scopeBranch, c.branchLabel))),

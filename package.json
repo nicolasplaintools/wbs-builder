@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "knip": "knip",
     "notices": "tsx scripts/notices.ts",
+    "a11y": "tsx scripts/a11y.ts",
     "deps": "depcruise src --config .dependency-cruiser.cjs"
   },
   "devDependencies": {
@@ -21,6 +22,7 @@
     "@types/d3-hierarchy": "^3.1.7",
     "@types/node": "^26.6.5",
     "ajv": "^8.20.0",
+    "axe-core": "^4.14.1",
     "dependency-cruiser": "^17.4.3",
     "esbuild": "0.28.2",
     "eslint": "^10.13.0",
