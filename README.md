@@ -8,6 +8,8 @@ Static, browser-only web app for building a Work Breakdown Structure (PMI/PMBOK 
 
 Full specification: [docs/SPEC.md](docs/SPEC.md)
 
+Licence: [MIT](LICENSE). The bundled fonts (IBM Plex) and libraries keep their own licences.
+
 ## AI-ready: generate a WBS with any AI tool
 
 The toolbar has two buttons that copy text for an AI tool (the confirmation in the message bar goes away after a few seconds):
