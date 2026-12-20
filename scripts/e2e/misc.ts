@@ -63,7 +63,7 @@ await t('MKY-01 clicking every toolbar button for a while keeps things consisten
     await a.page.click(`#${id}`, { timeout: 2000 }).catch(() => {});
   }
   ok((await a.page.locator('.print-panel:visible').count()) <= 1, 'stacked dialogs');
-  ok((await a.page.locator('.node-form:visible').count()) <= 1, 'stacked popovers');
+  ok((await a.page.locator('.node-form:visible').count()) <= 1, 'stacked node forms');
 });
 
 await t('MKY-05 collapse/expand 100 times ends matching the label', async (go) => {

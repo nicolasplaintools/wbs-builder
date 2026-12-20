@@ -99,7 +99,7 @@ body {
 .chev rect { fill: var(--node); stroke: var(--edge); stroke-width: 1.25; }
 .chev text { font-size: 11px; fill: var(--ink); }
 
-/* editing overlays */
+/* editing forms */
 .toolbar button:disabled { opacity: .45; cursor: default; background: none; }
 .dirty { color: var(--accent); }
 .bar-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

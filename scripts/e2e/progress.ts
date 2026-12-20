@@ -112,7 +112,7 @@ const edit = async (a: App, name: string): Promise<void> => {
   await a.page.keyboard.press('F2');
 };
 
-await t('PRG-05 the progress popover: planned read-only, remaining auto until typed, one undo step', async (go) => {
+await t('PRG-05 the node panel: planned read-only, remaining auto until typed, one undo step', async (go) => {
   const a = await progressView(go);
   await edit(a, 'Design API'); // planned 3 pd
   ok(await a.page.locator('.node-form input[name=value]').isDisabled(), 'planned should be read-only');
@@ -133,7 +133,7 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   await a.page.keyboard.press('Enter');
   eq(await figures(a, 'Design API'), [1, 5]);
   await a.page.locator('.chart').focus();
-  await a.page.keyboard.press('Control+z'); // one step for the whole popover
+  await a.page.keyboard.press('Control+z'); // one step for the whole form
   ok(/0 of 3 person-days/.test((await label(a, 'Design API'))!), 'one undo should restore both fields');
   await a.page.keyboard.press('Control+Shift+z');
   await edit(a, 'Design API');
@@ -146,7 +146,7 @@ await t('PRG-05 the progress popover: planned read-only, remaining auto until ty
   await a.page.keyboard.press('Escape');
 });
 
-await t('PRG-20 work beyond the plan is drawn on the bar, in the popover and in the label', async (go) => {
+await t('PRG-20 work beyond the plan is drawn on the bar, in the node panel and in the label', async (go) => {
   const a = await progressView(go);
   const pill = a.node('Design API').locator('.over-pill');
   eq(await pill.count(), 0, 'pill while on plan');
@@ -176,7 +176,7 @@ await t('PRG-05 invalid progress input is refused with a message and nothing cha
     await edit(a, 'Design API');
     await a.page.fill('.node-form input[name=actual]', bad);
     await a.page.keyboard.press('Enter');
-    ok(await a.popover().isVisible(), `"${bad}" closed the popover`);
+    ok(await a.nodeForm().isVisible(), `"${bad}" lost the form`);
     ok((await a.page.textContent('.node-form .form-error'))!.length > 0, `no message for "${bad}"`);
     await a.page.keyboard.press('Escape');
     eq(await label(a, 'Design API'), before, `"${bad}" changed the node`);

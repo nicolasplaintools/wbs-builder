@@ -67,7 +67,7 @@ async function open(
     bar: () => page.locator('#node .node-actions'),
     barButtons: async () => (await page.$$eval('#node .node-actions button', (b) => b.map((x) => x.textContent)))
       .filter(Boolean),
-    popover: () => page.locator('#node .node-form'),
+    nodeForm: () => page.locator('#node .node-form'),
     async close(): Promise<void> {
       await context.close();
     },

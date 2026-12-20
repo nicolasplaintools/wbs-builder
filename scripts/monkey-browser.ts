@@ -113,7 +113,7 @@ async function session(seed: number): Promise<void> {
       await page.keyboard.type(pick(['Plan', 'R&D <x>', 'long '.repeat(20), '日本', '']));
       await page.keyboard.press(pick(['Enter', 'Escape']));
     },
-    // a rough estimate: typed into the popover of the selected node (only planning packages have the field), valid or
+    // a rough estimate: typed into the node panel (only planning packages have the field), valid or
     // not
     async rough() {
       await page.keyboard.press('F2');

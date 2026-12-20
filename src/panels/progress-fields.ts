@@ -1,4 +1,4 @@
-// The progress rows of the edit popover (Progress view, activities): Actual, Remaining with its "auto" tag, and the
+// The progress rows of the node panel (Progress view, activities): Actual, Remaining with its "auto" tag, and the
 // live forecast line. The planned effort row stays where it is; its inputs feed the forecast.
 import { parseEffortInput } from '../model/calc/effort.js';
 import { activityProgress } from '../model/calc/progress.js';

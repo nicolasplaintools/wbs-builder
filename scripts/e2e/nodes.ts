@@ -67,7 +67,7 @@ await t('DEL-06 holding Delete asks once', async (go) => {
   eq(await a.count(), before);
 });
 
-// ---------------------------------------------------------------- edit popover
+// ---------------------------------------------------------------- node panel
 await t('EDT-01 three ways to reach the name field of the node panel', async (go) => {
   const a = await go();
   for (const how of ['dbl', 'F2', 'Enter']) {
@@ -78,7 +78,7 @@ await t('EDT-01 three ways to reach the name field of the node panel', async (go
     else {
       await a.page.keyboard.press(how);
     }
-    ok(await a.popover().isVisible(), `${how}: no popover`);
+    ok(await a.nodeForm().isVisible(), `${how}: no node form`);
     eq(await a.page.evaluate(() => document.activeElement?.getAttribute('name')), 'name', `${how} focus`);
     await a.page.keyboard.press('Escape');
   }
@@ -115,7 +115,7 @@ await t('EDT-09/10 Ctrl+Z, Delete, Backspace, arrows and Space stay in the field
     await a.page.keyboard.press(k);
   }
   eq(await a.count(), before);
-  ok(await a.popover().isVisible(), 'popover closed');
+  ok(await a.nodeForm().isVisible(), 'node panel closed');
 });
 
 await t('EDT-11 the node panel follows the selection', async (go) => {
@@ -126,11 +126,11 @@ await t('EDT-11 the node panel follows the selection', async (go) => {
   eq(await a.page.inputValue('#node .node-form input[name=name]'), 'Build API', 'the panel shows the old node');
 });
 
-await t('ADD-01/03 add shows the node selected with its popover; adds expand a collapsed node', async (go) => {
+await t('ADD-01/03 add shows the node selected with its node panel; adds expand a collapsed node', async (go) => {
   const a = await go();
   await a.click('Back end');
   await a.page.getByRole('button', { name: '+ Activity' }).click();
-  ok(await a.popover().isVisible(), 'no popover');
+  ok(await a.nodeForm().isVisible(), 'no node form');
   const ph = (await a.page.getAttribute('.node-form input[name=name]', 'placeholder'))!;
   ok(/verb/i.test(ph), ph);
   await a.page.keyboard.press('Escape');

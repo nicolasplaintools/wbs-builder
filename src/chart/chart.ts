@@ -305,7 +305,7 @@ class ChartView {
     return this.input.justDragged;
   }
 
-  // called after every refresh and viewport change (overlays reposition themselves)
+  // called after every refresh and viewport change (the node panel follows the selection)
   subscribe(fn: () => void): () => boolean {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);

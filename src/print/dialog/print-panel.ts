@@ -366,7 +366,7 @@ class PrintPanel {
     }
     this.c.status.textContent = '';
     this.update();
-    this.chart.refresh(); // the action bar steps aside
+    this.chart.refresh(); // the node panel steps aside
     this.c.paper.focus();
   }
 
@@ -388,7 +388,7 @@ class PrintPanel {
     this.open = false;
     this.panel.hidden = true;
     this.clearPreview();
-    this.chart.refresh(); // the action bar returns
+    this.chart.refresh(); // the node panel returns
     this.returnFocus();
   }
 
@@ -400,11 +400,11 @@ class PrintPanel {
     }
   }
 
-  // to where the dialog was opened from, unless that is gone or was in the node's action bar
+  // to where the dialog was opened from, unless that is gone or was in the node panel
   private returnFocus(): void {
     const { chart, opener } = this;
     (opener?.isConnected && opener.offsetParent !== null && opener !== document.body
-      && !opener.closest('.ctx') ? opener : chart).focus();
+      && !opener.closest('#node') ? opener : chart).focus();
     this.opener = null;
   }
 

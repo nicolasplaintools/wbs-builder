@@ -106,7 +106,7 @@ await t('EFF-04..08 effort field parsing', async (go) => {
       (el as HTMLInputElement).value = v;
     }, text);
     await a.page.keyboard.press('Enter');
-    const open = await a.popover().isVisible();
+    const open = await a.nodeForm().isVisible();
     if (open) {
       await a.page.keyboard.press('Escape');
     }

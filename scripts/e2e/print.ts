@@ -32,7 +32,7 @@ await t('PRT-05 while open: no tree change by keys, bar hidden, back on close', 
   }
   await a.node('Back end').locator('.n-rect').dblclick({ force: true });
   eq(await a.labels(), labels, 'tree changed');
-  ok(!(await a.popover().isVisible()), 'edit popover opened over the print dialog');
+  ok(!(await a.nodeForm().isVisible()), 'node panel opened over the print dialog');
   await a.page.click('.print-panel button:has-text("Close")');
   ok(await a.bar().isVisible(), 'bar did not return');
 });
