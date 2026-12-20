@@ -1,5 +1,5 @@
 // Browser cases (misc) from the "Test spec: WBS builder" doc. Run with `npm run e2e [-- ID-prefix]`.
-import { t, eq, ok } from './harness.js';
+import { t, eq, ok, type App } from './harness.js';
 
 await t('PATH-01 everything, fonts for the PDF included, is requested from under /wbs-builder/', async (go) => {
   const a = await go();
@@ -157,4 +157,53 @@ await t('AI-01 the AI prompt and schema buttons copy; the confirmation goes away
   const schema = JSON.parse(await copied()) as { title?: string };
   eq(schema.title, 'WBS file');
   await a.page.waitForSelector('#message', { state: 'hidden', timeout: 6000 });
+});
+
+// the first edit of a project, through the node panel
+async function rename(a: App, from: string, to: string): Promise<void> {
+  await a.click(from);
+  await a.page.fill('#node .node-form input[name=name]', to);
+  await a.page.click('#node .node-form button[type=submit]');
+}
+
+// shows the hint again in a fresh browser, once per tab session so that a reload keeps what the page stored
+const freshBrowser = (): void => {
+  if (!sessionStorage.getItem('hint-test')) {
+    sessionStorage.setItem('hint-test', '1');
+    localStorage.removeItem('wbs-builder-backup-hint');
+  }
+};
+
+await t('BKP-01 the first edit says once that the project is kept in this browser only', async (go) => {
+  const a = await go({ init: freshBrowser });
+  const msg = a.page.locator('#message');
+  ok(!(await msg.isVisible()), 'a message before any edit');
+  await rename(a, 'Back end', 'Server side');
+  ok(await msg.isVisible(), 'no hint after the first edit');
+  ok(/kept in this browser only/.test((await msg.textContent())!), (await msg.textContent())!);
+  eq(await msg.locator('button').allTextContents(), ['Save to file', 'Got it']);
+  await msg.locator('button:text-is("Got it")').click();
+  ok(!(await msg.isVisible()), 'Got it did not close the hint');
+  await rename(a, 'Server side', 'Back end');
+  ok(!(await msg.isVisible()), 'the hint came back on the next edit');
+  await a.page.reload();
+  await a.page.waitForSelector('.node');
+  await rename(a, 'Back end', 'Server side');
+  ok(!(await msg.isVisible()), 'the hint came back after a reload');
+});
+
+await t('BKP-02 Save to file in the hint saves the project', async (go) => {
+  const a = await go({ init: () => { // runs in the page: it cannot use names from this file
+    if (!sessionStorage.getItem('hint-test')) {
+      sessionStorage.setItem('hint-test', '1');
+      localStorage.removeItem('wbs-builder-backup-hint');
+    }
+    delete window.showSaveFilePicker;
+  } });
+  await rename(a, 'Back end', 'Server side');
+  const [dl] = await Promise.all([a.page.waitForEvent('download'),
+    a.page.locator('#message button:text-is("Save to file")').click()]);
+  ok(/\.wbs\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  ok(!(await a.page.locator('#message').isVisible()) || !/kept in this browser/.test(
+    (await a.page.locator('#message').textContent())!), 'the hint stayed after Save');
 });

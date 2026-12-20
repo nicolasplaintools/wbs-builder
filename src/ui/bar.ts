@@ -97,6 +97,10 @@ function ask(el: HTMLElement, clear: () => void, onClose: (() => void) | undefin
 export class Bar {
   constructor(private readonly el: HTMLElement, private readonly options: { onClose?: () => void } = {}) {}
 
+  get visible(): boolean {
+    return !this.el.hidden;
+  }
+
   readonly clear = (): void => {
     this.el.hidden = true;
     this.el.replaceChildren();

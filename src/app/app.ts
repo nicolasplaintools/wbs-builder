@@ -9,6 +9,7 @@ import { createMeasurer } from '../chart/svg-dom.js';
 import { byId as $ } from '../ui/dom.js';
 import { NodePanel } from '../panels/node-panel.js';
 import { nodeHandlers } from './node-handlers.js';
+import { offerBackupHint } from './backup-hint.js';
 import { createPrintPanel } from '../print/dialog/print-panel.js';
 import { FileActions } from './file-actions.js';
 import { Readouts, openAutosave, showViewport } from './readouts.js';
@@ -58,6 +59,9 @@ export class App {
   });
 
   setDirty(v: boolean): void {
+    if (v && !this.dirty) { // the first change since the file was saved or opened
+      offerBackupHint(this.bar, () => $('save').click());
+    }
     this.dirty = v;
     $('dirty').textContent = v ? '● Unsaved file changes' : '';
   }

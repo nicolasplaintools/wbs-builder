@@ -37,3 +37,5 @@ Added since v1 (see the README for how they work):
   such key. From now on the format only grows by optional fields that older files lack; changing what a field means,
   or making one required, needs a new version and a migration. `tests/format-v1.test.ts` with the file
   `tests/fixtures/format-v1.wbs.json` guards this: the file must keep opening and be written back byte for byte.
+- Backup hint: after a person's first change the app says once, in the message bar, that the project is kept in this
+  browser only and offers Save to file; it does not come back (remembered in `localStorage` `wbs-builder-backup-hint`).

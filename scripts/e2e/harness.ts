@@ -34,6 +34,14 @@ async function open(
   const context = await browser.newContext({ viewport, acceptDownloads: true,
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(storageState ? { storageState } : {}) });
+  await context.addInitScript(() => { // the one-time backup hint would sit over every case that edits something
+    try {
+      localStorage.setItem('wbs-builder-backup-hint', 'seen');
+    }
+    catch {
+      /* storage blocked */
+    }
+  });
   if (init) {
     await context.addInitScript(init);
   }
