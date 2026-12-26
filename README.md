@@ -4,7 +4,6 @@ Static, browser-only web app for building a Work Breakdown Structure (PMI/PMBOK 
 
 - TypeScript (strict) modules bundled by esbuild, SVG rendering, client-side PDF (jsPDF + svg2pdf.js)
 - No backend; project data never leaves the browser
-- Hosted on Cloudflare Pages
 
 Full specification: [docs/SPEC.md](docs/SPEC.md)
 
@@ -80,7 +79,7 @@ npm run lint       # typescript-eslint (type-aware): max 400 lines per file, 120
 npm test           # unit tests (node:test through tsx)
 npx tsx scripts/contrast.ts   # WCAG contrast of the theme tokens, both themes
 npm run e2e        # browser cases in Chrome against dist/ (build first; CHROME_PATH if not /usr/bin/google-chrome)
-npm run build      # static site in dist/ and wbs-builder.zip
+npm run build      # static site in dist/
 ```
 
 ### Monkey tests
@@ -89,31 +88,13 @@ npm run build      # static site in dist/ and wbs-builder.zip
 - `scripts/monkey-browser.ts` does the same in a real Chrome with random clicks, drags, keys and toolbar use against `dist/`: `npm run build && npm run monkey -- <seed> <steps> <sessions>`. It fails on any page error, overlapping nodes or a broken accessible tree, and checks the rough-estimate marks (only a planning package reads "rough", ancestors read "~" and agree with their labels, a rough package is never "incomplete"). The seed fixes the choices but not the browser's timing, so a failed session may not replay: its steps and a Playwright trace are saved in `monkey-results/` (`npx playwright-core show-trace monkey-results/seed-<seed>.zip`).
 
 
-## Deploy (Cloudflare Pages) and URL
+## Build output and URL path
 
-The app is served at **`https://nicolasplaintools.com/wbs-builder/`**. The main site (repo `nicolasplaintools`, the "hub")
-owns the domain and forwards every request under `/wbs-builder/` to this project's Pages deployment with the path
-unchanged, so the build puts the whole app under that path:
+`npm run build` writes the whole app under one path, `dist/wbs-builder/` (index.html, styles.css, app.js, chunks/, fonts/,
+theme-init.js). Asset URLs in `index.html`, the code and the font loader are relative, so nothing else depends on the prefix;
+`npm run e2e` checks that every request stays under `/wbs-builder/`.
 
-```
-dist/wbs-builder/   index.html, styles.css, app.js, chunks/, fonts/, theme-init.js
-dist/_headers       security headers and caching (must sit at the root of the Pages output)
-dist/_redirects     "/" -> "/wbs-builder/" for direct visits to the *.pages.dev address
-```
+The GitHub Actions workflow in `.github/workflows/checks.yml` runs the checks and the build on every push to `main` and on
+pull requests. It does not deploy.
 
-Asset URLs in `index.html`, the code and the font loader are relative, so nothing else depends on the prefix; `npm run e2e`
-checks that every request stays under `/wbs-builder/`. This project needs no custom domain of its own: add the domain to the hub's Pages project.
-
-Connect the repository in Cloudflare Pages (Workers & Pages → Create → Pages → connect Bitbucket, or upload `wbs-builder.zip` directly) with:
-
-| Setting | Value |
-| --- | --- |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Node version | 22 (env `NODE_VERSION=22`) |
-
-`npm run build` also writes `wbs-builder.zip` (the same output, without source maps) for the direct-upload option; files sit at the archive root. Then set this project's `*.pages.dev` address as `WBS_UPSTREAM` when building the hub.
-
-`edge/_headers` sets a strict Content-Security-Policy (no external requests; everything is served from the same origin), `nosniff`, and long-lived caching for fonts and hashed chunks. The hub passes these headers through. `bitbucket-pipelines.yml` runs the tests and build on every push.
-
-Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and a one-time hint flag in `localStorage` `wbs-builder-backup-hint` (the "kept in this browser only" message after a first edit), and the theme in `localStorage` `npt-theme` (`seiji` = light, `kon` = dark), which every tool on nicolasplaintools.com shares; the old `theme` key (`light`/`dark`) is still read. Projects autosaved on an earlier `*.pages.dev` address stay there (browsers keep storage per origin); use Save to a file to move them.
+Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and a one-time hint flag in `localStorage` `wbs-builder-backup-hint` (the "kept in this browser only" message after a first edit), and the theme in `localStorage` `npt-theme` (`seiji` = light, `kon` = dark), which every tool on nicolasplaintools.com shares; the old `theme` key (`light`/`dark`) is still read.
