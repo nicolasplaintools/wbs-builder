@@ -95,6 +95,7 @@ theme-init.js). Asset URLs in `index.html`, the code and the font loader are rel
 `npm run e2e` checks that every request stays under `/wbs-builder/`.
 
 The GitHub Actions workflow in `.github/workflows/checks.yml` runs the checks and the build on every push to `main` and on
-pull requests. It does not deploy.
+pull requests. A push to `main` also publishes the app to GitHub Pages:
+<https://nicolasplaintools.github.io/wbs-builder/>.
 
 Storage on the shared origin: the app keeps its autosave in IndexedDB `wbs-builder` and `localStorage` `wbs-builder-pending`, and a one-time hint flag in `localStorage` `wbs-builder-backup-hint` (the "kept in this browser only" message after a first edit), and the theme in `localStorage` `npt-theme` (`seiji` = light, `kon` = dark), which every tool on nicolasplaintools.com shares; the old `theme` key (`light`/`dark`) is still read.
