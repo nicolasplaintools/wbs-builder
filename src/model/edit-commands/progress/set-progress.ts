@@ -1,6 +1,7 @@
 import { ModelError, validEffort, type Effort, type Tree } from '../../tree.js';
 import type { Command } from '../command.js';
 import { activity, restore, save, type Saved } from './progress-state.js';
+import { msg } from '../../../i18n/index.js';
 
 export interface ProgressPatch { actual?: Effort | null; remaining?: Effort | null }
 
@@ -16,7 +17,7 @@ export class SetProgress implements Command {
     const n = activity(t, this.target);
     for (const v of [patch.actual, patch.remaining]) {
       if (v !== undefined && !validEffort(v)) {
-        throw new ModelError('Invalid effort.');
+        throw new ModelError(msg.edit.badEffort);
       }
     }
     this.saved = save([n]);

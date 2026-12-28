@@ -8,6 +8,7 @@ import { fail } from './file-error.js';
 import { FORMAT, VERSION } from './file-format.js';
 import { parseRisks } from './risk-parser.js';
 import { parseTeam } from './team-parser.js';
+import { msg } from '../../i18n/index.js';
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -24,7 +25,7 @@ function readJson(input: unknown): unknown {
     return JSON.parse(input.replace(/^\uFEFF/, ''));
   }
   catch {
-    return fail('This is not a WBS file: it is not valid JSON.');
+    return fail(msg.file.notJson);
   }
 }
 
@@ -33,20 +34,20 @@ function checkVersion(version: unknown): void {
     return;
   }
   if (typeof version === 'number' && Number.isInteger(version) && version > VERSION) {
-    fail(`This file was made with a newer version (${version}); this app reads version ${VERSION}.`);
+    fail(msg.file.newer(version, VERSION));
   }
-  const shown = version === undefined ? 'missing' : JSON.stringify(version);
-  fail(`Invalid file version ${shown}; this app reads version ${VERSION}.`);
+  const shown = version === undefined ? msg.file.missing : JSON.stringify(version);
+  fail(msg.file.badVersion(shown, VERSION));
 }
 
 // an empty tree with the file's settings; the nodes are added by the parser
 function emptyTree(project: Rec, nodeCount: number): Tree {
   const { hoursPerDay, displayUnit, rootId } = project;
   if (!validHoursPerDay(hoursPerDay)) {
-    fail('Invalid hours per day.');
+    fail(msg.file.hours);
   }
   if (!isUnit(displayUnit)) {
-    fail('Invalid display unit.');
+    fail(msg.file.unit);
   }
   return {
     settings: { hoursPerDay: hoursPerDay, displayUnit: displayUnit },
@@ -64,10 +65,10 @@ function parseElement(id: string, name: string, n: Rec): ElementNode {
   const children = n['children'];
   const rough = n['roughEffort'] ?? null;
   if (!Array.isArray(children) || !children.every((c) => typeof c === 'string')) {
-    fail(`Package ${id} has no children list.`);
+    fail(msg.file.noChildren(id));
   }
   if (!validEffort(rough)) {
-    fail(`Package ${id} has an invalid rough estimate.`);
+    fail(msg.file.badRough(id));
   }
   return { id, type: ELEM, name, children: [...(children)], collapsed: !!n['collapsed'], roughEffort: rough };
 }
@@ -76,13 +77,13 @@ function parseElement(id: string, name: string, n: Rec): ElementNode {
 // estimate
 function checkMix(tree: Tree, n: ElementNode, activities: number): void {
   if (activities && activities !== n.children.length) {
-    fail(`"${n.name}" mixes child packages and activities.`);
+    fail(msg.file.mixed(n.name));
   }
   if (activities && n.id === tree.rootId) {
-    fail('The project root cannot hold activities.');
+    fail(msg.file.rootActivities);
   }
   if (n.roughEffort && (n.children.length || n.id === tree.rootId)) {
-    fail(`"${n.name}" has a rough estimate but is not a planning package.`);
+    fail(msg.file.notPlanning(n.name));
   }
 }
 
@@ -90,12 +91,12 @@ function checkMix(tree: Tree, n: ElementNode, activities: number): void {
 function readFile(input: unknown): { project: Rec; nodes: unknown[]; risks: unknown; team: unknown } {
   const data = readJson(input);
   if (!isRec(data) || data['format'] !== FORMAT) {
-    fail('This is not a WBS file.');
+    fail(msg.file.notWbs);
   }
   checkVersion(data['version']);
   const { project, nodes, risks, team } = data;
   if (!isRec(project) || !Array.isArray(nodes)) {
-    fail('The file is missing its project or nodes.');
+    fail(msg.file.noProject);
   }
   return { project, nodes: nodes as unknown[], risks, team };
 }
@@ -121,7 +122,7 @@ export class FileParser {
       this.parseNode(raw);
     }
     if (tree.nodes[tree.rootId]?.type !== ELEM) {
-      fail('The project root is missing.');
+      fail(msg.file.noRoot);
     }
     this.linkTree();
     this.tree.risks = parseRisks(this.tree, this.risks);
@@ -133,18 +134,18 @@ export class FileParser {
       return [];
     }
     const code = codes(this.tree);
-    return [`Ignored invalid progress values on ${this.dropped.map((id) => code.get(id) ?? id).join(', ')}.`];
+    return [msg.file.ignoredProgress(this.dropped.map((id) => code.get(id) ?? id))];
   }
 
   private parseNode(raw: unknown): void {
     if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) {
-      fail('A node has no id.');
+      fail(msg.file.nodeNoId);
     }
     const id = raw['id'];
     this.checkId(id);
     const typed = raw['name'];
     if (typeof typed !== 'string' || !cleanName(typed)) {
-      fail(`Node ${id} has no name.`);
+      fail(msg.file.nodeNoName(id));
     }
     const name = cleanName(typed); // names are cut at NAME_MAX characters, like typed ones
     const made = this.nodeOfType(id, name, raw);
@@ -158,17 +159,17 @@ export class FileParser {
       return undefined;
     }
     if (typeof raw !== 'string' || !this.tree.team.some((m) => m.id === raw)) {
-      return fail(`Node ${id} is assigned to someone who is not in the team.`);
+      return fail(msg.file.unknownResponsible(id));
     }
     return raw;
   }
 
   private checkId(id: string): void {
     if (RESERVED.has(id)) {
-      fail(`The node id ${id} is not allowed.`);
+      fail(msg.file.badId(id));
     }
     if (this.tree.nodes[id]) {
-      fail(`Duplicate node id ${id}.`);
+      fail(msg.file.duplicateNode(id));
     }
   }
 
@@ -179,13 +180,13 @@ export class FileParser {
     if (raw['type'] === ACT) {
       return this.parseActivity(id, name, raw);
     }
-    return fail(`Node ${id} has an unknown type.`);
+    return fail(msg.file.unknownType(id));
   }
 
   private parseActivity(id: string, name: string, n: Rec): WbsNode {
     const effort = n['effort'] ?? null;
     if (!validEffort(effort)) {
-      fail(`Activity ${id} has an invalid effort.`);
+      fail(msg.file.badEffort(id));
     }
     return { id, type: ACT, name, effort: effort, ...this.progressOf(n, id) };
   }
@@ -217,13 +218,13 @@ export class FileParser {
     const seen = new Set<string>();
     this.walk(this.tree.rootId, seen);
     if (seen.size !== this.list.length) {
-      fail('The file contains nodes that are not part of the tree.');
+      fail(msg.file.orphans);
     }
   }
 
   private walk(id: string, seen: Set<string>): void {
     if (seen.has(id)) {
-      fail(`Node ${id} appears more than once in the tree.`);
+      fail(msg.file.repeated(id));
     }
     seen.add(id);
     const n = node(this.tree, id);
@@ -239,7 +240,7 @@ export class FileParser {
     for (const c of n.children) {
       const child = tree.nodes[c];
       if (!child) {
-        fail(`Node ${n.id} lists a missing child ${c}.`);
+        fail(msg.file.missingChild(n.id, c));
       }
       tree.parents.set(c, n.id);
       if (child.type === ACT) {

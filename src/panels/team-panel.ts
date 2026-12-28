@@ -8,6 +8,7 @@ import { h, isEscape } from '../ui/dom.js';
 import { PENCIL, TRASH, icon } from '../ui/icon.js';
 import { ConfirmPopup } from './confirm-popup.js';
 import { TeamForm, type MemberInput } from './team-form.js';
+import { msg } from '../i18n/index.js';
 
 export interface TeamPanelDeps {
   getTree: () => Tree;
@@ -19,14 +20,14 @@ export interface TeamPanelDeps {
   onOpen: () => void; // so the other side panels can step aside
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 // "2 nodes · 1 risk", or "nothing assigned"
 function usageText(tree: Tree, id: string): string {
   const { nodes, risks } = memberUsage(tree, id);
-  const parts = [nodes ? plural(nodes, 'node') : '', risks ? plural(risks, 'risk') : ''].filter(Boolean);
-  return parts.length ? parts.join(' · ') : 'nothing assigned';
+  const parts = [nodes ? msg.team.nodes(nodes) : '', risks ? msg.team.risks(risks) : ''].filter(Boolean);
+  return parts.length ? parts.join(' · ') : msg.team.nothing;
 }
+
+interface IconSpec { label: string; title: string; danger?: boolean }
 
 export class TeamPanel {
   private readonly form = new TeamForm({
@@ -34,15 +35,15 @@ export class TeamPanel {
     cancel: () => this.form.close(),
   });
   private readonly confirm: ConfirmPopup;
-  private readonly who = h('select', { 'aria-label': 'Responsible for the selected node' });
+  private readonly who = h('select', { 'aria-label': msg.team.responsibleFor });
   private readonly target = h('p', { class: 'team-target' });
-  private readonly add = h('button', { type: 'button', title: 'Add a member to the team' }, 'Add member');
-  private readonly list = h('ul', { class: 'team-list', 'aria-label': 'Team' });
-  private readonly close = h('button', { type: 'button', class: 'side-close', 'aria-label': 'Close team' }, '×');
+  private readonly add = h('button', { type: 'button', title: msg.team.addTitle }, msg.team.add);
+  private readonly list = h('ul', { class: 'team-list', 'aria-label': msg.common.team });
+  private readonly close = h('button', { type: 'button', class: 'side-close', 'aria-label': msg.team.close }, '×');
 
   constructor(private readonly el: HTMLElement, private readonly toggle: HTMLElement,
     private readonly deps: TeamPanelDeps) {
-    this.el.replaceChildren(h('div', { class: 'side-head' }, h('strong', {}, 'Team'), this.close),
+    this.el.replaceChildren(h('div', { class: 'side-head' }, h('strong', {}, msg.common.team), this.close),
       this.list, this.target, h('div', { class: 'risk-tools' }, this.who, this.add), this.form.el);
     this.add.addEventListener('click', () => this.form.open(null));
     this.confirm = new ConfirmPopup(this.el);
@@ -62,7 +63,7 @@ export class TeamPanel {
     }
     this.showTarget(tree);
     const rows = tree.team.map((m) => this.row(tree, m));
-    this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'team-empty' }, 'No team members yet.')]));
+    this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'team-empty' }, msg.team.empty)]));
   }
 
   // the selection changed: the dropdown follows the node
@@ -76,10 +77,10 @@ export class TeamPanel {
     const n = id === null ? undefined : tree.nodes[id];
     this.who.hidden = !n;
     this.target.textContent = n && id
-      ? `Responsible for ${codes(tree).get(id) ?? ''} ${n.name}`
-      : 'Select a node on the chart to say who is responsible for it.';
-    this.who.replaceChildren(h('option', { value: '' }, 'Nobody'),
-      ...tree.team.map((m) => h('option', { value: m.id }, m.role ? `${m.name} (${m.role})` : m.name)));
+      ? msg.team.target(codes(tree).get(id) ?? '', n.name)
+      : msg.team.noTarget;
+    this.who.replaceChildren(h('option', { value: '' }, msg.common.nobody),
+      ...tree.team.map((m) => h('option', { value: m.id }, m.role ? msg.team.member(m.name, m.role) : m.name)));
     this.who.value = n?.responsible ?? '';
     // a node has at most one responsible: once it is set, there is nobody left to add for it
     this.add.hidden = !!n?.responsible;
@@ -97,17 +98,19 @@ export class TeamPanel {
   }
 
   private row(tree: Tree, m: Member): HTMLElement {
-    const edit = this.iconButton(PENCIL, `Edit ${m.name}`, () => this.form.open(m));
-    const del = this.iconButton(TRASH, `Remove ${m.name} from the team`, () => this.askRemove(m.id), true);
+    const edit = this.iconButton(PENCIL, { label: msg.team.editNamed(m.name), title: msg.common.edit },
+      () => this.form.open(m));
+    const del = this.iconButton(TRASH, { label: msg.team.removeNamed(m.name), title: msg.team.remove, danger: true },
+      () => this.askRemove(m.id));
     return h('li', { class: 'risk-item' },
       h('div', { class: 'member-info' }, h('span', { class: 'member-name' }, m.name),
         h('span', { class: 'risk-meta' }, [m.role, usageText(tree, m.id)].filter(Boolean).join(' · '))),
       edit, del);
   }
 
-  private iconButton(path: string, label: string, run: () => void, danger = false): HTMLButtonElement {
+  private iconButton(path: string, { label, title, danger = false }: IconSpec, run: () => void): HTMLButtonElement {
     const b = h('button', { type: 'button', class: `icon-btn${danger ? ' danger' : ''}`, 'aria-label': label,
-      title: label.replace(/ .*/, '') }, icon(path));
+      title }, icon(path));
     b.addEventListener('click', run);
     return b;
   }
@@ -120,10 +123,8 @@ export class TeamPanel {
       return;
     }
     const { nodes, risks } = memberUsage(tree, id);
-    const lost = [nodes ? `${plural(nodes, 'node')} lose their responsible` : '',
-      risks ? `${plural(risks, 'risk')} lose their owner` : ''].filter(Boolean);
-    const clears = lost.length ? `${lost.join(' and ')}. Undo brings it all back.` : 'You can bring it back with Undo.';
-    this.confirm.ask(`Remove “${m.name}” from the team?`, () => {
+    const clears = nodes || risks ? msg.team.lose(nodes, risks) : msg.confirm.undoHint;
+    this.confirm.ask(msg.team.removeQuestion(m.name), () => {
       this.deps.remove(id);
       this.refresh();
     }, clears);

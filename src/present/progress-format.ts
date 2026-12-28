@@ -1,17 +1,12 @@
 // Words and figures for the Progress view: the effort line of a box, its description for screen readers, and the
 // project summary in the toolbar.
 import { toUnit } from '../model/calc/rollup.js';
-import type { Status, Progress } from '../model/calc/progress.js';
+import type { Progress } from '../model/calc/progress.js';
 import type { Unit, WbsNode } from '../model/tree.js';
-import { fmtNumber, unitName } from './format.js';
+import { fmtNumber } from './format.js';
 import { ACT, DONE, EST } from '../model/vocab.js';
-
-const STATUS_TEXT: Record<Status, string> = {
-  notStarted: 'not started',
-  inProgress: 'in progress',
-  done: 'done',
-  needsEstimate: 'needs a remaining estimate',
-};
+import { estimateWidth } from './width.js';
+import { msg } from '../i18n/index.js';
 
 const shown = (hours: number, unit: Unit, hoursPerDay: number): string => fmtNumber(toUnit(hours, unit, hoursPerDay));
 
@@ -49,7 +44,7 @@ export function progressLines(p: Progress, unit: Unit, hoursPerDay: number): str
   // when the work is done, actual and forecast are the same figure: say it once before giving up the percent
   const figure = `${p.rough ? '~' : ''}${shown(p.actual, unit, hoursPerDay)}`;
   const once = p.status === DONE && !p.needsEstimate ? [`${figure}${pct}`] : [];
-  return [...new Set([`${base} ${unit}${pct}`, `${base}${pct}`, ...once, base])];
+  return [...new Set([`${base} ${msg.common.unitShort[unit]}${pct}`, `${base}${pct}`, ...once, base])];
 }
 
 // the bar along the bottom of a box, `width` px long and scaled to the forecast. Within the plan it is one piece. Over
@@ -92,33 +87,44 @@ export const collapsedWidth = (label: string): number => Math.max(18, label.leng
 // "3 of 7 person-days, 43 percent, in progress"
 export function progressDescription(p: Progress, unit: Unit, hoursPerDay: number): string {
   if (p.empty) {
-    return 'no activities yet';
+    return msg.figures.noActivities;
   }
   const f = toUnit(p.forecast, unit, hoursPerDay);
-  const text = `${shown(p.actual, unit, hoursPerDay)} of ${fmtNumber(f)} ${unitName(unit, f)}, ${p.percent} percent, `
-    + STATUS_TEXT[p.status];
-  const words = (token: string, how: string): string =>
-    (token ? `, ${token.slice(1)} ${unitName(unit, Number(token.slice(1)))} ${how} plan` : '');
-  const o = words(overrunToken(p, unit, hoursPerDay), 'over') + words(underrunToken(p, unit, hoursPerDay), 'under');
-  return (p.needsEstimate && p.status !== EST ? `${text}, some work needs a remaining estimate` : text) + o;
+  const spoken = msg.figures.spoken(shown(p.actual, unit, hoursPerDay),
+    msg.common.amount(fmtNumber(f), f, unit), p.percent);
+  const text = [spoken, msg.common.progressStatus[p.status]];
+  if (p.needsEstimate && p.status !== EST) {
+    text.push(msg.figures.someNeedEstimate);
+  }
+  const amount = (token: string): string => msg.common.amount(token.slice(1), Number(token.slice(1)), unit);
+  const over = overrunToken(p, unit, hoursPerDay);
+  const under = underrunToken(p, unit, hoursPerDay);
+  if (over) {
+    text.push(msg.figures.spokenOver(amount(over)));
+  }
+  if (under) {
+    text.push(msg.figures.spokenUnder(amount(under)));
+  }
+  return msg.common.list(text);
 }
 
 // " · +5 over plan · −2 under plan" for what goes beyond and what stays below the plan, else nothing
 const overNote = (p: Progress, unit: Unit, hoursPerDay: number): string => {
   const over = overrunToken(p, unit, hoursPerDay);
   const under = underrunToken(p, unit, hoursPerDay);
-  return (over ? ` · ${over} over plan` : '') + (under ? ` · ${under} under plan` : '');
+  return (over ? ` · ${msg.figures.overPlan(over)}` : '') + (under ? ` · ${msg.figures.underPlan(under)}` : '');
 };
+
+const forecastText = (p: Progress, unit: Unit, hoursPerDay: number): string =>
+  msg.figures.forecast(shown(p.forecast, unit, hoursPerDay), msg.common.unitShort[unit]);
 
 export function summaryText(root: Progress, unit: Unit, hoursPerDay: number): string {
   if (root.empty) {
-    return 'No activities yet';
+    return msg.figures.noActivitiesTitle;
   }
-  return `Project ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`
+  return `${msg.figures.project(root.percent)} · ${forecastText(root, unit, hoursPerDay)}`
     + overNote(root, unit, hoursPerDay);
 }
-
-const CHAR_WIDTH = 6.4; // approx. glyph width of 11.5 px tabular figures
 
 // an activity shows its progress in the unit its effort was entered in, everything else in the display unit
 export const progressUnit = (n: WbsNode, displayUnit: Unit): Unit =>
@@ -127,12 +133,13 @@ export const progressUnit = (n: WbsNode, displayUnit: Unit): Unit =>
 // the longest effort line that fits in `room` px; the shortest one when none does
 export function effortLine(p: Progress, unit: Unit, hoursPerDay: number, room: number): string {
   const lines = progressLines(p, unit, hoursPerDay);
-  return lines.find((l) => l.length * CHAR_WIDTH <= room) ?? lines[lines.length - 1];
+  return lines.find((l) => estimateWidth(l) <= room) ?? lines[lines.length - 1];
 }
 
 // the sheet header of a Progress print: "Progress · 43% · Forecast 128 pd"
-export function progressHeading(root: Progress, unit: Unit, hoursPerDay: number, what = 'Progress'): string {
-  return root.empty ? `${what} · No activities yet`
-    : `${what} · ${root.percent}% · Forecast ${shown(root.forecast, unit, hoursPerDay)} ${unit}`
+export function progressHeading(root: Progress, unit: Unit, hoursPerDay: number,
+  what = msg.sheet.progress): string {
+  return root.empty ? `${what} · ${msg.figures.noActivitiesTitle}`
+    : `${what} · ${root.percent}% · ${forecastText(root, unit, hoursPerDay)}`
       + overNote(root, unit, hoursPerDay);
 }

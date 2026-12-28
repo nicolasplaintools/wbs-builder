@@ -5,7 +5,7 @@ import type { View, WbsNode } from '../../../model/tree.js';
 
 // what each print option puts on the page
 export type ContentKind = 'full' | 'effort' | 'names';
-export interface ContentMode { label: string; activities: boolean; totals: boolean }
+export interface ContentMode { activities: boolean; totals: boolean }
 export interface PrintText {
   x: number;
   y: number;

@@ -6,13 +6,9 @@ import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
 import { ProgressFields } from './progress-fields.js';
 import { ACT, PD, PH, PROG } from '../model/vocab.js';
+import { msg } from '../i18n/index.js';
 
 interface EffortRow { row: HTMLElement; value: HTMLInputElement; unit: HTMLSelectElement }
-
-const NAME_HINT: Record<'element' | 'activity', string> = {
-  element: 'Deliverable, named with a noun (e.g. “User manual”)',
-  activity: 'Action, verb + noun (e.g. “Design API”)',
-};
 
 export interface FormParts {
   rows: HTMLElement[];
@@ -50,12 +46,12 @@ export function readForm(form: FormParts): { fields: NodeFields } | { error: str
 function effortRow(label: string, effort: Effort | null | undefined, defaultUnit: Unit): EffortRow {
   const value = h('input',
     { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—',
-      'aria-label': `${label} value` });
+      'aria-label': msg.node.value(label) });
   if (effort) {
     value.value = String(effort.value);
   }
-  const unit = h('select', { name: 'unit', 'aria-label': `${label} unit` },
-    h('option', { value: PD }, 'person-days'), h('option', { value: PH }, 'person-hours'));
+  const unit = h('select', { name: 'unit', 'aria-label': msg.node.unit(label) },
+    h('option', { value: PD }, msg.common.unitName(PD, 2)), h('option', { value: PH }, msg.common.unitName(PH, 2)));
   unit.value = effort?.unit ?? defaultUnit;
   return { row: h('label', { class: 'row' }, h('span', {}, label), value, unit), value, unit };
 }
@@ -64,11 +60,11 @@ function effortRow(label: string, effort: Effort | null | undefined, defaultUnit
 function planLockRows(effort: EffortRow): HTMLElement[] {
   const { value, unit } = effort;
   value.disabled = unit.disabled = true;
-  const edit = button('Edit plan', () => {
+  const edit = button(msg.node.editPlan, () => {
     value.disabled = unit.disabled = false;
     edit.parentElement?.remove();
     value.focus();
-  }, { title: 'Change the planned effort' });
+  }, { title: msg.node.editPlanTitle });
   edit.classList.add('link');
   return [h('div', { class: 'row-link' }, edit)];
 }
@@ -78,7 +74,7 @@ function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
   const parts: EffortParts = { rows: [], effort: null, rough: null, progress: null };
   if (n.type === ACT) {
     const tracking = t.view === PROG;
-    const effort = effortRow(tracking ? 'Planned' : 'Effort', n.effort, t.settings.displayUnit);
+    const effort = effortRow(tracking ? msg.node.planned : msg.node.effort, n.effort, t.settings.displayUnit);
     parts.effort = effort;
     parts.rows.push(effort.row);
     if (tracking) {
@@ -88,7 +84,7 @@ function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
     }
   }
   else if (canSetRough(t, id)) { // a planning package may carry a rough top-down estimate
-    parts.rough = effortRow('Rough estimate', n.roughEffort, t.settings.displayUnit);
+    parts.rough = effortRow(msg.node.rough, n.roughEffort, t.settings.displayUnit);
     parts.rows.push(parts.rough.row);
   }
   return parts;
@@ -96,8 +92,8 @@ function effortParts(t: Tree, id: string, n: WbsNode): EffortParts {
 
 function nameInput(n: WbsNode): HTMLInputElement {
   const name = h('input',
-    { type: 'text', name: 'name', placeholder: n.type === ACT ? NAME_HINT.activity : NAME_HINT.element,
-      'aria-label': 'Name', maxlength: String(NAME_MAX) });
+    { type: 'text', name: 'name', placeholder: n.type === ACT ? msg.node.hintActivity : msg.node.hintElement,
+      'aria-label': msg.common.name, maxlength: String(NAME_MAX) });
   name.value = n.name;
   return name;
 }

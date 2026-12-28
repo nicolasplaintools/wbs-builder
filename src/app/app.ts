@@ -12,7 +12,7 @@ import { nodeHandlers } from './node-handlers.js';
 import { offerBackupHint } from './backup-hint.js';
 import { createPrintPanel } from '../print/dialog/print-panel.js';
 import { FileActions } from './file-actions.js';
-import { Readouts, openAutosave, showViewport } from './readouts.js';
+import { Readouts, openAutosave, showDirty, showViewport } from './readouts.js';
 import { createSidePanels } from './side-panels.js';
 import { TabWatcher } from './tabs.js';
 
@@ -63,7 +63,7 @@ export class App {
       offerBackupHint(this.bar, () => $('save').click());
     }
     this.dirty = v;
-    $('dirty').textContent = v ? '● Unsaved file changes' : '';
+    showDirty(v);
   }
 
   // redraw everything that shows the project

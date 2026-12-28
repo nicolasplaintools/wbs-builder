@@ -9,7 +9,8 @@ import type { Kind } from '../../../model/tree.js';
 import { DONE, EST, TODO, WIP } from '../../../model/vocab.js';
 import { barPieces, barRow, collapsedWidth, overPill, type BarPiece } from '../../../present/progress-format.js';
 import type { PrintNode, PrintText } from './print-types.js';
-import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, RISK_R, RISK_SHIFT, SMALL_CHAR, SOFT, num } from './print-style.js';
+import { BADGE, EDGE, INK, LINE_HEIGHT, MUTED, RISK_R, RISK_SHIFT, SOFT, num } from './print-style.js';
+import { estimateWidth } from '../../../present/width.js';
 
 const RECT_STYLE = {
   project: { fill: '#E6E6E6', stroke: INK, sw: 2 },
@@ -145,7 +146,7 @@ export class NodeParts {
 
   private incompleteMark(): void {
     const { p, total } = this.it;
-    const cx = p.w - ELEMENT_PAD - this.riskShift() - total.length * SMALL_CHAR - 10;
+    const cx = p.w - ELEMENT_PAD - this.riskShift() - estimateWidth(total) - 10;
     this.shapes.push(`<circle cx="${num(cx)}" cy="14" r="6" fill="none" stroke="${INK}" stroke-width="1.25"/>`);
     this.text(num(cx), 17.5, '!', { size: 10, fill: INK, anchor: 'middle' });
   }

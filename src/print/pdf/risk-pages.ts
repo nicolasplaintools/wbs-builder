@@ -5,8 +5,9 @@ import { OPEN } from '../../model/vocab.js';
 import { wrapText } from '../../present/text.js';
 import type { PrintRisk } from '../engine/risk-rows.js';
 import { MARGIN_MM } from '../engine/tiling.js';
-import { PdfText, SANS } from './pdf-text.js';
+import { PdfText } from './pdf-text.js';
 import type { SheetCtx } from './sheet-painter.js';
+import { msg } from '../../i18n/index.js';
 
 type Page = Pick<SheetCtx, 'doc' | 'size' | 'orientation' | 'title' | 'date'>;
 
@@ -26,13 +27,13 @@ interface Column { head: string; w: number; text: (r: PrintRisk) => string }
 function columns(width: number): Column[] {
   const rest = width - SCORE_W - RATING_W - STATUS_W;
   return [
-    { head: 'Score', w: SCORE_W, text: (r) => `${r.score}\n${r.level}` },
-    { head: 'P × I', w: RATING_W, text: (r) => `${r.probability} × ${r.impact}` },
-    { head: 'Risk', w: rest * 0.3, text: (r) => r.title },
-    { head: 'Node', w: rest * 0.26, text: (r) => r.node },
-    { head: 'Status', w: STATUS_W, text: (r) => r.status },
-    { head: 'Owner', w: rest * 0.14, text: (r) => r.owner },
-    { head: 'Response', w: rest * 0.3, text: (r) => r.response },
+    { head: msg.sheet.score, w: SCORE_W, text: (r) => `${r.score}\n${msg.common.riskLevel[r.level]}` },
+    { head: msg.sheet.rating, w: RATING_W, text: (r) => `${r.probability} × ${r.impact}` },
+    { head: msg.sheet.risk, w: rest * 0.3, text: (r) => r.title },
+    { head: msg.sheet.node, w: rest * 0.26, text: (r) => r.node },
+    { head: msg.sheet.status, w: STATUS_W, text: (r) => msg.common.riskStatus[r.status] },
+    { head: msg.sheet.owner, w: rest * 0.14, text: (r) => r.owner },
+    { head: msg.sheet.response, w: rest * 0.3, text: (r) => r.response },
   ];
 }
 
@@ -72,21 +73,19 @@ export class RiskPages {
     doc.setTextColor(0);
     doc.setFontSize(9);
     this.text.draw(this.text.cut(title, size.w - 2 * MARGIN_MM - 40, 'bold'), MARGIN_MM, 6.5, { face: 'bold' });
-    doc.setFont(SANS, 'normal');
     doc.setFontSize(8);
-    doc.text(`Risks · ${date}`, size.w - MARGIN_MM, 6.5, { align: 'right' });
-    doc.setFont(SANS, 'bold');
+    this.text.draw(msg.sheet.riskDate(date), size.w - MARGIN_MM, 6.5, { face: 'regular', align: 'right' });
     doc.setFontSize(11);
-    doc.text(this.pages > 1 ? 'Risk register (continued)' : 'Risk register', MARGIN_MM, TITLE_Y);
+    this.text.draw(this.pages > 1 ? msg.sheet.registerMore : msg.sheet.register, MARGIN_MM, TITLE_Y,
+      { face: 'bold' });
   }
 
   private drawColumnHeads(): void {
     const { doc, size } = this.c;
-    doc.setFont(SANS, 'bold');
     doc.setFontSize(FONT_PT);
     let x = MARGIN_MM;
     for (const col of this.cols) {
-      doc.text(col.head, x + PAD_MM, TABLE_Y + LINE_MM);
+      this.text.draw(col.head, x + PAD_MM, TABLE_Y + LINE_MM, { face: 'bold' });
       x += col.w;
     }
     this.y = TABLE_Y + LINE_MM + PAD_MM * 2;

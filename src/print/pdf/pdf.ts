@@ -13,6 +13,7 @@ import { RiskPages } from './risk-pages.js';
 import { JAPANESE, SANS } from './pdf-text.js';
 import { SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
 import { FULL, LAND, PORT } from '../engine/words.js';
+import { msg } from '../../i18n/index.js';
 
 const FONT_FILES = [
   { family: FONT, style: 'normal', file: 'IBMPlexSansCondensed-Regular.ttf' },
@@ -43,7 +44,7 @@ function toBase64(buf: ArrayBuffer): string {
 async function fetchFont(base: string, f: FontFile): Promise<LoadedFont> {
   const res = await fetch(new URL(base + f.file, document.baseURI));
   if (!res.ok) {
-    throw new Error(`Could not load the font ${f.file} (${res.status}).`);
+    throw new Error(msg.print.fontFailed(f.file, res.status));
   }
   return { ...f, data: toBase64(await res.arrayBuffer()) };
 }
@@ -107,7 +108,7 @@ function headingOf(o: Resolved, view: View): SheetCtx['heading'] {
   const { tree, rootId } = o;
   return view === PROG
     ? progressHeading(progressOf(tree).get(rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay,
-      rootId === tree.rootId ? 'Progress' : 'Progress of this branch') : undefined;
+      rootId === tree.rootId ? msg.sheet.progress : msg.sheet.branchProgress) : undefined;
 }
 
 // the print model, the sheet plan and the empty document they are drawn into
@@ -121,7 +122,7 @@ function sheetContext(o: Resolved, fonts: LoadedFont[], clock: Clock): SheetCtx 
   const size = sheetSize(o.paper, o.orientation);
   const orientation = o.orientation === PORT ? 'p' : 'l';
   clock('model', t0);
-  const doc = newDocument(size, orientation, `${o.title} (${heading ? 'WBS progress' : 'WBS'})`, fonts);
+  const doc = newDocument(size, orientation, msg.sheet.docTitle(o.title, !!heading), fonts);
   return { doc, model, pl, size, orientation, title: o.title, date: o.date, heading };
 }
 

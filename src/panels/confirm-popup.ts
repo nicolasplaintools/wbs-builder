@@ -3,17 +3,18 @@
 // anything else only closes it.
 import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
+import { msg } from '../i18n/index.js';
 
 export class ConfirmPopup {
   private readonly question = h('p', { class: 'confirm-text' });
   private readonly hint = h('p', { class: 'confirm-hint' });
-  private readonly dialog = h('dialog', { class: 'confirm-popup', 'aria-label': 'Confirm' });
-  private readonly yes = button('Delete', () => this.answer(true), { danger: true });
+  private readonly dialog = h('dialog', { class: 'confirm-popup', 'aria-label': msg.confirm.label });
+  private readonly yes = button(msg.common.delete, () => this.answer(true), { danger: true });
   private onYes: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
     this.dialog.append(this.question, this.hint,
-      h('div', { class: 'actions' }, this.yes, button('Cancel', () => this.answer(false))));
+      h('div', { class: 'actions' }, this.yes, button(msg.common.cancel, () => this.answer(false))));
     // keys and clicks in the popup belong to it, not to the panel or the chart behind
     this.dialog.addEventListener('keydown', (e) => e.stopPropagation());
     this.dialog.addEventListener('click', (e) => {
@@ -29,7 +30,7 @@ export class ConfirmPopup {
   }
 
   // the hint says what follows from yes; by default that Undo brings it back
-  ask(question: string, onYes: () => void, hint = 'You can bring it back with Undo.', yesLabel = 'Delete'): void {
+  ask(question: string, onYes: () => void, hint = msg.confirm.undoHint, yesLabel = msg.common.delete): void {
     this.onYes = onYes;
     this.yes.textContent = yesLabel;
     this.question.textContent = question;

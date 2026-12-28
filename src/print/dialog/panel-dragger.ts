@@ -1,4 +1,5 @@
 // Dragging the print panel by its heading: it keeps its place for the session and stays inside the canvas.
+import { msg } from '../../i18n/index.js';
 
 const isPhone = (): boolean => matchMedia('(max-width: 720px)').matches; // the panel is a full-width sheet there
 
@@ -8,7 +9,7 @@ export class PanelDragger {
 
   constructor(private readonly panel: HTMLElement, private readonly container: HTMLElement) {
     this.heading = panel.querySelector('h2')!;
-    this.heading.title = 'Drag to move';
+    this.heading.title = msg.print.drag;
     this.bind();
   }
 

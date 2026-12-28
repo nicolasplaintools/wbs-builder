@@ -1,5 +1,6 @@
 import { ModelError, canSetRough, element, validEffort, type Effort, type Tree } from '../../tree.js';
 import type { Command } from '../command.js';
+import { msg } from '../../../i18n/index.js';
 
 // the rough estimate of a planning package; null clears it
 export class SetRough implements Command {
@@ -10,10 +11,10 @@ export class SetRough implements Command {
 
   do(t: Tree): void {
     if (!canSetRough(t, this.target)) {
-      throw new ModelError('Only a package without activities or child packages takes a rough estimate.');
+      throw new ModelError(msg.edit.roughNotHere);
     }
     if (!validEffort(this.effort)) {
-      throw new ModelError('Invalid effort.');
+      throw new ModelError(msg.edit.badEffort);
     }
     const n = element(t, this.target);
     this.before = n.roughEffort ?? null;

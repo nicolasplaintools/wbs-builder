@@ -5,6 +5,7 @@ import type { progressHeading } from '../../present/progress-format.js';
 import { tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } from '../engine/drawing/svg.js';
 import { MARGIN_MM, rowLetter, type Plan, type Size, type Tile } from '../engine/tiling.js';
 import { PdfText, SANS, type Align } from './pdf-text.js';
+import { msg } from '../../i18n/index.js';
 
 const ALIGN: Record<PrintText['anchor'], Align> = { start: 'left', middle: 'center', end: 'right' };
 const LEGEND_R = 1.3; // radius of the status marks in the legend, mm
@@ -71,11 +72,10 @@ export class SheetPainter {
     doc.setFontSize(9);
     const room = size.w - 2 * M - 62;
     this.text.draw(this.text.cut(this.c.title, room, 'bold'), M, 6.5, { face: 'bold' });
-    doc.setFont(SANS, 'normal');
     doc.setFontSize(8);
-    doc.text(`Sheet ${t.label} · ${this.c.date}`, size.w - M, 6.5, { align: 'right' });
+    this.text.draw(msg.sheet.label(t.label, this.c.date), size.w - M, 6.5, { face: 'regular', align: 'right' });
     if (this.c.heading) {
-      doc.text(this.c.heading, M + 3, 10.4);
+      this.text.draw(this.c.heading, M + 3, 10.4, { face: 'regular' });
     } // clear of the crop mark at the corner
   }
 
@@ -97,6 +97,7 @@ export class SheetPainter {
     const { doc, pl } = this.c;
     const M = MARGIN_MM;
     const { w: pw, h: ph } = pl.printable;
+    doc.setFont(SANS, 'normal');
     doc.setFontSize(7);
     const lab = (row: number, col: number): string => `${rowLetter(row)}${col + 1}`;
     if (t.col > 0) {
@@ -117,26 +118,25 @@ export class SheetPainter {
   private drawLegend(): void {
     const { doc, size } = this.c;
     const y = size.h - 3.2;
-    doc.setFont(SANS, 'normal');
     doc.setFontSize(7);
     doc.setTextColor(0);
     doc.setDrawColor(0);
     doc.setLineWidth(0.25);
     let x = MARGIN_MM + LEGEND_R;
     this.markInProgress(x, y);
-    x = this.legendLabel('in progress', x, y);
+    x = this.legendLabel(msg.sheet.inProgress, x, y);
     this.markDone(x, y);
-    x = this.legendLabel('done', x, y);
+    x = this.legendLabel(msg.sheet.done, x, y);
     this.markNeedsEstimate(x, y);
-    x = this.legendLabel('needs a remaining estimate', x, y);
-    doc.text('bar: share complete (actual ÷ forecast)', x, y + 0.8);
+    x = this.legendLabel(msg.sheet.needsEstimate, x, y);
+    this.text.draw(msg.sheet.barLegend, x, y + 0.8, { face: 'regular' });
   }
 
   // the text beside a mark; -> where the next mark goes
   private legendLabel(text: string, x: number, y: number): number {
-    const { doc } = this.c;
-    doc.text(text, x + LEGEND_R + 1.5, y + 0.8);
-    return x + (LEGEND_R + 1.5 + doc.getTextWidth(text) + 6); // grouped: the step is rounded once, then added
+    this.text.draw(text, x + LEGEND_R + 1.5, y + 0.8, { face: 'regular' });
+    // grouped: the step is rounded once, then added
+    return x + (LEGEND_R + 1.5 + this.text.width(text, 'regular') + 6);
   }
 
   // a ring with a half disc
@@ -164,7 +164,7 @@ export class SheetPainter {
     const { doc } = this.c;
     doc.circle(x, y, LEGEND_R, 'S');
     doc.setFontSize(6);
-    doc.text('?', x, y + 0.7, { align: 'center' });
+    this.text.draw('?', x, y + 0.7, { face: 'regular', align: 'center' });
     doc.setFontSize(7);
   }
 

@@ -4,6 +4,7 @@ import { node, parentOf, type Tree, type View } from '../../../model/tree.js';
 import { missing } from './coverage.js';
 import { GLYPHS } from './glyphs.js';
 import { ELEM, PLAN, PROG } from '../../../model/vocab.js';
+import { msg } from '../../../i18n/index.js';
 
 const pad2 = (v: number): string => String(v).padStart(2, '0');
 
@@ -44,7 +45,7 @@ export function printHeading(tree: Tree, rootId: string): string {
   for (let p = parentOf(tree, rootId); p; p = parentOf(tree, p)) {
     path.unshift(label(p));
   }
-  return `${label(rootId)}, in ${path.join(' › ')}`;
+  return msg.sheet.branchHeading(label(rootId), path);
 }
 
 // A name is flagged when a character is missing from the fonts that will draw it: node text uses Plex Sans Condensed,

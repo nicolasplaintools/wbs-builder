@@ -1,4 +1,5 @@
 import { ACT, ELEM, PD, PH, PLAN, PP, PROJ, SUM, WP } from './vocab.js';
+import { msg } from '../i18n/index.js';
 // The WBS tree: the single source of truth. Kinds, codes and totals are derived elsewhere, never stored.
 
 export class ModelError extends Error {}
@@ -81,7 +82,7 @@ export function createTree(projectName: string, { hoursPerDay = 8, displayUnit =
   const root = makeElement(tree, projectName);
   tree.rootId = root.id;
   attach(tree, null, root);
-  attach(tree, root.id, makeElement(tree, 'New element'));
+  attach(tree, root.id, makeElement(tree, msg.defaults.element));
   return tree;
 }
 
@@ -192,10 +193,10 @@ export const canSetRough = (tree: Tree, id: string): boolean => {
 // why a node of this type cannot go to another parent, if it cannot
 function typeRefusal(tree: Tree, n: WbsNode, newParentId: string): string | null {
   if (n.type === ELEM && !canAddElement(tree, newParentId)) {
-    return 'A work package holds activities, so it cannot take child packages.';
+    return msg.edit.workPackageTakesNoPackages;
   }
   if (n.type === ACT && !canAddActivity(tree, newParentId)) {
-    return 'Activities go only onto work packages or planning packages.';
+    return msg.edit.activitiesOnlyOnPackages;
   }
   return null;
 }
@@ -204,13 +205,13 @@ function typeRefusal(tree: Tree, n: WbsNode, newParentId: string): string | null
 export function canMove(tree: Tree, id: string, newParentId: string): Verdict {
   const refuse = (reason: string): Verdict => ({ ok: false, reason });
   if (id === tree.rootId) {
-    return refuse('The project root cannot be moved.');
+    return refuse(msg.edit.rootCannotMove);
   }
   if (node(tree, newParentId).type === ACT) {
-    return refuse('Nothing can be dropped onto an activity.');
+    return refuse(msg.edit.ontoActivity);
   }
   if (id === newParentId || isDescendant(tree, newParentId, id)) {
-    return refuse('A node cannot move into its own subtree.');
+    return refuse(msg.edit.intoItself);
   }
   const reason = parentOf(tree, id) === newParentId ? null : typeRefusal(tree, node(tree, id), newParentId);
   return reason ? refuse(reason) : { ok: true };

@@ -1,9 +1,9 @@
 // Starting and leaving: restoring the saved project (or the sample), and saving what is pending on the way out.
 import { demoTree } from '../files/samples/demo.js';
-import { SAMPLE_OUTLINE } from '../files/samples/sample.js';
 import { byId as $ } from '../ui/dom.js';
 import type { App } from './app.js';
 import { hhmm } from './readouts.js';
+import { msg } from '../i18n/index.js';
 
 const RESTORE_WAIT_MS = 3000; // how long the saved project may take before the sample is shown
 
@@ -48,7 +48,7 @@ type Restored = Awaited<ReturnType<NonNullable<App['autosave']>['restore']>>;
 
 function showRestored(app: App, restored: NonNullable<Restored>): void {
   app.setTree(restored.tree);
-  $('saved').textContent = `Restored from this browser ${hhmm(restored.savedAt)}`;
+  $('saved').textContent = msg.app.restored(hhmm(restored.savedAt));
 }
 
 // a slow store (a busy or throttled machine) must not cost the saved project: when it answers late and nothing
@@ -69,7 +69,7 @@ async function restoreOrSample(app: App): Promise<void> {
     showRestored(app, restored);
     return;
   }
-  app.files.loadText(SAMPLE_OUTLINE);
+  app.files.loadText(msg.sample);
   adoptLateRestore(app, restoring);
 }
 

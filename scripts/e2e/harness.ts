@@ -31,7 +31,8 @@ export type App = Awaited<ReturnType<typeof open>>;
 
 async function open(
   { viewport = { width: 1400, height: 800 }, init, storageState, touch }: OpenOptions = {}) {
-  const context = await browser.newContext({ viewport, acceptDownloads: true,
+  // the language of the interface follows the browser's: pinned, so that the cases do not depend on the machine's
+  const context = await browser.newContext({ viewport, acceptDownloads: true, locale: 'en-US',
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(storageState ? { storageState } : {}) });
   await context.addInitScript(() => { // the one-time backup hint would sit over every case that edits something

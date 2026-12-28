@@ -5,6 +5,7 @@ import type { View } from '../../model/tree.js';
 import { h } from '../../ui/dom.js';
 import { PLAN, PROG } from '../../model/vocab.js';
 import { BRANCH, FIT, FIXED, FULL, LAND, PORT, WHOLE } from '../engine/words.js';
+import { msg } from '../../i18n/index.js';
 
 export interface PrintOptions {
   scope: 'whole' | 'branch'; content: ContentKind; view: View; paper: Paper; orientation: Orientation;
@@ -49,27 +50,28 @@ function buildControls(o: PrintOptions): Controls {
   return {
     scopeWhole: h('input', { type: 'radio', name: 'scope', value: WHOLE }),
     scopeBranch: h('input', { type: 'radio', name: 'scope', value: BRANCH }),
-    branchLabel: h('span', { class: 'ellipsis' }, 'This branch'),
-    content: select('content', Object.entries(CONTENT).map(([k, v]) => [k, v.label]), o.content),
-    view: select('view', [[PLAN, 'Plan'], [PROG, 'Progress']], o.view),
+    branchLabel: h('span', { class: 'ellipsis' }, msg.print.branch),
+    content: select('content', Object.keys(CONTENT).map((k) => [k, msg.print.contents[k as ContentKind]]), o.content),
+    view: select('view', [[PLAN, msg.common.plan], [PROG, msg.common.progress]], o.view),
     paper: select('paper', Object.keys(PAPERS).map((p) => [p, p]), o.paper),
-    orientation: select('orientation', [[LAND, 'Landscape'], [PORT, 'Portrait']], o.orientation),
+    orientation: select('orientation', [[LAND, msg.print.landscape], [PORT, msg.print.portrait]], o.orientation),
     modeFit: h('input', { type: 'radio', name: 'scaleMode', value: FIT }),
     modeFixed: h('input', { type: 'radio', name: 'scaleMode', value: FIXED }),
     sheetsWide: h('input', { type: 'number', name: 'sheetsWide', min: '1', max: String(MAX_SHEETS_WIDE), step: '1',
-      'aria-label': 'Sheets wide' }),
+      'aria-label': msg.print.sheetsWide }),
     percent: h('input', { type: 'number', name: 'percent', min: String(MIN_PERCENT), max: String(MAX_PERCENT),
-      step: '5', 'aria-label': 'Scale percent' }),
+      step: '5', 'aria-label': msg.print.percent }),
     overlap: select('overlap', [[0, '0 mm'], [5, '5 mm'], [10, '10 mm']], o.overlap),
     risks: h('input', { type: 'checkbox', name: 'risks' }),
-    risksText: h('span', {}, 'Include risks'),
+    risksText: h('span', {}, msg.print.includeRisks),
     summary: h('p', { class: 'print-summary', 'aria-live': 'polite' }),
     warnings: h('div', { class: 'print-warnings' }),
     status: h('p', { class: 'print-status', 'aria-live': 'polite' }),
-    create: h('button', { type: 'submit' }, 'Create PDF'),
-    close: h('button', { type: 'button' }, 'Close'),
-    closeX: h('button', { type: 'button', class: 'print-x', 'aria-label': 'Close', title: 'Close' }, '×'),
-    cancel: h('button', { type: 'button', hidden: '' }, 'Cancel'),
+    create: h('button', { type: 'submit' }, msg.print.create),
+    close: h('button', { type: 'button' }, msg.common.close),
+    closeX: h('button', { type: 'button', class: 'print-x', 'aria-label': msg.common.close,
+      title: msg.common.close }, '×'),
+    cancel: h('button', { type: 'button', hidden: '' }, msg.common.cancel),
   };
 }
 
@@ -82,19 +84,20 @@ const choice = (radio: HTMLElement, caption: string | Node, ...rest: (string | N
 
 export function buildPanel(o: PrintOptions): { panel: HTMLFormElement; c: Controls } {
   const c = buildControls(o);
-  const panel = h('form', { class: 'print-panel', 'aria-label': 'Print to PDF' },
-    h('div', { class: 'print-head' }, h('h2', {}, 'Print to PDF'), c.closeX),
-    h('div', { class: 'row', role: 'group', 'aria-label': 'Print' }, h('span', {}, 'Print'),
-      h('div', { class: 'opts stack' }, choice(c.scopeWhole, 'Whole chart'), choice(c.scopeBranch, c.branchLabel))),
-    row('View', c.view),
-    row('Content', c.content),
-    row('Paper', c.paper, c.orientation),
-    h('div', { class: 'row', role: 'group', 'aria-label': 'Scale' }, h('span', {}, 'Scale'),
+  const panel = h('form', { class: 'print-panel', 'aria-label': msg.print.title },
+    h('div', { class: 'print-head' }, h('h2', {}, msg.print.title), c.closeX),
+    h('div', { class: 'row', role: 'group', 'aria-label': msg.print.group }, h('span', {}, msg.print.group),
+      h('div', { class: 'opts stack' }, choice(c.scopeWhole, msg.print.whole),
+        choice(c.scopeBranch, c.branchLabel))),
+    row(msg.print.view, c.view),
+    row(msg.print.content, c.content),
+    row(msg.print.paper, c.paper, c.orientation),
+    h('div', { class: 'row', role: 'group', 'aria-label': msg.print.scale }, h('span', {}, msg.print.scale),
       h('div', { class: 'opts stack' },
-        choice(c.modeFit, 'Fit to', c.sheetsWide, 'sheets wide'),
-        choice(c.modeFixed, 'Fixed', c.percent, '%'))),
-    row('Overlap', c.overlap),
-    h('div', { class: 'row', role: 'group', 'aria-label': 'Risks' }, h('span', {}, 'Risks'),
+        choice(c.modeFit, msg.print.fitTo, c.sheetsWide, msg.print.sheetsWideAfter),
+        choice(c.modeFixed, msg.print.fixed, c.percent, '%'))),
+    row(msg.print.overlap, c.overlap),
+    h('div', { class: 'row', role: 'group', 'aria-label': msg.common.risks }, h('span', {}, msg.common.risks),
       h('div', { class: 'opts' }, h('label', { class: 'inline' }, c.risks, c.risksText))),
     c.summary, c.warnings,
     h('div', { class: 'actions' }, c.create, c.cancel, c.close),

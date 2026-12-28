@@ -1,13 +1,14 @@
 // What the progress commands share: finding activities and saving their recorded values for undo.
 import { ModelError, node, subtreeIds, type ActivityNode, type Effort, type Tree } from '../../tree.js';
 import { ACT } from '../../vocab.js';
+import { msg } from '../../../i18n/index.js';
 
 export type Saved = { n: ActivityNode; actual: Effort | null | undefined; remaining: Effort | null | undefined };
 
 export const activity = (t: Tree, id: string): ActivityNode => {
   const n = node(t, id);
   if (n.type !== ACT) {
-    throw new ModelError('Only activities carry progress.');
+    throw new ModelError(msg.edit.progressOnActivities);
   }
   return n;
 };

@@ -1,6 +1,7 @@
 // The project team: the checks on a member's fields and how a member is used. A member is named by nodes (as
 // responsible) and by risks (as owner); the team is the tree's `team` list.
 import { ModelError, cleanName, type Member, type Tree } from './tree.js';
+import { msg } from '../i18n/index.js';
 
 export interface MemberFields { name?: string; role?: string }
 
@@ -34,7 +35,7 @@ export function checkedMember(f: MemberFields): MemberFields {
   if (f.name !== undefined) {
     out.name = cleanName(f.name);
     if (!out.name) {
-      throw new ModelError('A team member needs a name.');
+      throw new ModelError(msg.edit.memberName);
     }
   }
   if (f.role !== undefined) {

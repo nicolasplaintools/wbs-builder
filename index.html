@@ -9,57 +9,57 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="toolbar" aria-label="Main">
+  <header class="toolbar" aria-label="Main" data-t="main">
     <h1 class="brand">WBS Builder</h1>
-    <div class="group" aria-label="History">
-      <button id="undo" type="button" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-      <button id="redo" type="button" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <div class="group" aria-label="History" data-t="history">
+      <button id="undo" data-t="undo" type="button" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button id="redo" data-t="redo" type="button" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     </div>
-    <button id="menu-toggle" type="button" class="menu-toggle" aria-expanded="false" aria-controls="more">Menu</button>
+    <button id="menu-toggle" data-t="menu" type="button" class="menu-toggle" aria-expanded="false" aria-controls="more">Menu</button>
     <div id="more" class="more">
     <div class="group">
-      <button id="new" type="button" title="New project" aria-label="New project"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M12 11v6 M9 14h6"/></svg><span class="label">New</span></button>
-      <button id="open" type="button" title="Open a file" aria-label="Open a file"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="label">Open</span></button>
-      <button id="save" type="button" title="Save to a file (Ctrl/Cmd+S)" aria-label="Save to a file"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7 3v6h8V3 M7 21v-7h10v7"/></svg><span class="label">Save</span></button>
+      <button id="new" data-t="new" type="button" title="New project" aria-label="New project"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M12 11v6 M9 14h6"/></svg><span class="label">New</span></button>
+      <button id="open" data-t="open" type="button" title="Open a file" aria-label="Open a file"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="label">Open</span></button>
+      <button id="save" data-t="save" type="button" title="Save to a file (Ctrl/Cmd+S)" aria-label="Save to a file"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7 3v6h8V3 M7 21v-7h10v7"/></svg><span class="label">Save</span></button>
       <input id="file" type="file" accept=".json,.txt,.md,.wbs,text/plain,application/json" hidden>
     </div>
-    <div class="group" aria-label="AI">
-      <button id="ai-prompt" type="button" title="Copy instructions for an AI tool that writes a WBS file" aria-label="Copy AI prompt"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg><span class="label">AI prompt</span></button>
-      <button id="ai-schema" type="button" title="Copy the JSON Schema of the WBS file" aria-label="Copy JSON Schema"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-.7 2.5-2 3 1.3.5 2 1.5 2 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5.7 2.5 2 3-1.3.5-2 1.5-2 3v2c0 2-1 3-3 3"/></svg><span class="label">Schema</span></button>
+    <div class="group" aria-label="AI" data-t="ai">
+      <button id="ai-prompt" data-t="aiPrompt" type="button" title="Copy instructions for an AI tool that writes a WBS file" aria-label="Copy AI prompt"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg><span class="label">AI prompt</span></button>
+      <button id="ai-schema" data-t="aiSchema" type="button" title="Copy the JSON Schema of the WBS file" aria-label="Copy JSON Schema"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-.7 2.5-2 3 1.3.5 2 1.5 2 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5.7 2.5 2 3-1.3.5-2 1.5-2 3v2c0 2-1 3-3 3"/></svg><span class="label">Schema</span></button>
     </div>
-    <div class="group" aria-label="Zoom">
-      <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6"/></svg><span class="label">Zoom out</span></button>
+    <div class="group" aria-label="Zoom" data-t="zoom">
+      <button id="zoom-out" data-t="zoomOut" type="button" title="Zoom out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6"/></svg><span class="label">Zoom out</span></button>
       <button id="zoom-reset" type="button" aria-label="100%, reset zoom to 100%">100%</button>
-      <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6"/></svg><span class="label">Zoom in</span></button>
-      <button id="fit" type="button" title="Fit the whole chart in the window" aria-label="Fit the whole chart in the window"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg><span class="label">Fit</span></button>
+      <button id="zoom-in" data-t="zoomIn" type="button" title="Zoom in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6"/></svg><span class="label">Zoom in</span></button>
+      <button id="fit" data-t="fit" type="button" title="Fit the whole chart in the window" aria-label="Fit the whole chart in the window"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg><span class="label">Fit</span></button>
     </div>
-    <div class="group" aria-label="Levels">
-      <button id="collapse" type="button" title="Collapse one level" aria-label="Collapse one level"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6 M9 6l3 3 3-3 M12 21v-6 M9 18l3-3 3 3 M4 12h16"/></svg><span class="label">Collapse level</span></button>
-      <button id="expand" type="button" title="Expand one level" aria-label="Expand one level"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9V3 M9 6l3-3 3 3 M12 15v6 M9 18l3 3 3-3 M4 12h16"/></svg><span class="label">Expand level</span></button>
+    <div class="group" aria-label="Levels" data-t="levels">
+      <button id="collapse" data-t="collapse" type="button" title="Collapse one level" aria-label="Collapse one level"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6 M9 6l3 3 3-3 M12 21v-6 M9 18l3-3 3 3 M4 12h16"/></svg><span class="label">Collapse level</span></button>
+      <button id="expand" data-t="expand" type="button" title="Expand one level" aria-label="Expand one level"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9V3 M9 6l3-3 3 3 M12 15v6 M9 18l3 3 3-3 M4 12h16"/></svg><span class="label">Expand level</span></button>
       <span id="levels" class="status" aria-live="polite"></span>
     </div>
-    <div class="group" aria-label="View">
-      <div class="seg" role="group" aria-label="Chart view">
-        <button id="view-plan" type="button" aria-pressed="true" title="Show planned effort">Plan</button>
-        <button id="view-progress" type="button" aria-pressed="false" title="Show work performed and remaining">Progress</button>
+    <div class="group" aria-label="View" data-t="view">
+      <div class="seg" role="group" aria-label="Chart view" data-t="chartView">
+        <button id="view-plan" data-t="viewPlan" type="button" aria-pressed="true" title="Show planned effort">Plan</button>
+        <button id="view-progress" data-t="viewProgress" type="button" aria-pressed="false" title="Show work performed and remaining">Progress</button>
       </div>
       <span id="progress-summary" class="status" aria-live="polite"></span>
     </div>
-    <button id="print" type="button" title="Print to PDF" aria-label="Print to PDF"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6 M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2 M7 14h10v7H7z"/></svg><span class="label">Print</span></button>
-    <button id="risks-toggle" type="button" title="Risk register" aria-label="Risk register" aria-expanded="false" aria-controls="risks"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18v.5"/></svg><span class="label">Risks</span></button>
-    <button id="team-toggle" type="button" title="Project team" aria-label="Project team" aria-expanded="false" aria-controls="team"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2 20c0-3.5 3-6 7-6s7 2.5 7 6 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14.5c2.5.6 4 2.6 4 5.5"/></svg><span class="label">Team</span></button>
-    <button id="settings" type="button" title="Project settings" aria-label="Project settings" aria-expanded="false" aria-controls="side"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8 M16 6h4 M14 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h10 M18 18h2 M16 16v4"/></svg><span class="label">Settings</span></button>
-    <button id="theme-toggle" type="button" title="Switch between light and dark" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18"/></svg><span class="label">Theme</span></button>
+    <button id="print" data-t="print" type="button" title="Print to PDF" aria-label="Print to PDF"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6 M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2 M7 14h10v7H7z"/></svg><span class="label">Print</span></button>
+    <button id="risks-toggle" data-t="risksToggle" type="button" title="Risk register" aria-label="Risk register" aria-expanded="false" aria-controls="risks"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18v.5"/></svg><span class="label">Risks</span></button>
+    <button id="team-toggle" data-t="teamToggle" type="button" title="Project team" aria-label="Project team" aria-expanded="false" aria-controls="team"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2 20c0-3.5 3-6 7-6s7 2.5 7 6 M16 4.5a3.5 3.5 0 0 1 0 6.5 M18 14.5c2.5.6 4 2.6 4 5.5"/></svg><span class="label">Team</span></button>
+    <button id="settings" data-t="settings" type="button" title="Project settings" aria-label="Project settings" aria-expanded="false" aria-controls="side"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8 M16 6h4 M14 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h10 M18 18h2 M16 16v4"/></svg><span class="label">Settings</span></button>
+    <button id="theme-toggle" data-t="theme" type="button" title="Switch between light and dark" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18"/></svg><span class="label">Theme</span></button>
     </div>
   </header>
-  <div id="tab-banner" class="message tab-banner" role="status" hidden><span>Open in another tab</span> <button id="use-tab" type="button">Use this tab</button></div>
+  <div id="tab-banner" class="message tab-banner" role="status" hidden><span data-t="otherTab">Open in another tab</span> <button id="use-tab" data-t="useTab" type="button">Use this tab</button></div>
   <div id="message" class="message" role="status" hidden></div>
   <div class="workspace">
     <main id="canvas" class="canvas"></main>
-    <aside id="side" class="side" aria-label="Project settings" hidden></aside>
-    <aside id="risks" class="side side-risks" aria-label="Risk register" hidden></aside>
-    <aside id="node" class="side side-risks" aria-label="Node" hidden></aside>
-    <aside id="team" class="side side-risks" aria-label="Project team" hidden></aside>
+    <aside id="side" data-t="settingsPanel" class="side" aria-label="Project settings" hidden></aside>
+    <aside id="risks" data-t="risksPanel" class="side side-risks" aria-label="Risk register" hidden></aside>
+    <aside id="node" data-t="nodePanel" class="side side-risks" aria-label="Node" hidden></aside>
+    <aside id="team" data-t="teamPanel" class="side side-risks" aria-label="Project team" hidden></aside>
   </div>
   <footer class="statusbar">
     <span id="dirty" class="status dirty" aria-live="polite"></span>

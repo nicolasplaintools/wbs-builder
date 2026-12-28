@@ -4,6 +4,7 @@ import { parseOutline } from '../files/formats/outline.js';
 import { createTree, node, type Tree } from '../model/tree.js';
 import type { Bar } from '../ui/bar.js';
 import { byId } from '../ui/dom.js';
+import { msg } from '../i18n/index.js';
 
 const $ = byId;
 const MAX_SHOWN_ERRORS = 8; // outline errors listed in the bar before "…and n more"
@@ -29,7 +30,7 @@ export class FileActions {
 
   loadText(text: string, name = ''): boolean {
     if (text.includes('\u0000')) {
-      this.refuse('This is not a WBS file or a text outline.');
+      this.refuse(msg.file.neither);
       return false;
     }
     const isJson = /\.json$/i.test(name) || text.trimStart().startsWith('{');
@@ -80,9 +81,9 @@ export class FileActions {
   }
 
   private showOutlineErrors(errors: { line: number; message: string }[]): void {
-    const shown = errors.slice(0, MAX_SHOWN_ERRORS).map((e) => `Line ${e.line}: ${e.message}`);
+    const shown = errors.slice(0, MAX_SHOWN_ERRORS).map((e) => msg.outline.line(e.line, e.message));
     if (errors.length > MAX_SHOWN_ERRORS) {
-      shown.push(`…and ${errors.length - MAX_SHOWN_ERRORS} more`);
+      shown.push(msg.outline.more(errors.length - MAX_SHOWN_ERRORS));
     }
     this.refuse(shown.join('\n'));
   }
@@ -100,8 +101,8 @@ export class FileActions {
       void action();
       return;
     }
-    this.deps.bar.ask({ text: 'This replaces the project, which has unsaved file changes.',
-      actions: [{ label: 'Replace', run: () => void action() }, { label: 'Cancel' }] });
+    this.deps.bar.ask({ text: msg.app.replaceQuestion,
+      actions: [{ label: msg.app.replace, run: () => void action() }, { label: msg.common.cancel }] });
   }
 
   private bindNew(): void {
@@ -110,18 +111,18 @@ export class FileActions {
 
   private askNewProject(): void {
     this.deps.bar.ask({
-      text: 'New WBS:',
-      fields: [{ name: 'name', label: 'Project name', value: '' }],
+      text: msg.app.newWbs,
+      fields: [{ name: 'name', label: msg.app.projectName, value: '' }],
       actions: [
-        { label: 'Create', run: ({ name }) => this.createProject(name) },
-        { label: 'Cancel' },
+        { label: msg.app.create, run: ({ name }) => this.createProject(name) },
+        { label: msg.common.cancel },
       ],
     });
   }
 
   private createProject(name: string): void {
     this.fileHandle = null;
-    this.deps.setTree(createTree(name.trim() || 'Project'));
+    this.deps.setTree(createTree(name.trim() || msg.defaults.project));
     this.deps.setDirty(true);
   }
 
@@ -148,7 +149,7 @@ export class FileActions {
   // false: the picker failed, so fall back to the file input
   private async openWithPicker(): Promise<boolean> {
     try {
-      const [handle] = await window.showOpenFilePicker!({ types: [{ description: 'WBS or outline',
+      const [handle] = await window.showOpenFilePicker!({ types: [{ description: msg.file.pickerOutline,
         accept: { 'application/json': ['.json'], 'text/plain': ['.txt', '.md'] } }] });
       const file = await handle.getFile();
       if (this.loadText(await file.text(), file.name)) {
@@ -181,7 +182,7 @@ export class FileActions {
   private async saveToHandle(text: string, fileName: string): Promise<'saved' | 'cancelled' | 'download'> {
     try {
       this.fileHandle ??= await window.showSaveFilePicker!({ suggestedName: fileName,
-        types: [{ description: 'WBS file', accept: { 'application/json': ['.json'] } }] });
+        types: [{ description: msg.file.pickerFile, accept: { 'application/json': ['.json'] } }] });
       const w = await this.fileHandle.createWritable();
       await w.write(text);
       await w.close();
@@ -222,7 +223,7 @@ export class FileActions {
       return;
     }
     if (!/\.(json|txt|md|wbs)$/i.test(f.name) && !/^text\//.test(f.type)) {
-      this.refuse(`“${f.name}” is not a WBS file or a text outline.`);
+      this.refuse(msg.file.neitherNamed(f.name));
       return;
     }
     this.guard(() => this.loadFile(f));

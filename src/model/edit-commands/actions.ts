@@ -8,19 +8,17 @@ import { rollup } from '../calc/rollup.js';
 import { canSetRough, cleanName, element, node, parentOf, setCollapsed, subtreeIds, type Effort,
   type Tree, type WbsNode } from '../tree.js';
 import { ACT, ELEM } from '../vocab.js';
-
-export const NEW_ELEMENT_NAME = 'New element';
-const NEW_ACTIVITY_NAME = 'New activity';
+import { msg } from '../../i18n/index.js';
 
 // adding below a collapsed node opens it so the new node is visible
 export function addChildElement(history: History, parentId: string): string {
-  const id = history.execute(addElement(parentId, NEW_ELEMENT_NAME)).id!; // a refused add leaves the view as it was
+  const id = history.execute(addElement(parentId, msg.defaults.element)).id!; // a refused add leaves the view as it was
   setCollapsed(history.tree, parentId, false);
   return id;
 }
 
 export function addChildActivity(history: History, parentId: string): string {
-  const id = history.execute(addActivity(parentId, NEW_ACTIVITY_NAME)).id!;
+  const id = history.execute(addActivity(parentId, msg.defaults.activity)).id!;
   setCollapsed(history.tree, parentId, false);
   return id;
 }

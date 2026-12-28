@@ -14,6 +14,7 @@ import { glyphWarnings, manySheetsWarnings, tooSmallWarning } from './print-warn
 import type { Viewport } from '../../chart/viewport.js';
 import { ELEM, PLAN } from '../../model/vocab.js';
 import { BRANCH, FIT, FIXED, NAMES, WHOLE } from '../engine/words.js';
+import { msg } from '../../i18n/index.js';
 
 export interface PrintContext {
   tree: Tree;
@@ -175,7 +176,7 @@ class PrintPanel {
     const { o, c } = this;
     const sel = this.selectedElement();
     c.scopeBranch.disabled = !sel;
-    c.branchLabel.textContent = sel ? `This branch (${node(ctx.tree, sel).name})` : 'This branch (select a package)';
+    c.branchLabel.textContent = sel ? msg.print.branchNamed(node(ctx.tree, sel).name) : msg.print.branchPick;
     c.branchLabel.title = c.branchLabel.textContent;
     if (o.scope === BRANCH && !sel) {
       o.scope = WHOLE;
@@ -224,7 +225,7 @@ class PrintPanel {
   private showSheetCount(count: number): void {
     const { create } = this.c;
     // only when it changed: replacing the label's text node between a press and its release cancels the click in WebKit
-    const label = count > LARGE_SHEETS ? `Create PDF (${count} sheets)` : 'Create PDF';
+    const label = count > LARGE_SHEETS ? msg.print.createMany(count) : msg.print.create;
     if (create.textContent !== label) {
       create.textContent = label;
     }
@@ -241,7 +242,7 @@ class PrintPanel {
     this.showScope(root);
     this.syncRisks(ctx, root);
     const { model, pl } = this.planSheets(ctx, root);
-    this.c.summary.textContent = `${pl.label} · smallest text ${pl.minTextPt.toFixed(1)} pt`;
+    this.c.summary.textContent = msg.print.summary(pl.label, pl.minTextPt.toFixed(1));
     this.renderWarnings(pl, model, ctx, root);
     this.showSheetGrid(pl);
   }
@@ -250,7 +251,7 @@ class PrintPanel {
   private syncRisks(ctx: PrintContext, root: string): void {
     const n = riskRows(ctx.tree, root).length;
     this.c.risks.disabled = n === 0;
-    this.c.risksText.textContent = n ? `Include risks (${n})` : 'Include risks (none here)';
+    this.c.risksText.textContent = n ? msg.print.includeRisksCount(n) : msg.print.includeRisksNone;
   }
 
   private withRisks(ctx: PrintContext, root: string): boolean {
@@ -278,7 +279,7 @@ class PrintPanel {
     if (busy) {
       this.abort = new AbortController();
       this.c.status.className = 'print-status';
-      this.c.status.textContent = 'Preparing…';
+      this.c.status.textContent = msg.print.preparing;
     }
     else {
       this.abort = null;
@@ -311,12 +312,11 @@ class PrintPanel {
       orientation: o.orientation, scale: this.scaleOpt(), overlapMm: o.overlap, measureText: ctx.measureText,
       title: printHeading(ctx.tree, root), date: isoDate(date), signal: this.abort!.signal,
       onProgress: (i, n) => {
-        c.status.textContent = `Sheet ${i} of ${n}…`;
+        c.status.textContent = msg.print.progress(i, n);
       },
     });
     const name = this.download(blob, pdfFileName(ctx.projectName, date, this.effectiveView()));
-    const pages = riskPages ? ` and ${riskPages} risk page${riskPages === 1 ? '' : 's'}` : '';
-    c.status.textContent = `Created ${name} (${sheets} sheet${sheets === 1 ? '' : 's'}${pages}).`;
+    c.status.textContent = msg.print.created(name, sheets, riskPages);
     console.debug('pdf timings (ms)',
       Object.fromEntries(Object.entries(timings).map(([k, v]) => [k, Math.round(v)])));
   }
@@ -332,11 +332,11 @@ class PrintPanel {
   private showExportError(err: Error): void {
     const { status } = this.c;
     if (err.name === 'AbortError') {
-      status.textContent = 'Cancelled. No file was created.';
+      status.textContent = msg.print.cancelled;
       return;
     }
     status.className = 'print-status error';
-    status.textContent = `Could not create the PDF: ${err.message}`;
+    status.textContent = msg.print.failed(err.message);
   }
 
   // the scale a fresh dialog starts with: fit when the chart is big, else a fixed percent

@@ -11,6 +11,7 @@ import { NodeActions, type ActionHandlers } from './node-actions.js';
 import { NodeForm } from './node-form.js';
 import { NodeResponsible } from './node-responsible.js';
 import { NodeRisks } from './node-risks.js';
+import { msg } from '../i18n/index.js';
 
 export interface NodePanelHandlers extends ActionHandlers {
   onApply: (id: string, fields: NodeFields) => void;
@@ -27,7 +28,7 @@ export interface NodePanelHandlers extends ActionHandlers {
 
 export class NodePanel {
   private readonly title = h('strong');
-  private readonly close = h('button', { type: 'button', class: 'side-close', 'aria-label': 'Close node panel' }, '×');
+  private readonly close = h('button', { type: 'button', class: 'side-close', 'aria-label': msg.node.closePanel }, '×');
   private readonly confirm: ConfirmPopup;
   private readonly form: NodeForm;
   private readonly actions: NodeActions;
@@ -161,7 +162,7 @@ export class NodePanel {
 
   private showNode(id: string): void {
     const code = codes(this.handlers.getTree()).get(id);
-    this.title.textContent = code ? `Node ${code}` : 'Project';
+    this.title.textContent = code ? msg.node.title(code) : msg.node.project;
     this.form.show(id);
     this.actions.refresh(id);
     this.syncActions();

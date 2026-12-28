@@ -12,7 +12,8 @@ import { fmtEffort, fmtElementTotal } from '../../../present/format.js';
 import { effortLine, progressUnit, varianceToken } from '../../../present/progress-format.js';
 import { ACT, PLAN, PROG } from '../../../model/vocab.js';
 import { NodeParts } from './node-parts.js';
-import { EDGE, FONT, RISK_SHIFT, SMALL_CHAR, esc, num } from './print-style.js';
+import { EDGE, FONT, RISK_SHIFT, esc, num } from './print-style.js';
+import { NARROW_PX } from '../../../present/width.js';
 import type { ContentKind, ContentMode, PrintModel, PrintNode, PrintText, Rect } from './print-types.js';
 import { EFF, FULL, NAMES } from '../words.js';
 
@@ -23,9 +24,9 @@ export { FONT } from './print-style.js';
 export type { ContentKind, ContentMode, PrintModel, PrintText, Rect } from './print-types.js';
 
 export const CONTENT: Record<ContentKind, ContentMode> = {
-  [FULL]: { label: 'WBS with activities and effort', activities: true, totals: true },
-  [EFF]: { label: 'WBS with effort, no activities', activities: false, totals: true },
-  [NAMES]: { label: 'Names and codes only', activities: false, totals: false },
+  [FULL]: { activities: true, totals: true },
+  [EFF]: { activities: false, totals: true },
+  [NAMES]: { activities: false, totals: false },
 };
 
 // rootId lays out one branch; collapsed nodes stay collapsed, exactly as on screen
@@ -77,7 +78,7 @@ function printNode(c: PrintCtx, p: Placed): PrintNode {
   const code = c.code.get(p.id)!;
   const pad = isAct ? ACTIVITY_BAR + ELEMENT_PAD : ELEMENT_PAD;
   const risk = c.risk?.get(p.id);
-  const room = p.w - pad - ELEMENT_PAD - (code.length + 1) * SMALL_CHAR - (risk === undefined ? 0 : RISK_SHIFT);
+  const room = p.w - pad - ELEMENT_PAD - (code.length + 1) * NARROW_PX - (risk === undefined ? 0 : RISK_SHIFT);
   return {
     p, n, isAct, code,
     lines: wrapText(n.name, p.w - (isAct ? ACTIVITY_INSET : 2 * ELEMENT_PAD), c.measure, MAX_LINES),

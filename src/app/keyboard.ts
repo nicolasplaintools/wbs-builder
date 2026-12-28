@@ -9,6 +9,7 @@ import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { ACT, PROG } from '../model/vocab.js';
 import { WHOLE } from '../print/engine/words.js';
+import { msg } from '../i18n/index.js';
 
 const SELECTION_KEY = /^(Arrow(Up|Down|Left|Right)|Home)$/;
 
@@ -39,7 +40,7 @@ function onModKey(app: App, key: string, id: string): boolean {
   const k = key.toLowerCase();
   if (k === 'x' && id !== tree.rootId) {
     chart.setCut(id);
-    app.bar.message('Cut. Select the new parent and press Ctrl/Cmd+V.');
+    app.bar.message(msg.app.cut);
     return true;
   }
   const cut = chart.cutId;

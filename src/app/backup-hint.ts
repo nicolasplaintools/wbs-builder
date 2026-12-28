@@ -1,5 +1,6 @@
 // The one-time hint after a person's first edit: the project is kept in this browser only, a file is the backup.
 import type { Bar } from '../ui/bar.js';
+import { msg } from '../i18n/index.js';
 
 const KEY = 'wbs-builder-backup-hint';
 
@@ -19,6 +20,6 @@ export function offerBackupHint(bar: Bar, save: () => void): void {
     return;
   }
   localStorage.setItem(KEY, 'seen');
-  bar.ask({ text: 'Your work is kept in this browser only. Save it to a file to keep a copy.',
-    actions: [{ label: 'Save to file', run: save }, { label: 'Got it' }] });
+  bar.ask({ text: msg.app.backupHint,
+    actions: [{ label: msg.app.saveToFile, run: save }, { label: msg.app.gotIt }] });
 }

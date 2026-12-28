@@ -9,10 +9,12 @@ import type { Unit, WbsNode } from '../../model/tree.js';
 import { ACT, DONE, ELEM, EST, TODO, WIP } from '../../model/vocab.js';
 import { riskLevel } from '../../model/risks.js';
 import { el } from '../svg-dom.js';
-import { SMALL_CHAR, unitFor, visibleTotal, type Drawable } from './node-info.js';
+import { unitFor, visibleTotal, type Drawable } from './node-info.js';
 import {
   barPieces, barRow, collapsedWidth, overPill, overrunToken, progressDescription, varianceToken,
 } from '../../present/progress-format.js';
+import { estimateWidth } from '../../present/width.js';
+import { msg } from '../../i18n/index.js';
 
 const LINE_HEIGHT = 17;
 const MAX_LINES = 3;
@@ -43,9 +45,8 @@ function statusMark(status: Status, description: string): SVGGElement | null {
 function riskMark(score: number, { width, id }: { width: number; id: string }): SVGGElement {
   const level = riskLevel(score);
   const g = el('g', { class: `risk-mark ${level}`, transform: `translate(${width} 0)`, 'data-risk': id, role: 'button',
-    'aria-label': `Open the risks, exposure ${score} (${level})` });
-  const tip = `Risk exposure ${score} (${level}): the highest open risk here and below. Click to open the risks.`;
-  g.append(el('title', {}, tip),
+    'aria-label': msg.chart.openRisks(score, msg.common.riskLevel[level]) });
+  g.append(el('title', {}, msg.chart.riskTip(score, msg.common.riskLevel[level])),
     el('circle', { r: 9 }),
     el('text', { ...HIDDEN, y: 3.5, 'text-anchor': 'middle' }, String(score)));
   return g;
@@ -148,10 +149,10 @@ export class NodeDrawer {
   }
 
   private appendIncompleteMark(totalText: string): void {
-    const cx = this.p.w - ELEMENT_PAD - totalText.length * SMALL_CHAR - 10;
+    const cx = this.p.w - ELEMENT_PAD - 10 - estimateWidth(totalText);
     const mark = el('g', { ...HIDDEN, class: 'incomplete', transform: `translate(${cx} ${8 + 6})` });
-    const why = 'Effort is missing below: activities without an estimate (counted as 0) or packages without activities';
-    mark.append(el('title', {}, why), el('circle', { r: 6 }), el('path', { class: 'sign', d: 'M0 -3 V0.8 M0 3 V3.1' }));
+    mark.append(el('title', {}, msg.chart.incompleteWhy), el('circle', { r: 6 }),
+      el('path', { class: 'sign', d: 'M0 -3 V0.8 M0 3 V3.1' }));
     this.g.append(mark);
   }
 

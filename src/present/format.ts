@@ -1,11 +1,7 @@
 import { toUnit, type Roll } from '../model/calc/rollup.js';
 import type { Effort, Kind, Unit } from '../model/tree.js';
 import { PP } from '../model/vocab.js';
-
-// stored units are 'pd' and 'ph'; people see them spelled out
-const UNIT_NAMES: Record<Unit,
-  [string, string]> = { pd: ['person-day', 'person-days'], ph: ['person-hour', 'person-hours'] };
-export const unitName = (unit: Unit, value = 2): string => UNIT_NAMES[unit][value === 1 ? 0 : 1];
+import { msg } from '../i18n/index.js';
 
 // every effort value: up to two decimals, no trailing zeros (0.01, 1.5, 2)
 export const fmtNumber = (v: number): string => String(Math.round(v * 100) / 100 + 0);
@@ -16,13 +12,13 @@ export const fmtEffort = (e: Effort | null | undefined): string => {
     return '–';
   }
   const v = Number(fmtNumber(e.value));
-  return `${v} ${unitName(e.unit, v)}`;
+  return msg.common.amount(v, v, e.unit);
 };
 
 // rolled-up total in the display unit: "13 person-days", "4.5 person-days"
 export const fmtTotal = (hours: number, unit: Unit, hoursPerDay: number): string => {
   const v = toUnit(hours, unit, hoursPerDay);
-  return `${fmtNumber(v)} ${unitName(unit, v)}`;
+  return msg.common.amount(fmtNumber(v), v, unit);
 };
 
 // the total shown on an element: a planning package with a rough estimate reads "rough 10 person-days";
@@ -30,7 +26,7 @@ export const fmtTotal = (hours: number, unit: Unit, hoursPerDay: number): string
 export const fmtElementTotal = (kind: Kind, { hours, rough }: Pick<Roll, 'hours' | 'rough'>, unit: Unit,
   hoursPerDay: number): string => {
   if (kind === PP) {
-    return rough ? `rough ${fmtTotal(hours, unit, hoursPerDay)}` : '';
+    return rough ? msg.figures.rough(fmtTotal(hours, unit, hoursPerDay)) : '';
   }
   return `${rough ? '~' : ''}${fmtTotal(hours, unit, hoursPerDay)}`;
 };

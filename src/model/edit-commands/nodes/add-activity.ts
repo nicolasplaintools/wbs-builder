@@ -4,6 +4,7 @@ import {
 } from '../../tree.js';
 import type { Command } from '../command.js';
 import { giveRough, requireName, takeRough } from './node-helpers.js';
+import { msg } from '../../../i18n/index.js';
 
 export interface NewActivity { parentId: string; name: string; effort: Effort | null; index?: number }
 
@@ -21,10 +22,10 @@ export class AddActivity implements Command {
   do(t: Tree): void {
     const { parentId, name, effort, index } = this.spec;
     if (!canAddActivity(t, parentId)) {
-      throw new ModelError('This node cannot take activities.');
+      throw new ModelError(msg.edit.noActivitiesHere);
     }
     if (!validEffort(effort)) {
-      throw new ModelError('Invalid effort.');
+      throw new ModelError(msg.edit.badEffort);
     }
     this.n ??= makeActivity(t, requireName(name), effort);
     this.rough = takeRough(t, parentId);

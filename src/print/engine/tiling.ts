@@ -1,4 +1,5 @@
 import { FIT, FIXED, LAND, PORT } from './words.js';
+import { msg } from '../../i18n/index.js';
 // Sheet tiling: how a chart of a given size is cut into sheets. Pure maths, no DOM.
 
 export type Paper = 'A4' | 'A3' | 'Letter' | 'Tabloid';
@@ -108,7 +109,7 @@ export function plan({ bounds, paper = 'A4', orientation = LAND, scale, overlapM
     mmPerPx, cols, rows, count: cols * rows, tiles, printable,
     minTextPt: pt,
     tooSmall: pt < MIN_TEXT_PT - EPS,
-    label: `${cols * rows} sheet${cols * rows === 1 ? '' : 's'}, ${cols} × ${rows}`,
+    label: msg.print.sheets(cols * rows, cols, rows),
   };
 }
 

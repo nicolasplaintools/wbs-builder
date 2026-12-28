@@ -1,4 +1,5 @@
 // Each folder of src/ may import itself and the folders listed for it here, nothing else. app is the top layer.
+//   i18n          the words of the interface, one folder per language
 //   model         the domain: tree, editing (edit-commands/), calculations (calc/)
 //   present       text formatting and wrapping shared by the screen and the PDF
 //   layout        node boxes and edges from a tree
@@ -11,16 +12,17 @@
 //   print/dialog  the print panel
 // Run with `npm run deps`.
 const ALLOWED = {
-  model: [],
-  present: ['model'],
+  i18n: [],
+  model: ['i18n'],
+  present: ['model', 'i18n'],
   layout: ['model', 'present'],
-  files: ['model'],
+  files: ['model', 'i18n'],
   ui: [],
-  chart: ['model', 'present', 'layout'],
-  panels: ['model', 'present', 'chart', 'ui'],
-  'print/engine': ['model', 'present', 'layout'],
-  'print/pdf': ['model', 'present', 'print/engine'],
-  'print/dialog': ['model', 'chart', 'ui', 'print/engine', 'print/pdf'],
+  chart: ['model', 'present', 'layout', 'i18n'],
+  panels: ['model', 'present', 'chart', 'ui', 'i18n'],
+  'print/engine': ['model', 'present', 'layout', 'i18n'],
+  'print/pdf': ['model', 'present', 'print/engine', 'i18n'],
+  'print/dialog': ['model', 'chart', 'ui', 'print/engine', 'print/pdf', 'i18n'],
 };
 
 const layers = Object.entries(ALLOWED).map(([folder, allowed]) => ({

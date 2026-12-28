@@ -4,6 +4,7 @@ import { isRiskStatus, validRating } from '../../model/risks.js';
 import { cleanName, type Risk, type Tree } from '../../model/tree.js';
 import { OPEN } from '../../model/vocab.js';
 import { fail } from './file-error.js';
+import { msg } from '../../i18n/index.js';
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -12,10 +13,10 @@ const text = (v: unknown): string => (typeof v === 'string' ? cleanName(v) : '')
 
 function riskId(raw: unknown, seen: Set<string>): string {
   if (!isRec(raw) || typeof raw['id'] !== 'string' || !raw['id']) {
-    return fail('A risk has no id.');
+    return fail(msg.file.riskNoId);
   }
   if (seen.has(raw['id'])) {
-    fail(`Duplicate risk id ${raw['id']}.`);
+    fail(msg.file.duplicateRisk(String(raw['id'])));
   }
   seen.add(raw['id']);
   return raw['id'];
@@ -27,7 +28,7 @@ function ownerOf(tree: Tree, riskId: string, raw: unknown): string {
     return '';
   }
   if (typeof raw !== 'string' || !tree.team.some((m) => m.id === raw)) {
-    return fail(`Risk ${riskId} has an owner who is not in the team.`);
+    return fail(msg.file.riskOwner(riskId));
   }
   return raw;
 }
@@ -37,17 +38,17 @@ function parseRisk(tree: Tree, raw: unknown, seen: Set<string>): Risk {
   const r = raw as Rec;
   const { nodeId, probability, impact, status = OPEN } = r;
   if (typeof nodeId !== 'string' || !tree.nodes[nodeId]) {
-    fail(`Risk ${id} belongs to a missing node.`);
+    fail(msg.file.riskNode(id));
   }
   if (!validRating(probability) || !validRating(impact)) {
-    fail(`Risk ${id} has an invalid probability or impact.`);
+    fail(msg.file.riskRating(id));
   }
   if (!isRiskStatus(status)) {
-    fail(`Risk ${id} has an unknown status.`);
+    fail(msg.file.riskStatus(id));
   }
   const title = text(r['title']);
   if (!title) {
-    fail(`Risk ${id} has no title.`);
+    fail(msg.file.riskNoTitle(id));
   }
   return { id, nodeId, title, probability, impact, status, response: text(r['response']),
     owner: ownerOf(tree, id, r['owner']) };
@@ -59,7 +60,7 @@ export function parseRisks(tree: Tree, raw: unknown): Risk[] {
     return [];
   }
   if (!Array.isArray(raw)) {
-    return fail('The risks of the file are not a list.');
+    return fail(msg.file.risksNotList);
   }
   const seen = new Set<string>();
   return (raw as unknown[]).map((r) => parseRisk(tree, r, seen));

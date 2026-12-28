@@ -6,6 +6,7 @@ import { ACT } from '../model/vocab.js';
 import { button } from '../ui/button.js';
 import { h, isEscape } from '../ui/dom.js';
 import { formParts, readForm, type FormParts } from './edit-form.js';
+import { msg } from '../i18n/index.js';
 
 export interface NodeFormDeps {
   getTree: () => Tree;
@@ -21,7 +22,7 @@ const signature = (t: Tree, id: string, n: WbsNode): string => JSON.stringify([i
   t.settings.displayUnit, t.settings.hoursPerDay]);
 
 export class NodeForm {
-  readonly el = h('form', { class: 'node-form', 'aria-label': 'Edit node' });
+  readonly el = h('form', { class: 'node-form', 'aria-label': msg.node.form });
   private id: string | null = null;
   private sig = '';
   private fresh = false; // the node was just added: Cancel removes it
@@ -73,20 +74,20 @@ export class NodeForm {
     const parts = formParts(t, id, n);
     const problem = h('p', { class: 'form-error', role: 'alert', hidden: '' });
     const clear = n.type === ACT && parts.progress && (n.actual || n.remaining)
-      ? [button('Clear progress', () => this.deps.clearProgress(id), { title: 'Forget actual and remaining effort' })]
+      ? [button(msg.node.clearProgress, () => this.deps.clearProgress(id), { title: msg.node.clearProgressTitle })]
       : [];
     this.parts = parts;
     // the plan rows and the progress rows are two sections; the problem and the buttons close the form
     const progress = parts.progress?.rows ?? [];
     const plan = parts.rows.filter((r) => !progress.includes(r));
     this.el.replaceChildren(
-      h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Details'),
-        h('label', { class: 'row' }, h('span', {}, 'Name'), parts.name), ...plan),
+      h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, msg.node.details),
+        h('label', { class: 'row' }, h('span', {}, msg.common.name), parts.name), ...plan),
       ...(progress.length
-        ? [h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Progress'), ...progress)]
+        ? [h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, msg.common.progress), ...progress)]
         : []),
-      problem, h('div', { class: 'actions' }, ...clear, h('button', { type: 'submit' }, 'Apply'),
-        button('Cancel', () => this.cancel())));
+      problem, h('div', { class: 'actions' }, ...clear, h('button', { type: 'submit' }, msg.common.apply),
+        button(msg.common.cancel, () => this.cancel())));
   }
 
   // puts the cursor in the first field, its text selected so that typing replaces it

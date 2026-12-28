@@ -1,6 +1,7 @@
 import { ModelError, node, validEffort, type Effort, type Tree } from '../../tree.js';
 import { ACT } from '../../vocab.js';
 import type { Command } from '../command.js';
+import { msg } from '../../../i18n/index.js';
 
 export class SetEffort implements Command {
   readonly label = 'Set effort';
@@ -11,10 +12,10 @@ export class SetEffort implements Command {
   do(t: Tree): void {
     const n = node(t, this.target);
     if (n.type !== ACT) {
-      throw new ModelError('Only activities carry effort.');
+      throw new ModelError(msg.edit.effortOnActivities);
     }
     if (!validEffort(this.effort)) {
-      throw new ModelError('Invalid effort.');
+      throw new ModelError(msg.edit.badEffort);
     }
     this.before = n.effort;
     n.effort = this.effort;

@@ -5,8 +5,9 @@ import { activityProgress } from '../model/calc/progress.js';
 import { hoursOf, toUnit } from '../model/calc/rollup.js';
 import type { ActivityNode, Effort, Tree, Unit } from '../model/tree.js';
 import { h } from '../ui/dom.js';
-import { fmtNumber, unitName } from '../present/format.js';
+import { fmtNumber } from '../present/format.js';
 import { overrunToken, underrunToken } from '../present/progress-format.js';
+import { msg } from '../i18n/index.js';
 
 export type ProgressRead =
   | { error: string; field: HTMLInputElement }
@@ -31,11 +32,11 @@ function numberIn(input: HTMLInputElement): number | null | undefined { // undef
 }
 
 export class ProgressFields {
-  readonly actual = progressInput('actual', 'Actual value');
+  readonly actual = progressInput('actual', msg.node.actualValue);
   readonly rows: HTMLElement[];
-  private readonly remaining = progressInput('remaining', 'Remaining value');
+  private readonly remaining = progressInput('remaining', msg.node.remainingValue);
   private readonly suffixes = [h('span', { class: 'unit' }), h('span', { class: 'unit' })];
-  private readonly auto = h('span', { class: 'auto', title: 'Worked out from the plan and the actual effort' }, 'auto');
+  private readonly auto = h('span', { class: 'auto', title: msg.node.autoTitle }, msg.node.auto);
   private readonly forecast = h('p', { class: 'forecast', 'aria-live': 'polite' });
   private readonly hoursPerDay: number;
   private readonly initial: Record<'actual' | 'remaining', string>;
@@ -60,8 +61,8 @@ export class ProgressFields {
 
   private buildRows(): HTMLElement[] {
     return [
-      h('label', { class: 'row' }, h('span', {}, 'Actual'), this.actual, this.suffixes[0]),
-      h('label', { class: 'row' }, h('span', {}, 'Remaining'), this.remaining, this.suffixes[1], this.auto),
+      h('label', { class: 'row' }, h('span', {}, msg.node.actual), this.actual, this.suffixes[0]),
+      h('label', { class: 'row' }, h('span', {}, msg.node.remaining), this.remaining, this.suffixes[1], this.auto),
       this.forecast,
     ];
   }
@@ -101,8 +102,8 @@ export class ProgressFields {
   private showUnits(): void {
     const { unit } = this;
     for (const suffix of this.suffixes) {
-      suffix.textContent = unit;
-      suffix.title = unitName(unit, 2);
+      suffix.textContent = msg.common.unitShort[unit];
+      suffix.title = msg.common.unitName(unit, 2);
     }
   }
 
@@ -119,14 +120,15 @@ export class ProgressFields {
     const result = activityProgress(probe, hoursPerDay);
     const asUnit = (hours: number): string => fmtNumber(toUnit(hours, unit, hoursPerDay));
     this.remaining.placeholder = asUnit(Math.max(result.planned - result.actual, 0));
-    forecast.textContent = `Forecast ${asUnit(result.forecast)} ${unit} · ${result.percent}%`;
+    const figure = msg.figures.forecast(asUnit(result.forecast), msg.common.unitShort[unit]);
+    forecast.textContent = `${figure} · ${result.percent}%`;
     const over = overrunToken(result, unit, hoursPerDay);
     const under = underrunToken(result, unit, hoursPerDay);
     if (over) {
-      forecast.append(' · ', h('span', { class: 'over' }, `${over} over plan`));
+      forecast.append(' · ', h('span', { class: 'over' }, msg.figures.overPlan(over)));
     }
     if (under) {
-      forecast.append(' · ', h('span', { class: 'under' }, `${under} under plan`));
+      forecast.append(' · ', h('span', { class: 'under' }, msg.figures.underPlan(under)));
     }
   }
 }

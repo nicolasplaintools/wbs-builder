@@ -1,30 +1,34 @@
 // What the page says about the project outside the chart: the hint for an empty project, the level and undo/redo
 // state, the Plan / Progress switch, the progress summary, the grid behind the chart and the autosave text.
 import { createAutosave, idbStore } from '../files/storage/autosave.js';
-import { NEW_ELEMENT_NAME } from '../model/edit-commands/actions.js';
 import { maxDepth, visibleDepth } from '../model/levels.js';
 import { progressOf } from '../model/calc/progress.js';
 import { element, node, type Tree } from '../model/tree.js';
-import { byId as $ } from '../ui/dom.js';
+import { byId as $, h } from '../ui/dom.js';
 import { summaryText } from '../present/progress-format.js';
 import { scalePercent, type Viewport } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { PROG } from '../model/vocab.js';
+import { msg } from '../i18n/index.js';
 
 export function openAutosave(): ReturnType<typeof createAutosave> | null {
   try {
     return createAutosave(idbStore(), {
       onSaved: (d) => {
-        $('saved').textContent = `Saved in this browser ${hhmm(d)}`;
+        $('saved').textContent = msg.app.saved(hhmm(d));
       },
       onError: () => {
-        $('saved').textContent = 'Not saved in this browser — save to a file';
+        $('saved').textContent = msg.app.notSaved;
       },
     });
   }
   catch {
     return null;
   }
+}
+
+export function showDirty(dirty: boolean): void {
+  $('dirty').textContent = dirty ? msg.app.unsaved : '';
 }
 
 const HHMM_LENGTH = 5;
@@ -36,7 +40,7 @@ const GRID_STEP = 14; // chart pixels between the background dots
 export function showViewport(vp: Viewport): void {
   const percent = `${scalePercent(vp.scale)}%`;
   $('zoom-reset').textContent = percent;
-  $('zoom-reset').setAttribute('aria-label', `${percent}, reset zoom to 100%`); // the visible text is in the name
+  $('zoom-reset').setAttribute('aria-label', msg.app.zoom(percent)); // the visible text is in the name
   styleGrid(vp);
 }
 
@@ -52,9 +56,9 @@ function createEmptyHint(canvas: HTMLElement): HTMLElement {
   const hint = document.createElement('div');
   hint.className = 'empty';
   hint.hidden = true;
-  hint.innerHTML = '<strong>Start your breakdown</strong>'
-    + '<span>Select a box, then choose <em>+ Package</em> or <em>+ Activity</em> (or press Insert). '
-    + 'Double-click a name to rename it.</span>';
+  // the words between the parts of the text are the names of two buttons, set apart
+  const parts = msg.app.emptyText.map((part, i) => (i % 2 ? h('em', {}, part) : part));
+  hint.append(h('strong', {}, msg.app.emptyTitle), h('span', {}, ...parts));
   canvas.append(hint);
   return hint;
 }
@@ -74,12 +78,12 @@ export class Readouts {
   private showEmptyHint(tree: Tree): void {
     const kids = element(tree, tree.rootId).children;
     this.emptyHint.hidden = !(kids.length === 0
-      || (kids.length === 1 && node(tree, kids[0]).name === NEW_ELEMENT_NAME
+      || (kids.length === 1 && node(tree, kids[0]).name === msg.defaults.element
         && element(tree, kids[0]).children.length === 0));
   }
 
   private showLevels(tree: Tree): void {
-    $('levels').textContent = `Levels ${visibleDepth(tree)} of ${maxDepth(tree)}`;
+    $('levels').textContent = msg.app.levels(visibleDepth(tree), maxDepth(tree));
   }
 
   private showUndoRedo(history: App['history']): void {

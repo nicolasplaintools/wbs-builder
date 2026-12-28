@@ -3,6 +3,7 @@ import {
 } from '../../tree.js';
 import type { Command } from '../command.js';
 import { giveRough, requireName, takeRough } from './node-helpers.js';
+import { msg } from '../../../i18n/index.js';
 
 export class AddElement implements Command {
   readonly label = 'Add package';
@@ -20,7 +21,7 @@ export class AddElement implements Command {
 
   do(t: Tree): void {
     if (!canAddElement(t, this.parentId)) {
-      throw new ModelError('This node cannot take child packages.');
+      throw new ModelError(msg.edit.noPackagesHere);
     }
     this.n ??= makeElement(t, requireName(this.name));
     this.rough = takeRough(t, this.parentId);

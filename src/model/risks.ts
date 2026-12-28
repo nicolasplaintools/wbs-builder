@@ -2,6 +2,7 @@
 // the tree's `risks` list.
 import { ModelError, cleanName, type Risk, type RiskStatus, type Tree } from './tree.js';
 import { CLOSED, MITIGATED, OPEN } from './vocab.js';
+import { msg } from '../i18n/index.js';
 
 export const RISK_MIN = 1;
 export const RISK_MAX = 5; // probability and impact are whole numbers from RISK_MIN to RISK_MAX
@@ -35,9 +36,9 @@ export function risk(tree: Tree, id: string): Risk {
 
 type Fields = Partial<Omit<Risk, 'id' | 'nodeId'>>;
 
-const rating = (name: string) => (v: unknown): number => {
+const rating = (name: 'probability' | 'impact') => (v: unknown): number => {
   if (!validRating(v)) {
-    throw new ModelError(`The ${name} must be a whole number from ${RISK_MIN} to ${RISK_MAX}.`);
+    throw new ModelError(msg.edit.rating(name, RISK_MIN, RISK_MAX));
   }
   return v;
 };
@@ -46,10 +47,10 @@ const rating = (name: string) => (v: unknown): number => {
 const text = (v: unknown): string => (typeof v === 'string' ? cleanName(v) : '');
 
 const CHECKS: Record<keyof Fields, (v: unknown) => unknown> = {
-  title: (v) => text(v) || fail('A risk needs a title.'),
+  title: (v) => text(v) || fail(msg.edit.riskTitle),
   probability: rating('probability'),
   impact: rating('impact'),
-  status: (v) => (isRiskStatus(v) ? v : fail('Unknown risk status.')),
+  status: (v) => (isRiskStatus(v) ? v : fail(msg.edit.riskStatus)),
   response: text,
   owner: text,
 };

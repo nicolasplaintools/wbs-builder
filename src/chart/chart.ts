@@ -7,7 +7,7 @@ import { node, type Tree } from '../model/tree.js';
 import { layout, type LayoutResult, type Placed } from '../layout/layout.js';
 import { div, el } from './svg-dom.js';
 import { nodeInfo, nodeSignature, type Drawable, type NodeState } from './render/node-info.js';
-import { ariaFor } from './render/node-aria.js';
+import { ariaFor, chartLabel } from './render/node-aria.js';
 import { NodeDrawer } from './render/node-drawer.js';
 import { ChartInput } from './input/chart-input.js';
 import { EdgeSync } from './render/edge-sync.js';
@@ -26,7 +26,7 @@ interface NodeData {
 type Rect = { x: number; y: number; w: number; h: number };
 
 class ChartView {
-  readonly svg = el('svg', { class: 'chart', tabindex: '0', role: 'tree', 'aria-label': 'WBS chart' });
+  readonly svg = el('svg', { class: 'chart', tabindex: '0', role: 'tree', 'aria-label': chartLabel() });
   private readonly world = el('g');
   private readonly edgeLayer = el('g');
   private readonly nodeLayer = el('g');

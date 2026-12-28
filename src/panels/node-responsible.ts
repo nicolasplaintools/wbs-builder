@@ -1,6 +1,7 @@
 // "Responsible" in the node panel: a dropdown of the team for the selected node. Picking acts at once.
 import { node, type Tree } from '../model/tree.js';
 import { h } from '../ui/dom.js';
+import { msg } from '../i18n/index.js';
 
 export interface ResponsibleDeps {
   getTree: () => Tree;
@@ -9,14 +10,13 @@ export interface ResponsibleDeps {
 
 export class NodeResponsible {
   readonly el: HTMLElement;
-  private readonly who = h('select', { 'aria-label': 'Responsible' });
-  private readonly hint = h('p', { class: 'risk-hint' },
-    'No team yet: add members with the team button in the toolbar.');
+  private readonly who = h('select', { 'aria-label': msg.common.responsible });
+  private readonly hint = h('p', { class: 'risk-hint' }, msg.risk.noTeam);
   private id: string | null = null;
   private sig = '';
 
   constructor(private readonly deps: ResponsibleDeps) {
-    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Responsible'), this.who,
+    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, msg.common.responsible), this.who,
       this.hint);
     this.who.addEventListener('change', () => {
       if (this.id !== null) {
@@ -35,8 +35,8 @@ export class NodeResponsible {
       return;
     }
     this.sig = sig;
-    this.who.replaceChildren(h('option', { value: '' }, 'Nobody'),
-      ...t.team.map((m) => h('option', { value: m.id }, m.role ? `${m.name} (${m.role})` : m.name)));
+    this.who.replaceChildren(h('option', { value: '' }, msg.common.nobody),
+      ...t.team.map((m) => h('option', { value: m.id }, m.role ? msg.team.member(m.name, m.role) : m.name)));
     this.who.value = responsible;
   }
 }

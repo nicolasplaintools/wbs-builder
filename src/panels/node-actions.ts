@@ -8,6 +8,7 @@ import { fmtTotal } from '../present/format.js';
 import { button } from '../ui/button.js';
 import { h } from '../ui/dom.js';
 import type { ConfirmPopup } from './confirm-popup.js';
+import { msg } from '../i18n/index.js';
 
 export interface ActionHandlers {
   getTree: () => Tree;
@@ -31,20 +32,20 @@ const openActivities = (t: Tree, id: string): number => subtreeIds(t, id).filter
 function deleteQuestion(t: Tree, id: string): string {
   const { nodes, hours, recorded } = subtreeSummary(t, id);
   const { displayUnit, hoursPerDay } = t.settings;
-  return `Delete “${node(t, id).name}”? ${nodes} node${nodes === 1 ? '' : 's'}, `
-    + `${fmtTotal(hours, displayUnit, hoursPerDay)} go with it.`
-    + (recorded > 0 ? ` Includes ${fmtTotal(recorded, displayUnit, hoursPerDay)} of recorded work.` : '');
+  return msg.node.deleteQuestion(node(t, id).name, nodes, fmtTotal(hours, displayUnit, hoursPerDay))
+    + (recorded > 0 ? msg.node.recorded(fmtTotal(recorded, displayUnit, hoursPerDay)) : '');
 }
 
 export class NodeActions {
   readonly el: HTMLElement;
-  private readonly row = h('div', { class: 'node-actions', role: 'group', 'aria-label': 'Node actions' });
+  private readonly row = h('div', { class: 'node-actions', role: 'group', 'aria-label': msg.node.actionsGroup });
   private readonly note = h('p', { class: 'node-note', role: 'status' });
   private sig = '';
   private forId: string | null = null;
 
   constructor(private readonly handlers: ActionHandlers, private readonly confirm: ConfirmPopup) {
-    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, 'Actions'), this.row, this.note);
+    this.el = h('div', { class: 'node-section' }, h('h2', { class: 'node-heading' }, msg.node.actions),
+      this.row, this.note);
   }
 
   // rebuilds the buttons only when what they depend on has changed
@@ -67,10 +68,10 @@ export class NodeActions {
     const { onAddElement, onAddActivity } = this.handlers;
     const els: HTMLElement[] = [];
     if (canAddElement(t, id)) {
-      els.push(button('+ Package', () => onAddElement(id), { title: 'Add child package (Insert)' }));
+      els.push(button(msg.node.addPackage, () => onAddElement(id), { title: msg.node.addPackageTitle }));
     }
     if (canAddActivity(t, id)) {
-      els.push(button('+ Activity', () => onAddActivity(id), { title: 'Add activity (Shift+Insert)' }));
+      els.push(button(msg.node.addActivity, () => onAddActivity(id), { title: msg.node.addActivityTitle }));
     }
     return els;
   }
@@ -82,10 +83,10 @@ export class NodeActions {
     }
     const n = node(t, id);
     if (n.type === ACT && isDone(n)) {
-      return [button('Reopen', () => this.handlers.onReopen(id), { title: 'Reopen (D)' })];
+      return [button(msg.node.reopen, () => this.handlers.onReopen(id), { title: msg.node.reopenTitle })];
     }
     return hasActivities(t, id)
-      ? [button('Mark done', () => this.openMarkDone(id), { title: 'Mark done (D)' })]
+      ? [button(msg.node.markDone, () => this.openMarkDone(id), { title: msg.node.markDoneTitle })]
       : [];
   }
 
@@ -95,9 +96,10 @@ export class NodeActions {
       return [];
     }
     const print = node(t, id).type === ELEM
-      ? [button('Print branch', () => this.handlers.onPrintBranch(id), { title: 'Print this branch to PDF' })]
+      ? [button(msg.node.printBranch, () => this.handlers.onPrintBranch(id), { title: msg.node.printBranchTitle })]
       : [];
-    return [...print, button('Delete', () => this.openConfirm(id), { danger: true, title: 'Delete (Delete)' })];
+    return [...print, button(msg.common.delete, () => this.openConfirm(id),
+      { danger: true, title: msg.node.deleteTitle })];
   }
 
   get busy(): boolean {
@@ -117,11 +119,11 @@ export class NodeActions {
     }
     const open = openActivities(t, id);
     if (!open) {
-      this.note.textContent = 'Everything below is already done.';
+      this.note.textContent = msg.node.allDone;
       return;
     }
     this.note.textContent = '';
-    this.confirm.ask(`Mark ${open} ${open === 1 ? 'activity' : 'activities'} as done?`,
-      () => this.handlers.onMarkDone(id), 'You can bring it back with Undo.', 'Mark done');
+    this.confirm.ask(msg.node.markDoneQuestion(open), () => this.handlers.onMarkDone(id), msg.confirm.undoHint,
+      msg.node.markDone);
   }
 }

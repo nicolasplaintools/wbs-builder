@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NEW_ELEMENT_NAME, addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder, subtreeSummary,
+  addChildActivity, addChildElement, deleteNode, editNode, pasteAsChild, reorder, subtreeSummary,
 } from '../src/model/edit-commands/actions.js';
 import { ModelError, kind, setCollapsed } from '../src/model/tree.js';
 import { asAct, asEl, sample } from './helpers.js';
@@ -11,7 +11,7 @@ test('add child opens a collapsed parent and gives the node its placeholder name
   setCollapsed(tree, b, true);
   const id = addChildElement(h, b);
   assert.equal(asEl(tree, b).collapsed, false);
-  assert.equal(tree.nodes[id]!.name, NEW_ELEMENT_NAME);
+  assert.equal(tree.nodes[id]!.name, 'New element');
   const act = addChildActivity(h, b1);
   assert.equal(kind(tree, b1), 'workPackage');
   h.undo();

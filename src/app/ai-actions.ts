@@ -2,21 +2,22 @@
 import { aiPrompt, schemaText } from '../files/ai/ai-prompt.js';
 import type { Bar } from '../ui/bar.js';
 import { byId as $, type DomId } from '../ui/dom.js';
+import { msg } from '../i18n/index.js';
 
 async function copy(bar: Bar, text: string, what: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    bar.flash(`${what} copied to the clipboard.`);
+    bar.flash(msg.app.copied(what));
   }
   catch {
-    bar.message(`Could not copy ${what.toLowerCase()}: the browser refused clipboard access.`, true);
+    bar.message(msg.app.copyRefused(what.toLowerCase()), true);
   }
 }
 
 export function installAiActions(bar: Bar): void {
   const buttons: [DomId, () => string, string][] = [
-    ['ai-prompt', aiPrompt, 'AI prompt'],
-    ['ai-schema', schemaText, 'JSON Schema'],
+    ['ai-prompt', aiPrompt, msg.app.aiPrompt],
+    ['ai-schema', schemaText, msg.app.aiSchema],
   ];
   for (const [id, text, what] of buttons) {
     $(id).addEventListener('click', () => void copy(bar, text(), what));

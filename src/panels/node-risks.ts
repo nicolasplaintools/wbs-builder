@@ -9,6 +9,7 @@ import { iconButton } from '../ui/icon-button.js';
 import { PENCIL, TRASH } from '../ui/icon.js';
 import type { ConfirmPopup } from './confirm-popup.js';
 import { RiskForm } from './risk-form.js';
+import { msg } from '../i18n/index.js';
 
 export interface NodeRisksDeps {
   getTree: () => Tree;
@@ -24,14 +25,14 @@ export class NodeRisks {
     cancel: () => this.form.close(),
     team: () => this.deps.getTree().team,
   }, false);
-  private readonly list = h('ul', { class: 'risk-list', 'aria-label': 'Risks of this node' });
-  private readonly add = h('button', { type: 'button', title: 'Add a risk to this node' }, 'Add risk');
+  private readonly list = h('ul', { class: 'risk-list', 'aria-label': msg.risk.ofNode });
+  private readonly add = h('button', { type: 'button', title: msg.risk.addToNode }, msg.risk.add);
   private id: string | null = null;
   private sig = '';
 
   constructor(private readonly deps: NodeRisksDeps, private readonly confirm: ConfirmPopup) {
     this.el = h('div', { class: 'node-section' },
-      h('div', { class: 'node-risks-head' }, h('h2', { class: 'node-heading' }, 'Risks'), this.add), this.list,
+      h('div', { class: 'node-risks-head' }, h('h2', { class: 'node-heading' }, msg.common.risks), this.add), this.list,
       this.form.el);
     this.add.addEventListener('click', () => this.openNew());
   }
@@ -50,28 +51,32 @@ export class NodeRisks {
     }
     this.sig = sig;
     const rows = mine.map((r) => this.row(r));
-    this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'risk-empty' }, 'No risks on this node.')]));
+    this.list.replaceChildren(...(rows.length ? rows : [h('li', { class: 'risk-empty' }, msg.risk.noneOnNode)]));
   }
 
   private openNew(): void {
     const t = this.deps.getTree();
     if (this.id !== null) {
-      this.form.open(`New risk on ${codes(t).get(this.id) ?? ''} ${t.nodes[this.id]?.name ?? ''}`, null);
+      this.form.open(msg.risk.newOn(codes(t).get(this.id) ?? '', t.nodes[this.id]?.name ?? ''), null);
     }
   }
 
   private row(r: Risk): HTMLElement {
     const score = riskScore(r);
+    const status = msg.common.riskStatus[r.status];
+    const spoken = msg.risk.row(r.title, score, msg.common.riskLevel[riskLevel(score)], status);
     return h('li', { class: 'risk-item' },
-      h('div', { class: 'risk-row', 'aria-label': `${r.title}, score ${score} ${riskLevel(score)}, ${r.status}` },
+      h('div', { class: 'risk-row', 'aria-label': spoken },
         h('span', { class: `risk-score ${riskLevel(score)}` }, String(score)),
-        h('span', { class: 'risk-title' }, r.title), h('span', { class: 'risk-meta' }, r.status)),
-      iconButton(PENCIL, `Edit risk ${r.title}`, () => this.form.open('Edit risk', r), { title: 'Edit' }),
-      iconButton(TRASH, `Delete risk ${r.title}`, () => this.askDelete(r), { danger: true, title: 'Delete' }));
+        h('span', { class: 'risk-title' }, r.title), h('span', { class: 'risk-meta' }, status)),
+      iconButton(PENCIL, msg.risk.editNamed(r.title), () => this.form.open(msg.risk.editHeading, r),
+        { title: msg.common.edit }),
+      iconButton(TRASH, msg.risk.deleteNamed(r.title), () => this.askDelete(r),
+        { danger: true, title: msg.common.delete }));
   }
 
   private askDelete(r: Risk): void {
-    this.confirm.ask(`Delete the risk “${r.title}”?`, () => {
+    this.confirm.ask(msg.risk.deleteQuestion(r.title), () => {
       this.form.close();
       this.deps.remove(r.id);
     });

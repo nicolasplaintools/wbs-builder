@@ -9,6 +9,7 @@ import type { Chart } from '../chart/chart.js';
 import type { NodePanelHandlers } from '../panels/node-panel.js';
 import { fmtEffort } from '../present/format.js';
 import type { Bar } from '../ui/bar.js';
+import { msg } from '../i18n/index.js';
 
 // the parts of the application the handlers work on
 export interface NodeHost {
@@ -42,10 +43,10 @@ function discardNew(host: NodeHost, id: string): void {
 function markNodeDone(host: NodeHost, id: string): void {
   const assumed = assumedActual(node(host.tree, id));
   if (host.attempt(() => host.history.execute(markDone(id))) && assumed) {
-    host.bar.ask({ text: `Actual set to planned ${fmtEffort(assumed)}.`,
-      actions: [{ label: 'Undo', run: () => {
+    host.bar.ask({ text: msg.app.actualAssumed(fmtEffort(assumed)),
+      actions: [{ label: msg.common.undo, run: () => {
         host.history.undo();
-      } }, { label: 'Dismiss' }] });
+      } }, { label: msg.common.dismiss }] });
   }
   host.chart.focus();
 }

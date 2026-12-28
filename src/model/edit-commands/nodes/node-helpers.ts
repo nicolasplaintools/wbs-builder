@@ -1,10 +1,11 @@
 // What the commands on nodes share: checking a name, and the rough estimate a package loses when it gains a child.
 import { ModelError, element, type Effort, type Tree } from '../../tree.js';
+import { msg } from '../../../i18n/index.js';
 
 export const requireName = (name: string | null | undefined): string => {
   const s = (name ?? '').trim();
   if (!s) {
-    throw new ModelError('A name is required.');
+    throw new ModelError(msg.edit.nameRequired);
   }
   return s;
 };
