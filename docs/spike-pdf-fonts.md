@@ -14,7 +14,8 @@ Findings the print module must respect:
 3. **Use `font-weight="bold"` (or 700) in SVG text for PDF.** svg2pdf only maps `bold`/700 to the bold face, so the
    semibold (600) screen weight must be rendered as `bold` in the print SVG.
 4. **The SVG needs a `viewBox`**, otherwise the output is clipped to the width/height attributes.
-5. Fonts are not subset (about 200 KB per face per PDF); acceptable for v1.
+5. An earlier note here said fonts are not subset. They are: a PDF is much smaller than the faces it embeds (a 200 KB
+   face gave a 14 KB test PDF, a 5.7 MB Japanese one 283 KB).
 6. Poppler prints `Unknown character collection 'Adobe-Identity-H'` while rendering; harmless (missing CJK data).
 
 ## Print performance (Phase 6)

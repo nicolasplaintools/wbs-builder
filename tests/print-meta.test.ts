@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isoDate, pdfFileName, printHeading, unsupportedNames } from '../src/print/engine/meta/meta.js';
+import { fontRuns, needsJapanese } from '../src/print/engine/meta/coverage.js';
+import { GLYPHS } from '../src/print/engine/meta/glyphs.js';
 import { sample } from './helpers.js';
 
 test('file name is <project>-wbs-<yyyy-mm-dd>.pdf and safe for any file system', () => {
@@ -21,15 +23,26 @@ test('heading: project name, or the branch number, name and path', () => {
   assert.ok(b);
 });
 
-test('names outside the embedded Latin fonts are found before printing', () => {
+test('names outside the embedded fonts are found before printing', () => {
   const { tree, a, b1 } = sample();
   assert.deepEqual(unsupportedNames(tree), []);
   tree.nodes[a]!.name = 'Café “déjà vu” — 5 €';
   assert.deepEqual(unsupportedNames(tree), []);
   tree.nodes[b1]!.name = '漢字の設計';
   tree.nodes[a]!.name = 'Привет Ελλάδα'; // Cyrillic and Greek are in the fonts' glyph tables
-  assert.deepEqual(unsupportedNames(tree), ['漢字の設計']);
+  assert.deepEqual(unsupportedNames(tree), []); // Japanese is in Plex Sans JP
+  tree.nodes[b1]!.name = '한국어 설계';
+  assert.deepEqual(unsupportedNames(tree), ['한국어 설계']);
   tree.nodes[a]!.name = 'مرحبا 😀';
-  assert.deepEqual(unsupportedNames(tree).sort(), ['مرحبا 😀', '漢字の設計'].sort());
-  assert.deepEqual(unsupportedNames(tree, b1), ['漢字の設計']);
+  assert.deepEqual(unsupportedNames(tree).sort(), ['مرحبا 😀', '한국어 설계'].sort());
+  assert.deepEqual(unsupportedNames(tree, b1), ['한국어 설계']);
+});
+
+test('a text is cut into runs where the font changes, and only Japanese needs the Japanese font', () => {
+  assert.deepEqual(fontRuns('API の設計 v2', GLYPHS.node), [
+    { text: 'API ', japanese: false }, { text: 'の設計', japanese: true }, { text: ' v2', japanese: false }]);
+  assert.deepEqual(fontRuns('Café', GLYPHS.node), [{ text: 'Café', japanese: false }]);
+  assert.equal(needsJapanese('Café, Привет — 5 €'), false);
+  assert.equal(needsJapanese('Back end 設計'), true);
+  assert.equal(needsJapanese('한국어 😀'), false);
 });

@@ -8,8 +8,10 @@ import type { Tree, View } from '../../model/tree.js';
 import { progressHeading } from '../../present/progress-format.js';
 import { PLAN, PROG } from '../../model/vocab.js';
 import { riskRows } from '../engine/risk-rows.js';
+import { needsJapanese } from '../engine/meta/coverage.js';
 import { RiskPages } from './risk-pages.js';
-import { SANS, SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
+import { JAPANESE, SANS } from './pdf-text.js';
+import { SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
 import { FULL, LAND, PORT } from '../engine/words.js';
 
 const FONT_FILES = [
@@ -18,9 +20,16 @@ const FONT_FILES = [
   // jsPDF/svg2pdf must see the bold face registered by style alone, see docs/spike-pdf-fonts.md
   { family: SANS, style: 'bold', file: 'IBMPlexSans-SemiBold.ttf' },
 ];
+// about 5.7 MB each, so fetched only for a project that has Japanese in it
+const JAPANESE_FILES = [
+  { family: JAPANESE, style: 'normal', file: 'IBMPlexSansJP-Regular.ttf' },
+  { family: JAPANESE, style: 'bold', file: 'IBMPlexSansJP-SemiBold.ttf' },
+];
+const SCREEN_WEIGHTS = ['400', '600'];
 
-interface LoadedFont { family: string; style: string; file: string; data: string }
-let fontCache: Promise<LoadedFont[]> | null = null;
+type FontFile = (typeof FONT_FILES)[number];
+interface LoadedFont extends FontFile { data: string }
+const fontCache = new Map<string, Promise<LoadedFont>>();
 
 function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
@@ -31,17 +40,30 @@ function toBase64(buf: ArrayBuffer): string {
   return btoa(s);
 }
 
-function loadFonts(base: string): Promise<LoadedFont[]> {
-  fontCache ??= Promise.all(FONT_FILES.map(async (f) => {
-    const res = await fetch(new URL(base + f.file, document.baseURI));
-    if (!res.ok) {
-      throw new Error(`Could not load the font ${f.file} (${res.status}).`);
-    }
-    return { ...f, data: toBase64(await res.arrayBuffer()) };
-  })).catch((e) => {
-    fontCache = null; throw e;
+async function fetchFont(base: string, f: FontFile): Promise<LoadedFont> {
+  const res = await fetch(new URL(base + f.file, document.baseURI));
+  if (!res.ok) {
+    throw new Error(`Could not load the font ${f.file} (${res.status}).`);
+  }
+  return { ...f, data: toBase64(await res.arrayBuffer()) };
+}
+
+// a fetch that failed is tried again next time
+function loadFont(base: string, f: FontFile): Promise<LoadedFont> {
+  const cached = fontCache.get(f.file) ?? fetchFont(base, f).catch((e: unknown) => {
+    fontCache.delete(f.file);
+    throw e;
   });
-  return fontCache;
+  fontCache.set(f.file, cached);
+  return cached;
+}
+
+// the fonts to embed. Line breaks are measured with the screen's copy of the Japanese font, so that must be there too
+async function loadFonts(base: string, japanese: boolean): Promise<LoadedFont[]> {
+  if (japanese) {
+    await Promise.all(SCREEN_WEIGHTS.map((w) => document.fonts.load(`${w} 13px "IBM Plex Sans JP"`, '日')));
+  }
+  return Promise.all([...FONT_FILES, ...(japanese ? JAPANESE_FILES : [])].map((f) => loadFont(base, f)));
 }
 
 // -> { blob, sheets, timings }
@@ -124,7 +146,8 @@ export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; shee
     t[key] += performance.now() - t0;
   };
   let t0 = performance.now();
-  const fonts = await loadFonts(o.fontBase);
+  const japanese = needsJapanese(o.title + JSON.stringify([o.tree.nodes, o.tree.risks, o.tree.team]));
+  const fonts = await loadFonts(o.fontBase, japanese);
   clock('fonts', t0);
   const sheet = sheetContext(o, fonts, clock);
   await drawSheets(sheet, o, clock);

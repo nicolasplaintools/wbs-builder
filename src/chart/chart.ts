@@ -175,6 +175,14 @@ class ChartView {
     this.notify();
   }
 
+  // every node again, for when a font has arrived and names wrap differently
+  redraw(): void {
+    for (const view of this.nodeViews.values()) {
+      view.sig = '';
+    }
+    this.refresh();
+  }
+
   private setSelected(id: string | null): void {
     this.selectedId = id;
     if (id) {

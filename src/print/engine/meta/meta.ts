@@ -1,6 +1,7 @@
 // Small print helpers that the page needs before the (lazy) PDF module is loaded.
 import { codes } from '../../../model/numbering.js';
 import { node, parentOf, type Tree, type View } from '../../../model/tree.js';
+import { missing } from './coverage.js';
 import { GLYPHS } from './glyphs.js';
 import { ELEM, PLAN, PROG } from '../../../model/vocab.js';
 
@@ -46,29 +47,9 @@ export function printHeading(tree: Tree, rootId: string): string {
   return `${label(rootId)}, in ${path.join(' › ')}`;
 }
 
-// A name is flagged when a character is missing from the font that will draw it, read from that font's own glyph table
-// (never guessed from the Unicode script): node text uses Plex Sans Condensed, the sheet header Plex Sans SemiBold.
-const covers = (ranges: [number, number][], cp: number): boolean => {
-  let lo = 0;
-  let hi = ranges.length - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (cp < ranges[mid][0]) {
-      hi = mid - 1;
-    }
-    else if (cp > ranges[mid][1]) {
-      lo = mid + 1;
-    }
-    else {
-      return true;
-    }
-  }
-  return false;
-};
-const missing = (text: string, ranges: [number, number][]): boolean => [...text].some((ch) => ch.codePointAt(0)! >= 32
-  && !covers(ranges, ch.codePointAt(0)!));
-
-// the names in the subtree that the node font cannot draw
+// A name is flagged when a character is missing from the fonts that will draw it: node text uses Plex Sans Condensed,
+// the sheet header Plex Sans SemiBold, and both fall back to Plex Sans JP.
+// the names in the subtree that the node fonts cannot draw
 function missingBelow(tree: Tree, rootId: string): string[] {
   const out: string[] = [];
   const walk = (id: string): void => {
@@ -84,7 +65,7 @@ function missingBelow(tree: Tree, rootId: string): string[] {
   return out;
 }
 
-// the names on the path to the root that the header font cannot draw: the header spells these
+// the names on the path to the root that the header fonts cannot draw: the header spells these
 function missingInHeader(tree: Tree, rootId: string): string[] {
   const out: string[] = [];
   for (let p: string | null = rootId; p; p = parentOf(tree, p)) {

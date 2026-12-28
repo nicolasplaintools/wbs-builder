@@ -69,6 +69,10 @@ scripts/       build, browser tests (e2e, monkey), font and contrast tools
 
 Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and tsx all resolve them to the `.ts` file. `public/theme-init.js` stays plain JavaScript because the browser loads it as is.
 
+## Japanese and other scripts
+
+Names can be written in Japanese; the interface is in English. Lines break between words and keep punctuation off the wrong end of a line. Plex Sans JP is fetched only for a project that has Japanese in it: a WOFF2 of about 1.1 MB per weight for the screen, and a TTF of about 2.4 MB per weight when a PDF is made. The TTF and licence files are unmodified from Google Fonts (`google/fonts` at `d50d12f162ef`, `ofl/ibmplexsansjp`); the WOFF2 files are those TTFs compressed with `wawoff2`. This copy has fewer characters than IBM's own release (6,852 kanji against 13,412) and includes all the kanji of JIS X 0208. The print panel warns about names with characters that no embedded font has. After changing a font, run `tsx scripts/glyph-coverage.ts`.
+
 ## Develop
 
 ```

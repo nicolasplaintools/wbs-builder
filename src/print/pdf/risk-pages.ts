@@ -2,9 +2,11 @@
 // with its score and level in words (the PDF is black and white), wrapped text, and the header row repeated on every
 // page. Closed and mitigated risks are printed in gray.
 import { OPEN } from '../../model/vocab.js';
+import { wrapText } from '../../present/text.js';
 import type { PrintRisk } from '../engine/risk-rows.js';
 import { MARGIN_MM } from '../engine/tiling.js';
-import { SANS, type SheetCtx } from './sheet-painter.js';
+import { PdfText, SANS } from './pdf-text.js';
+import type { SheetCtx } from './sheet-painter.js';
 
 type Page = Pick<SheetCtx, 'doc' | 'size' | 'orientation' | 'title' | 'date'>;
 
@@ -38,8 +40,10 @@ export class RiskPages {
   private readonly cols: Column[];
   private y = TABLE_Y;
   private pages = 0;
+  private readonly text: PdfText;
 
   constructor(private readonly c: Page) {
+    this.text = new PdfText(c.doc);
     this.cols = columns(c.size.w - 2 * MARGIN_MM);
   }
 
@@ -66,9 +70,8 @@ export class RiskPages {
   private drawHeader(): void {
     const { doc, size, title, date } = this.c;
     doc.setTextColor(0);
-    doc.setFont(SANS, 'bold');
     doc.setFontSize(9);
-    doc.text(title, MARGIN_MM, 6.5, { maxWidth: size.w - 2 * MARGIN_MM - 40 });
+    this.text.draw(this.text.cut(title, size.w - 2 * MARGIN_MM - 40, 'bold'), MARGIN_MM, 6.5, { face: 'bold' });
     doc.setFont(SANS, 'normal');
     doc.setFontSize(8);
     doc.text(`Risks · ${date}`, size.w - MARGIN_MM, 6.5, { align: 'right' });
@@ -93,10 +96,10 @@ export class RiskPages {
 
   // the lines of each cell, wrapped to its column
   private cells(r: PrintRisk): string[][] {
-    const { doc } = this.c;
-    doc.setFont(SANS, 'normal');
-    doc.setFontSize(FONT_PT);
-    return this.cols.map((col) => doc.splitTextToSize(col.text(r), col.w - 2 * PAD_MM) as string[]);
+    this.c.doc.setFontSize(FONT_PT);
+    const measure = (s: string): number => this.text.width(s, 'regular');
+    return this.cols.map((col) => col.text(r).split('\n')
+      .flatMap((line) => wrapText(line, col.w - 2 * PAD_MM, measure)));
   }
 
   private drawRow(r: PrintRisk): void {
@@ -106,12 +109,13 @@ export class RiskPages {
     if (this.y + height > size.h - MARGIN_MM) {
       this.newPage();
     }
-    doc.setFont(SANS, 'normal');
     doc.setFontSize(FONT_PT);
     doc.setTextColor(r.status === OPEN ? 0 : GRAY);
     let x = MARGIN_MM;
     cells.forEach((lines, i) => {
-      doc.text(lines, x + PAD_MM, this.y + LINE_MM - 0.8);
+      lines.forEach((line, n) => {
+        this.text.draw(line, x + PAD_MM, this.y + LINE_MM - 0.8 + n * LINE_MM, { face: 'regular' });
+      });
       x += this.cols[i].w;
     });
     this.y += height;

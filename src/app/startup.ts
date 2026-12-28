@@ -89,18 +89,29 @@ async function loadProject(app: App): Promise<void> {
 }
 
 // names wrap with the real font once it is loaded
-function redrawWithFonts(app: App): void {
+function redrawWithFonts(app: App, mayFit = true): void {
   // the project may not be loaded yet
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (app.tree) {
     app.render();
-    if (!app.chart.touched) {
+    if (mayFit && !app.chart.touched) {
       app.chart.fit();
     }
   }
 }
 
+// The Japanese font arrives when a name first needs it, which may be any time. After an edit the view stays put.
+function redrawOnJapanese(app: App): void {
+  document.fonts.addEventListener('loadingdone', (e) => {
+    if (e.fontfaces.some((f) => f.family.includes('Plex Sans JP'))) {
+      app.chart.redraw(); // render() alone leaves a node as drawn when only its line breaks would differ
+      redrawWithFonts(app, !app.history.canUndo);
+    }
+  });
+}
+
 export async function start(app: App): Promise<void> {
+  redrawOnJapanese(app);
   const fontsReady = loadFonts();
   await loadProject(app);
   void fontsReady.then(() => redrawWithFonts(app));

@@ -94,8 +94,8 @@ function assertWellFormed(svg: string, where: string): void {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const drawable = (cp: number, ranges: [number, number][]) => ranges.some(([a, b]) => cp >= a && cp <= b);
-const lacks = (name: string, ranges: [number, number][]) =>
-  [...name].some((ch) => ch.codePointAt(0)! >= 32 && !drawable(ch.codePointAt(0)!, ranges));
+const lacks = (name: string, ranges: [number, number][]) => [...name].some((ch) => ch.codePointAt(0)! >= 32
+  && !drawable(ch.codePointAt(0)!, ranges) && !drawable(ch.codePointAt(0)!, GLYPHS.japanese));
 const undrawable = (name: string) => lacks(name, GLYPHS.node);
 const undrawableInTitle = (name: string) => lacks(name, GLYPHS.title);
 

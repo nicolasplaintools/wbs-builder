@@ -76,5 +76,8 @@ for (const p of pkgs) {
     parts.push('='.repeat(78), `${p.name} ${p.version} (${p.license})`, '='.repeat(78), '', texts(p), '');
   }
 }
+// Plex Sans JP is not installed as a package: its licence sits beside the font files
+parts.push('='.repeat(78), 'IBM Plex Sans JP, Google Fonts copy (OFL-1.1)', '='.repeat(78), '',
+  readFileSync('public/fonts/IBMPlexSansJP-LICENSE.txt', 'utf8').trim(), '');
 writeFileSync('public/THIRD-PARTY-NOTICES.txt', `${parts.join('\n')}\n`);
 console.log(`${seen.size} packages: ${[...seen].join(', ')}`);

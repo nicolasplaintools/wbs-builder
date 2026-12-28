@@ -1,6 +1,6 @@
 // Browser cases (print) from the "Test spec: WBS builder" doc. Run with `npm run e2e [-- ID-prefix]`.
-import { readFileSync } from 'node:fs';
-import { t, eq, ok } from './harness.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { t, eq, ok, type App } from './harness.js';
 
 await t('PRT-01/02 whole chart first; branch shows only that subtree; close restores zoom and pan', async (go) => {
   const a = await go();
@@ -130,23 +130,82 @@ await t('TIL-08 a very large sheet count is warned about with the count, and gen
     ok(await a.page.locator('.print-panel button[type=submit]').isEnabled(), 'Create PDF stays disabled');
   });
 
-await t('PDF-06 kanji names: the dialog warns, the PDF is still made with every sheet', async (go) => {
-  const a = await go();
-  const outline = ['日本語プロジェクト', '  要件定義', '    - 利害関係者への聞き取り | 4pd', '    - 現状分析 | 2pd',
-    '  設計', '    - 画面設計 | 3pd', '  Latin only', '    - plain | 1pd'].join('\n');
-  await a.page.setInputFiles('#file', { name: 'kanji.txt', mimeType: 'text/plain', buffer: Buffer.from(outline) });
-  await a.page.waitForSelector('.node:has-text("要件定義")', { state: 'attached' });
-  await a.page.click('#print');
-  const warn = (await a.page.textContent('.print-warnings'))!;
-  ok(/\d+ names? \([^)]*日本語プロジェクト[^)]*\) use characters the PDF fonts do not have/.test(warn), `warning: ${warn}`);
-  ok(!warn.includes('Latin only'), 'a printable name was flagged');
-  const summary = (await a.page.textContent('.print-summary'))!;
+const printed = async (a: App): Promise<Buffer> => {
   const [dl] = await Promise.all([a.page.waitForEvent('download', { timeout: 30000 }),
     a.page.click('.print-panel button[type=submit]')]);
-  const pdf = readFileSync((await dl.path()), 'latin1');
+  return readFileSync(await dl.path());
+};
+
+await t('PDF-06 names no font can draw: the dialog warns, the PDF is still made with every sheet', async (go) => {
+  const a = await go();
+  const outline = ['한국어 프로젝트', '  요구 사항', '    - 현황 분석 | 2pd', '  Latin only', '    - plain | 1pd'].join('\n');
+  await a.page.setInputFiles('#file', { name: 'ko.txt', mimeType: 'text/plain', buffer: Buffer.from(outline) });
+  await a.page.waitForSelector('.node:has-text("요구")', { state: 'attached' });
+  await a.page.click('#print');
+  const warn = (await a.page.textContent('.print-warnings'))!;
+  ok(/\d+ names? \([^)]*한국어 프로젝트[^)]*\) use characters the PDF fonts do not have/.test(warn), `warning: ${warn}`);
+  ok(!warn.includes('Latin only'), 'a printable name was flagged');
+  const summary = (await a.page.textContent('.print-summary'))!;
+  const pdf = (await printed(a)).toString('latin1');
   ok(/^%PDF/.test(pdf), 'not a pdf');
   eq((pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length, Number(/^(\d+) sheet/.exec(summary)![1]), summary);
   ok(!/Could not create/.test((await a.page.textContent('.print-status'))!), 'the PDF failed');
+});
+
+await t('JPN-01 Japanese names: the font arrives, lines stay in their boxes, the PDF has the text', async (go) => {
+  const a = await go();
+  const fetched: string[] = [];
+  a.page.on('request', (r) => fetched.push(r.url()));
+  const long = '利害関係者への聞き取り調査と現状の業務分析をまとめて、要件定義書（初版）を作成する。';
+  const outline = ['ウェブサイト刷新', '  要件定義', `    - ${long} | 4pd`, '    - API の設計 | 2pd'].join('\n');
+  await a.page.setInputFiles('#file', { name: 'ja.txt', mimeType: 'text/plain', buffer: Buffer.from(outline) });
+  await a.page.waitForSelector('.node:has-text("要件定義")', { state: 'attached' });
+  await a.page.waitForFunction(() => [...document.fonts].some((f) => f.family.includes('JP') && f.status === 'loaded'));
+  await a.page.waitForTimeout(300);
+  const spill = await a.page.$$eval('.node', (nodes) => nodes.flatMap((n) => {
+    const box = n.querySelector('.n-rect')!.getBoundingClientRect();
+    return [...n.querySelectorAll('.name')].filter((t) => t.getBoundingClientRect().right > box.right + 1)
+      .map((t) => t.textContent);
+  }));
+  eq(spill, [], 'text outside its box');
+  ok(!fetched.some((u) => u.endsWith('.ttf')), 'the PDF fonts were fetched before printing');
+  await a.page.click('#print');
+  eq(await a.page.locator('.print-warnings', { hasText: 'do not have' }).count(), 0, 'warned about Japanese');
+  const pdf = await printed(a);
+  ok(pdf.toString('latin1').includes('PlexJP'), 'the Japanese font is not embedded');
+  ok(pdf.length < 2_000_000, `the PDF is ${pdf.length} bytes`);
+  if (process.env['KEEP_PDF']) {
+    writeFileSync(process.env['KEEP_PDF'], pdf);
+  }
+});
+
+await t('JPN-03 an English project never fetches the Japanese font, after an edit either', async (go) => {
+  const a = await go();
+  const fetched: string[] = [];
+  a.page.on('request', (r) => fetched.push(r.url()));
+  await a.click('Back end');
+  await a.page.keyboard.press('F2');
+  await a.page.keyboard.type('Server');
+  await a.page.keyboard.press('Enter');
+  await a.page.waitForFunction(() => /Unsaved/.test(document.querySelector('#dirty')!.textContent));
+  await a.page.waitForTimeout(1000);
+  eq(fetched.filter((u) => u.includes('PlexSansJP')), [], 'fetched for no Japanese text');
+});
+
+await t('JPN-02 Escape while Japanese input is composing does not cancel the form', async (go) => {
+  const a = await go();
+  await a.click('Back end');
+  await a.page.keyboard.press('F2');
+  const escape = (isComposing: boolean) => a.page.evaluate((composing) => {
+    document.querySelector('.node-form input[name=name]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: composing }));
+  }, isComposing);
+  await a.page.fill('.node-form input[name=name]', 'バック');
+  await escape(true);
+  eq(await a.page.inputValue('.node-form input[name=name]'), 'バック', 'the typed text was thrown away');
+  await escape(false);
+  ok((await a.page.locator('.node-form input[name=name]').count()) === 0
+    || (await a.page.inputValue('.node-form input[name=name]')) === 'Back end', 'a plain Escape no longer cancels');
 });
 
 await t('PRT-02 branch PDF has the header path', async (go) => {

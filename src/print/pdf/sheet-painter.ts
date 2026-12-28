@@ -2,10 +2,11 @@
 import type { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
 import type { progressHeading } from '../../present/progress-format.js';
-import { FONT, tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } from '../engine/drawing/svg.js';
+import { tileSvg, tileTexts, type PrintModel, type PrintText, type Rect } from '../engine/drawing/svg.js';
 import { MARGIN_MM, rowLetter, type Plan, type Size, type Tile } from '../engine/tiling.js';
+import { PdfText, SANS, type Align } from './pdf-text.js';
 
-export const SANS = 'PlexSans';
+const ALIGN: Record<PrintText['anchor'], Align> = { start: 'left', middle: 'center', end: 'right' };
 const LEGEND_R = 1.3; // radius of the status marks in the legend, mm
 
 export interface SheetCtx {
@@ -16,7 +17,11 @@ export interface SheetCtx {
 export type Clock = (key: string, t0: number) => void;
 
 export class SheetPainter {
-  constructor(private readonly c: SheetCtx, private readonly clock: Clock) {}
+  private readonly text: PdfText;
+
+  constructor(private readonly c: SheetCtx, private readonly clock: Clock) {
+    this.text = new PdfText(c.doc);
+  }
 
   // one sheet: furniture, the shapes through svg2pdf, then the texts
   async drawSheet(i: number): Promise<void> {
@@ -63,14 +68,9 @@ export class SheetPainter {
   private drawHeader(t: Tile): void {
     const { doc, size } = this.c;
     const M = MARGIN_MM;
-    doc.setFont(SANS, 'bold');
     doc.setFontSize(9);
     const room = size.w - 2 * M - 62;
-    let title = this.c.title;
-    while (title.length > 4 && doc.getTextWidth(title) > room) {
-      title = title.slice(0, -2);
-    }
-    doc.text(title === this.c.title ? title : title.trimEnd() + '…', M, 6.5);
+    this.text.draw(this.text.cut(this.c.title, room, 'bold'), M, 6.5, { face: 'bold' });
     doc.setFont(SANS, 'normal');
     doc.setFontSize(8);
     doc.text(`Sheet ${t.label} · ${this.c.date}`, size.w - M, 6.5, { align: 'right' });
@@ -180,7 +180,6 @@ export class SheetPainter {
     doc.rect(MARGIN_MM, MARGIN_MM, pl.printable.w, pl.printable.h, null);
     doc.clip();
     doc.discardPath();
-    doc.setFont(FONT, 'normal');
     let lastSize = 0;
     let lastFill = '';
     for (const t of texts) {
@@ -194,7 +193,7 @@ export class SheetPainter {
       }
       const x = MARGIN_MM + (t.x - world.x) * k;
       const y = MARGIN_MM + (t.y - world.y) * k;
-      doc.text(t.str, x, y, t.anchor === 'start' ? undefined : { align: t.anchor === 'end' ? 'right' : 'center' });
+      this.text.draw(t.str, x, y, { face: 'node', align: ALIGN[t.anchor] });
     }
     doc.restoreGraphicsState();
   }
