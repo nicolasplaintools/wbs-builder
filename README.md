@@ -39,7 +39,7 @@ The **Progress** view records actual and remaining effort per activity; an activ
 
 - **Markers**: a yellow `+N` pill marks effort beyond the plan, a green `−N` pill effort saved against it. An activity shows one of the two; a package adds up the overruns and the savings of its activities separately (`+3 −1`), so a package that ends on plan can still show both.
 - **Node panel**: the forecast line adds `+N over plan` and `−N under plan`.
-- **Toolbar summary and PDF heading**: `Project 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan`.
+- **Status bar summary and PDF heading**: `Project 73% · Forecast 45.5 pd · +4.5 over plan · −2 under plan`.
 - **PDF and accessibility**: the PDF draws the same pills in gray; the accessible label of a box says "3 person-days over plan, 1 person-day under plan".
 
 ## Team
@@ -54,7 +54,7 @@ The project can have a team: members with a name and an optional role. Any node 
 ## Layout
 
 ```
-src/i18n/      every text of the interface and the PDF, one folder per language (en/, ja/)
+src/i18n/      every text of the interface and the PDF, one folder per language (en/, ja/, es/, pt/)
 src/model/     tree, numbering, levels, risks, team; edit-commands/ (commands, undo; risks/, team/), calc/ (effort, roll-up, progress, risk)
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
@@ -72,9 +72,9 @@ Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and t
 
 ## Languages
 
-The interface and the PDF are in English or Japanese. It follows the browser's language; the `EN | 日本語` pair in the top right corner shows the current language and switches, and the choice is remembered in this browser, not in project files. Switching reloads the page: the project is kept, the undo history is not, and the next Save asks for the file again, so it asks first when there is something to lose. Saved files hold the same English words in both languages. Effort fields and text outlines accept full-width digits, and outlines accept `人日` and `人時`. The AI prompt and the JSON Schema are in English; the prompt asks for names in the language of the description.
+The interface and the PDF are in English, Japanese, Spanish or Brazilian Portuguese. The first visit follows the browser's language (any Portuguese gets the Brazilian one); the menu in the top right corner switches, and the choice is remembered in this browser, not in project files. Switching reloads the page: the project is kept, the undo history is not, and the next Save asks for the file again, so it asks first when there is something to lose. Saved files hold the same English words in every language. Spanish and Portuguese write decimals with a comma; effort fields and text outlines accept a comma or a point, and full-width digits. Outlines accept the unit words of each language. The AI prompt and the JSON Schema are in English; the prompt asks for names in the language of the description.
 
-Texts live in `src/i18n/`. `en/` defines the shape and `ja/` is typed against it, so a missing Japanese text fails `npm run typecheck`. Text written in `index.html` is replaced through its `data-t` key (`en/page.ts`). Browser case `JPN-04` opens each panel in Japanese and fails on leftover English. A third language would need its own folder and a place in `Lang`, and the switch, which toggles between two, would have to become a list.
+Texts live in `src/i18n/`. `en/` defines the shape and every other language is typed against it, so a missing text fails `npm run typecheck`, and a test fails on a text left in English. Text written in `index.html` is replaced through its `data-t` key (`en/page.ts`). Browser cases `JPN-04`, `ES-01` and `PT-01` open each panel and fail on leftover English. A new language is a folder of texts, an entry in `LANGUAGES` and in `WORDS` (`src/i18n/index.ts`), and its unit words in `src/files/formats/outline.ts`.
 
 ## Japanese and other scripts
 

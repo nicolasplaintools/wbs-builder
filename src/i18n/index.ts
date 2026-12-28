@@ -1,18 +1,22 @@
 // The words of the user interface, in the language in use. Read `msg` where the text is made, never at module level,
 // so that the language can be set before anything is shown.
 import { en, type Messages } from './en/index.js';
+import { es } from './es/index.js';
 import { ja } from './ja/index.js';
+import { pt } from './pt/index.js';
 
 export type { Messages };
 // every language on offer, each named in itself, with the tag the page takes
 export const LANGUAGES = [
   { id: 'en', name: 'English', tag: 'en' },
   { id: 'ja', name: '日本語', tag: 'ja' },
+  { id: 'es', name: 'Español', tag: 'es' },
+  { id: 'pt', name: 'Português', tag: 'pt-BR' }, // Brazilian
 ] as const;
 export type Lang = (typeof LANGUAGES)[number]['id'];
 
 export const LANG_KEY = 'wbs-builder-lang'; // the choice made in the toolbar, kept in this browser
-const WORDS: Record<Lang, Messages> = { en, ja };
+const WORDS: Record<Lang, Messages> = { en, ja, es, pt };
 
 const isLang = (id: unknown): id is Lang => LANGUAGES.some((l) => l.id === id);
 

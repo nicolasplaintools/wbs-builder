@@ -7,10 +7,15 @@ import { attach, childMode, cleanName, element, makeActivity, makeElement, node,
 import { ACT, PD, PLAN } from '../../model/vocab.js';
 import { msg } from '../../i18n/index.js';
 
-const EFFORT = /^(\d+(?:[.,]\d+)?)\s*(person-hours?|person-days?|ph|pd|人時|人日)$/i;
-const UNIT_OF: Record<string,
-  Unit> = { ph: 'ph', pd: 'pd', 'person-hour': 'ph', 'person-hours': 'ph', 'person-day': 'pd', 'person-days': 'pd',
-    人時: 'ph', 人日: 'pd' };
+// the words for the two units, in every language of the interface
+const UNIT_OF: Record<string, Unit> = {
+  ph: 'ph', pd: 'pd', 'person-hour': 'ph', 'person-hours': 'ph', 'person-day': 'pd', 'person-days': 'pd',
+  人時: 'ph', 人日: 'pd',
+  hp: 'ph', dp: 'pd', 'hora-persona': 'ph', 'horas-persona': 'ph', 'día-persona': 'pd', 'días-persona': 'pd',
+  'dia-persona': 'pd', 'dias-persona': 'pd', // the accent left out
+  'pessoa-hora': 'ph', 'pessoas-hora': 'ph', 'pessoa-dia': 'pd', 'pessoas-dia': 'pd',
+};
+const EFFORT = new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${Object.keys(UNIT_OF).join('|')})$`, 'i');
 const LONG: Record<Unit, string> = { ph: 'person-hours', pd: 'person-days' };
 
 // -> { tree, errors: [{ line, message }] }; tree is null when there are errors

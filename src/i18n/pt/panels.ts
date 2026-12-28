@@ -1,0 +1,163 @@
+// Brazilian Portuguese: the chart, the panels at its side and the messages of the app.
+import type * as En from '../en/panels.js';
+import { count } from './common.js';
+
+export const chart: typeof En.chart = {
+  label: 'Diagrama da EAP',
+  incompleteBelow: 'falta esforço abaixo',
+  roughEstimate: 'estimativa aproximada',
+  includesRough: 'inclui estimativas aproximadas',
+  responsible: (name) => `responsável ${name}`,
+  exposure: (score, level) => `exposição a risco ${score} (${level})`,
+  openRisks: (score, level) => `Abrir os riscos, exposição ${score} (${level})`,
+  riskTip: (score, level) =>
+    `Exposição a risco ${score} (${level}): o maior risco aberto aqui e abaixo. Clique para abrir os riscos.`,
+  incompleteWhy: 'Falta esforço abaixo: atividades sem estimativa (contam como 0) ou pacotes sem atividades',
+};
+
+export const node: typeof En.node = {
+  title: (code) => `Nó ${code}`,
+  project: 'Projeto',
+  closePanel: 'Fechar o painel do nó',
+  details: 'Detalhes',
+  form: 'Editar nó',
+  hintElement: 'Entrega, nomeada com um substantivo (ex.: “Manual do usuário”)',
+  hintActivity: 'Ação, verbo + substantivo (ex.: “Projetar a API”)',
+  value: (label) => `Valor de ${label}`,
+  unit: (label) => `Unidade de ${label}`,
+  editPlan: 'Editar o plano',
+  editPlanTitle: 'Alterar o esforço planejado',
+  planned: 'Planejado',
+  effort: 'Esforço',
+  rough: 'Estimativa aproximada',
+  actual: 'Real',
+  remaining: 'Restante',
+  actualValue: 'Valor real',
+  remainingValue: 'Valor restante',
+  auto: 'auto',
+  autoTitle: 'Calculado a partir do plano e do esforço real',
+  clearProgress: 'Limpar progresso',
+  clearProgressTitle: 'Esquecer o esforço real e o restante',
+  actions: 'Ações',
+  actionsGroup: 'Ações do nó',
+  addPackage: '+ Pacote',
+  addPackageTitle: 'Adicionar pacote filho (Insert)',
+  addActivity: '+ Atividade',
+  addActivityTitle: 'Adicionar atividade (Shift+Insert)',
+  reopen: 'Reabrir',
+  reopenTitle: 'Reabrir (D)',
+  markDone: 'Concluir',
+  markDoneTitle: 'Marcar como concluído (D)',
+  printBranch: 'Imprimir ramo',
+  printBranchTitle: 'Imprimir este ramo em PDF',
+  deleteTitle: 'Excluir (Delete)',
+  allDone: 'Tudo o que está abaixo já foi concluído.',
+  markDoneQuestion: (n) => `Marcar ${count(n, 'atividade como concluída', 'atividades como concluídas')}?`,
+  deleteQuestion: (name, nodes, total) =>
+    `Excluir “${name}”? Junto vão ${count(nodes, 'nó', 'nós')} e ${total}.`,
+  recorded: (total) => ` Inclui ${total} de trabalho registrado.`,
+};
+
+export const confirm: typeof En.confirm = {
+  label: 'Confirmar',
+  undoHint: 'Você pode recuperar com Desfazer.',
+};
+
+export const risk: typeof En.risk = {
+  register: 'Riscos',
+  ofNode: 'Riscos deste nó',
+  add: 'Adicionar risco',
+  addToNode: 'Adicionar um risco a este nó',
+  addToSelected: 'Adicionar um risco ao nó selecionado',
+  noneOnNode: 'Este nó não tem riscos.',
+  none: 'Ainda não há riscos.',
+  newOn: (code, name) => `Novo risco em ${code} ${name}`,
+  editHeading: 'Editar risco',
+  editNamed: (title) => `Editar o risco ${title}`,
+  deleteNamed: (title) => `Excluir o risco ${title}`,
+  deleteQuestion: (title) => `Excluir o risco “${title}”?`,
+  row: (title, score, level, status) => `${title}, pontuação ${score} ${level}, ${status}`,
+  onNode: (row, code) => `${row}, em ${code}`,
+  showNode: 'Mostrar o nó no diagrama',
+  sortBy: 'Ordenar os riscos por',
+  byScore: 'Pontuação',
+  byNode: 'Nó',
+  byStatus: 'Situação',
+  close: 'Fechar riscos',
+  title: 'Título',
+  probability: 'Probabilidade',
+  impact: 'Impacto',
+  status: 'Situação',
+  response: 'Resposta',
+  responseLabel: 'Resposta (o que se faz a respeito)',
+  owner: 'Responsável',
+  noTeam: 'Ainda não há equipe: adicione membros com o botão de equipe na barra.',
+  followHint: 'Clique em outro nó do diagrama para atribuir o risco a ele.',
+  needsTitle: 'Um risco precisa de um título.',
+  rating: ['muito baixo', 'baixo', 'médio', 'alto', 'muito alto'],
+};
+
+export const team: typeof En.team = {
+  add: 'Adicionar membro',
+  addTitle: 'Adicionar um membro à equipe',
+  close: 'Fechar equipe',
+  responsibleFor: 'Responsável pelo nó selecionado',
+  empty: 'A equipe ainda não tem membros.',
+  target: (code, name) => `Responsável por ${code} ${name}`,
+  noTarget: 'Selecione um nó no diagrama para indicar quem é responsável.',
+  member: (name, role) => `${name} (${role})`,
+  nodes: (n) => count(n, 'nó', 'nós'),
+  risks: (n) => count(n, 'risco', 'riscos'),
+  nothing: 'nada atribuído',
+  editNamed: (name) => `Editar ${name}`,
+  removeNamed: (name) => `Remover ${name} da equipe`,
+  remove: 'Remover',
+  removeQuestion: (name) => `Remover “${name}” da equipe?`,
+  lose: (nodes, risks) => {
+    const lost = [nodes ? count(nodes, 'nó', 'nós') : '', risks ? count(risks, 'risco', 'riscos') : '']
+      .filter(Boolean);
+    return `Ficam sem responsável: ${lost.join(' e ')}. Desfazer recupera tudo.`;
+  },
+  role: 'Função (opcional)',
+  editHeading: 'Editar membro da equipe',
+  newHeading: 'Novo membro da equipe',
+  addToTeam: 'Adicionar à equipe',
+  needsName: 'Um membro da equipe precisa de um nome.',
+};
+
+export const settings: typeof En.settings = {
+  heading: 'Configurações do projeto',
+  close: 'Fechar configurações',
+  hours: 'Horas por pessoa-dia',
+  unit: 'Mostrar totais em',
+  activities: ' Mostrar atividades',
+};
+
+export const app: typeof En.app = {
+  emptyTitle: 'Comece sua decomposição',
+  emptyText: ['Selecione uma caixa e escolha ', '+ Pacote', ' ou ', '+ Atividade',
+    ' (ou pressione Insert). Clique duas vezes em um nome para renomear.'],
+  levels: (shown, all) => `Níveis ${shown} de ${all}`,
+  zoom: (percent) => `${percent}, redefinir o zoom para 100%`,
+  saved: (time) => `Salvo neste navegador ${time}`,
+  notSaved: 'Não foi salvo neste navegador: salve em um arquivo',
+  restored: (time) => `Recuperado deste navegador ${time}`,
+  unsaved: '● Alterações não salvas em arquivo',
+  cut: 'Recortado. Selecione o novo pai e pressione Ctrl/Cmd+V.',
+  actualAssumed: (effort) => `Real igualado ao planejado: ${effort}.`,
+  backupHint: 'Seu trabalho fica guardado só neste navegador. Salve em um arquivo para ter uma cópia.',
+  saveToFile: 'Salvar em arquivo',
+  gotIt: 'Entendi',
+  replaceQuestion: 'Isso substitui o projeto, que tem alterações não salvas em arquivo.',
+  replace: 'Substituir',
+  newWbs: 'Nova EAP:',
+  projectName: 'Nome do projeto',
+  create: 'Criar',
+  copied: (what) => `${what} copiado para a área de transferência.`,
+  copyRefused: (what) => `Não foi possível copiar ${what}: o navegador negou o acesso à área de transferência.`,
+  aiPrompt: 'Instruções para IA',
+  aiSchema: 'JSON Schema',
+  switchQuestion: 'Mudar de idioma recarrega a página. O projeto é mantido, mas o histórico de Desfazer se perde '
+    + 'e o próximo Salvar pedirá o arquivo outra vez.',
+  switchNow: 'Mudar idioma',
+};

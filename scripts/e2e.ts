@@ -15,6 +15,7 @@ import './e2e/team.js';
 import './e2e/node-panel.js';
 import './e2e/journey.js';
 import './e2e/japanese.js';
+import './e2e/spanish-portuguese.js';
 
 await browser.close();
 server.close();
