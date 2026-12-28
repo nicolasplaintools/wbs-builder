@@ -1,4 +1,4 @@
-// The EN / 日本語 switch in the toolbar. The choice is kept in this browser and the page reloads to show it, which
+// The EN / 日本語 switch at the top right. The choice is kept in this browser and the page reloads to show it, which
 // drops the undo history, so it asks first when there is something to lose.
 import { LANG_KEY, lang, msg } from '../i18n/index.js';
 import { byId as $ } from '../ui/dom.js';
