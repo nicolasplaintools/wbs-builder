@@ -49,6 +49,11 @@ export class NodeForm {
     return this.dirty;
   }
 
+  // the node shown was just added and has not been applied yet
+  get adding(): boolean {
+    return this.fresh;
+  }
+
   // shows the node; the fields are rebuilt only when what they show has changed, so typing is not lost
   show(id: string, { force = false, fresh = false } = {}): void {
     const t = this.deps.getTree();

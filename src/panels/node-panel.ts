@@ -41,7 +41,10 @@ export class NodePanel {
     private readonly handlers: NodePanelHandlers) {
     const getTree = handlers.getTree;
     this.form = new NodeForm({ getTree, apply: handlers.onApply, clearProgress: handlers.onClearProgress,
-      discardNew: handlers.onDiscardNew, finished: () => chart.focus() });
+      discardNew: handlers.onDiscardNew, finished: () => {
+        this.syncActions();
+        chart.focus();
+      } });
     this.el.replaceChildren(h('div', { class: 'side-head' }, this.title, this.close), this.form.el);
     this.confirm = new ConfirmPopup(this.el.parentElement ?? this.el); // not inside the panel: it may be hidden
     this.actions = new NodeActions(handlers, this.confirm);
@@ -110,6 +113,7 @@ export class NodePanel {
     this.dismissed = false;
     this.update();
     this.form.show(id, { force: true, fresh });
+    this.syncActions();
     this.form.focusFirst();
   }
 
@@ -150,11 +154,17 @@ export class NodePanel {
     }
   }
 
+  // a node still being added has nothing to act on yet: Cancel already removes it
+  private syncActions(): void {
+    this.actions.el.hidden = this.form.adding;
+  }
+
   private showNode(id: string): void {
     const code = codes(this.handlers.getTree()).get(id);
     this.title.textContent = code ? `Node ${code}` : 'Project';
     this.form.show(id);
     this.actions.refresh(id);
+    this.syncActions();
     this.responsible.refresh(id);
     this.risks.refresh(id);
   }

@@ -47,6 +47,7 @@ await t('NOD-03 a node just added: the name is selected; Escape removes it, Ente
   await a.page.click('#node .node-actions button:text-is("+ Activity")');
   eq(await a.page.evaluate(() => document.activeElement?.getAttribute('name')), 'name', 'name not focused');
   eq(await a.count(), before + 1, 'activity not added');
+  ok(!(await a.page.locator('#node .node-actions').isVisible()), 'actions offered for a node still being added');
   await a.page.keyboard.press('Escape');
   eq(await a.count(), before, 'Escape kept the new node');
   await a.click('Back end');
@@ -54,6 +55,7 @@ await t('NOD-03 a node just added: the name is selected; Escape removes it, Ente
   await a.page.keyboard.type('Write tests');
   await a.page.keyboard.press('Enter');
   ok((await a.names()).includes('Write tests'), 'the typed name was lost');
+  ok(await a.page.locator('#node .node-actions').isVisible(), 'no actions once the node is kept');
 });
 
 await t('NOD-04 responsible is picked in the panel; it shows on the node; undo takes it back', async (go) => {
