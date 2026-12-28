@@ -4,6 +4,7 @@ import type { common as En, defaults as EnDefaults, figures as EnFigures } from 
 const UNIT = { pd: '人日', ph: '人時' };
 
 export const common: typeof En = {
+  decimal: '.',
   unitName: (unit) => UNIT[unit],
   unitShort: UNIT,
   amount: (shown, _value, unit) => `${shown}${UNIT[unit]}`,

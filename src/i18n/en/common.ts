@@ -8,6 +8,7 @@ const unitName = (unit: Unit, value: number): string => UNIT_NAMES[unit][value =
 export const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const common = {
+  decimal: '.' as string,
   unitName,
   unitShort: { pd: 'pd', ph: 'ph' } as Record<Unit, string>,
   amount: (shown: string | number, value: number, unit: Unit): string => `${shown} ${unitName(unit, value)}`,

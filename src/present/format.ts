@@ -4,15 +4,15 @@ import { PP } from '../model/vocab.js';
 import { msg } from '../i18n/index.js';
 
 // every effort value: up to two decimals, no trailing zeros (0.01, 1.5, 2)
-export const fmtNumber = (v: number): string => String(Math.round(v * 100) / 100 + 0);
+const rounded = (v: number): number => Math.round(v * 100) / 100 + 0;
+export const fmtNumber = (v: number): string => String(rounded(v)).replace('.', msg.common.decimal);
 
 // activity effort as entered: "3 person-days", "1 person-hour", "1.5 person-days"
 export const fmtEffort = (e: Effort | null | undefined): string => {
   if (!e) {
     return '–';
   }
-  const v = Number(fmtNumber(e.value));
-  return msg.common.amount(v, v, e.unit);
+  return msg.common.amount(fmtNumber(e.value), rounded(e.value), e.unit);
 };
 
 // rolled-up total in the display unit: "13 person-days", "4.5 person-days"

@@ -35,3 +35,9 @@ test('full-width digits typed with a Japanese input method are read as numbers',
   const activity = Object.values(tree?.nodes ?? {}).find((n) => n?.type === 'activity');
   assert.deepEqual(activity?.type === 'activity' ? activity.effort : null, { value: 4, unit: 'pd' });
 });
+
+test('outlines take a decimal comma as well as a point', () => {
+  const { tree } = parseOutline('P\n  A\n    - x | 4,5 pd');
+  const activity = Object.values(tree?.nodes ?? {}).find((n) => n?.type === 'activity');
+  assert.deepEqual(activity?.type === 'activity' ? activity.effort : null, { value: 4.5, unit: 'pd' });
+});

@@ -242,7 +242,7 @@ class PrintPanel {
     this.showScope(root);
     this.syncRisks(ctx, root);
     const { model, pl } = this.planSheets(ctx, root);
-    this.c.summary.textContent = msg.print.summary(pl.label, pl.minTextPt.toFixed(1));
+    this.c.summary.textContent = msg.print.summary(pl.label, pl.minTextPt.toFixed(1).replace('.', msg.common.decimal));
     this.renderWarnings(pl, model, ctx, root);
     this.showSheetGrid(pl);
   }

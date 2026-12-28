@@ -7,7 +7,7 @@ const warning = (text: string): HTMLElement => h('p', { class: 'warn' }, text);
 
 // `sheetsWide` is the narrowest fit that stays readable (null: none does); choosing it calls `fit`
 export function tooSmallWarning(pl: Plan, sheetsWide: number | null, fit: (n: number) => void): HTMLElement {
-  const warn = warning(msg.print.tooSmall(pl.minTextPt.toFixed(1), MIN_TEXT_PT));
+  const warn = warning(msg.print.tooSmall(pl.minTextPt.toFixed(1).replace('.', msg.common.decimal), MIN_TEXT_PT));
   if (sheetsWide) {
     const b = h('button', { type: 'button' }, msg.print.fitSheets(sheetsWide));
     b.addEventListener('click', () => fit(sheetsWide));

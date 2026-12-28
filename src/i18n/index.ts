@@ -4,10 +4,17 @@ import { en, type Messages } from './en/index.js';
 import { ja } from './ja/index.js';
 
 export type { Messages };
-export type Lang = 'en' | 'ja';
+// every language on offer, each named in itself, with the tag the page takes
+export const LANGUAGES = [
+  { id: 'en', name: 'English', tag: 'en' },
+  { id: 'ja', name: '日本語', tag: 'ja' },
+] as const;
+export type Lang = (typeof LANGUAGES)[number]['id'];
 
 export const LANG_KEY = 'wbs-builder-lang'; // the choice made in the toolbar, kept in this browser
 const WORDS: Record<Lang, Messages> = { en, ja };
+
+const isLang = (id: unknown): id is Lang => LANGUAGES.some((l) => l.id === id);
 
 // the chosen language, else the browser's; English where there is no page (the tests and scripts)
 function preferred(): Lang {
@@ -19,10 +26,11 @@ function preferred(): Lang {
     chosen = localStorage.getItem(LANG_KEY);
   }
   catch { /* storage blocked: follow the browser */ }
-  if (chosen === 'en' || chosen === 'ja') {
+  if (isLang(chosen)) {
     return chosen;
   }
-  return navigator.language.startsWith('ja') ? 'ja' : 'en';
+  const browser = navigator.language.split('-')[0];
+  return isLang(browser) ? browser : 'en';
 }
 
 export let lang: Lang = 'en';

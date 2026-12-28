@@ -173,12 +173,16 @@ body {
 #progress-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* the language switch keeps the top right corner, also when the toolbar wraps. A system font: its Japanese must not
    make an English page download the Japanese face */
-.toolbar { position: relative; gap: 6px; padding: 8px 96px 8px 12px; }
+.toolbar { position: relative; gap: 6px; padding: 8px 124px 8px 12px; }
 .toolbar .group { padding-right: 6px; }
 .toolbar .lang-toggle { position: absolute; top: 8px; right: 12px; }
-.toolbar .lang-toggle button { font: 13px system-ui, sans-serif; padding: 4px 8px; }
-/* the language in use is filled with the text colour: off-white in the dark theme */
-.toolbar .lang-toggle button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--node); }
+/* filled with the text colour, off-white in the dark theme; the open list keeps the plain colours */
+.toolbar .lang-toggle {
+  height: 29px; padding: 0 6px; font: 600 13px system-ui, sans-serif; cursor: pointer;
+  background: var(--ink); color: var(--node); border: 1px solid var(--ink); border-radius: 6px;
+}
+.toolbar .lang-toggle option { background: var(--node); color: var(--ink); font-weight: normal; }
+.toolbar .lang-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* print panel and sheet-grid preview */
 .print-panel {
@@ -224,7 +228,7 @@ body {
 @media (max-width: 720px) {
   /* here the switch is in the row, after Menu; the open menu goes below both */
   .toolbar { padding: 6px 12px; gap: 8px; }
-  .toolbar .lang-toggle { position: static; }
+  .toolbar .lang-toggle { position: static; height: 44px; }
   .toolbar .group { padding-right: 0; }
   .more { order: 1; }
   .menu-toggle { display: inline-block; margin-left: auto; }

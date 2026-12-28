@@ -7,7 +7,7 @@ import { attach, childMode, cleanName, element, makeActivity, makeElement, node,
 import { ACT, PD, PLAN } from '../../model/vocab.js';
 import { msg } from '../../i18n/index.js';
 
-const EFFORT = /^(\d+(?:\.\d+)?)\s*(person-hours?|person-days?|ph|pd|人時|人日)$/i;
+const EFFORT = /^(\d+(?:[.,]\d+)?)\s*(person-hours?|person-days?|ph|pd|人時|人日)$/i;
 const UNIT_OF: Record<string,
   Unit> = { ph: 'ph', pd: 'pd', 'person-hour': 'ph', 'person-hours': 'ph', 'person-day': 'pd', 'person-days': 'pd',
     人時: 'ph', 人日: 'pd' };
@@ -45,7 +45,8 @@ function splitEffort(body: string): { effort: Effort | null; rest: string } | Fa
   if (!m) {
     return { error: msg.outline.effortFormat };
   }
-  return { effort: { value: Number(m[1]), unit: UNIT_OF[m[2].toLowerCase()] }, rest: body.slice(0, bar) };
+  const value = Number(m[1].replace(',', '.')); // a decimal comma is as good as a point
+  return { effort: { value, unit: UNIT_OF[m[2].toLowerCase()] }, rest: body.slice(0, bar) };
 }
 
 // the kind, effort and name on a line (after its indentation), or the message that says why it is wrong

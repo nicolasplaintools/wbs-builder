@@ -4,13 +4,14 @@ import { t, eq, ok, type App } from './harness.js';
 // the words that are the same in both languages: product and format names, keys, paper sizes and units
 const KEPT = new Set([
   'WBS', 'Builder', 'AI', 'JSON', 'Schema', 'API', 'PDF', 'Ctrl', 'Cmd', 'Insert', 'Shift', 'Delete', 'Enter',
-  'Letter', 'Tabloid', 'pt', 'mm', 'EN',
+  'Letter', 'Tabloid', 'pt', 'mm',
 ]);
 
 // every word in Latin letters that the page shows or says, apart from the ones above
 const english = async (a: App): Promise<string[]> => {
   const said = await a.page.evaluate(() => {
-    const out = [document.body.innerText];
+    const menu = document.querySelector<HTMLElement>('#lang-toggle')!.innerText;
+    const out = [document.body.innerText.replace(menu, '')];
     for (const el of document.querySelectorAll<HTMLElement>('[title], [aria-label], [placeholder], svg title')) {
       if (el.closest('[hidden]') === null) {
         out.push(el.getAttribute('title') ?? '', el.getAttribute('aria-label') ?? '',
@@ -47,20 +48,20 @@ await t('JPN-04 a Japanese browser gets the interface and the sample in Japanese
 
 await t('JPN-05 the switch changes and remembers the language, and asks before losing undo', async (go) => {
   const a = await go();
-  const current = () => a.page.textContent('#lang-toggle [aria-pressed=true]');
-  eq(await current(), 'EN');
-  await a.page.click('#lang-toggle button[lang=ja]');
+  const current = () => a.page.inputValue('#lang-toggle');
+  eq(await current(), 'en');
+  await a.page.selectOption('#lang-toggle', 'ja');
   await a.page.waitForSelector('html[lang=ja]');
-  eq(await current(), '日本語');
+  eq(await current(), 'ja');
   await a.page.reload();
   await a.page.waitForSelector('html[lang=ja]');
-  await a.page.click('#lang-toggle button[lang=en]');
+  await a.page.selectOption('#lang-toggle', 'en');
   await a.page.waitForSelector('html[lang=en]');
   await a.page.waitForSelector('.node');
   await a.click('Back end');
   await a.page.fill('.node-form input[name=name]', 'Server side');
   await a.page.click('.node-form button[type=submit]');
-  await a.page.click('#lang-toggle button[lang=ja]');
+  await a.page.selectOption('#lang-toggle', 'ja');
   ok((await a.page.textContent('#message'))!.includes('undo history is lost'), 'switched without asking');
   await a.page.click('#message button:text-is("Change language")');
   await a.page.waitForSelector('html[lang=ja]');
@@ -73,7 +74,7 @@ await t('JPN-06 the Japanese font may arrive before the project, and the switch 
     indexedDB.open = () => ({}) as IDBOpenDBRequest;
   } });
   await a.page.reload();
-  await a.page.waitForSelector('#lang-toggle button[aria-pressed=true]');
-  await a.page.click('#lang-toggle button[lang=en]');
+  await a.page.waitForSelector('#lang-toggle option', { state: 'attached' });
+  await a.page.selectOption('#lang-toggle', 'en');
   await a.page.waitForSelector('html[lang=en]');
 });

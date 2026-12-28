@@ -48,7 +48,7 @@ function effortRow(label: string, effort: Effort | null | undefined, defaultUnit
     { type: 'text', inputmode: 'decimal', autocomplete: 'off', name: 'value', placeholder: '—',
       'aria-label': msg.node.value(label) });
   if (effort) {
-    value.value = String(effort.value);
+    value.value = String(effort.value).replace('.', msg.common.decimal);
   }
   const unit = h('select', { name: 'unit', 'aria-label': msg.node.unit(label) },
     h('option', { value: PD }, msg.common.unitName(PD, 2)), h('option', { value: PH }, msg.common.unitName(PH, 2)));
