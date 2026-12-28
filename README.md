@@ -54,6 +54,7 @@ The project can have a team: members with a name and an optional role. Any node 
 ## Layout
 
 ```
+src/i18n/      every text of the interface and the PDF, one folder per language (en/, ja/)
 src/model/     tree, numbering, levels, risks, team; edit-commands/ (commands, undo; risks/, team/), calc/ (effort, roll-up, progress, risk)
 src/present/   text formatting and wrapping shared by screen and PDF
 src/layout/    layout engine
@@ -69,9 +70,15 @@ scripts/       build, browser tests (e2e, monkey), font and contrast tools
 
 Imports keep the `.js` extension (`from './tree.js'`); TypeScript, esbuild and tsx all resolve them to the `.ts` file. `public/theme-init.js` stays plain JavaScript because the browser loads it as is.
 
+## Languages
+
+The interface and the PDF are in English or Japanese. It follows the browser's language; the button at the right of the status bar (`日本語` / `EN`) switches, and the choice is remembered in this browser, not in project files. Switching reloads the page: the project is kept, the undo history is not, and the next Save asks for the file again, so it asks first when there is something to lose. Saved files hold the same English words in both languages. Effort fields and text outlines accept full-width digits, and outlines accept `人日` and `人時`. The AI prompt and the JSON Schema are in English; the prompt asks for names in the language of the description.
+
+Texts live in `src/i18n/`. `en/` defines the shape and `ja/` is typed against it, so a missing Japanese text fails `npm run typecheck`. Text written in `index.html` is replaced through its `data-t` key (`en/page.ts`). Browser case `JPN-04` opens each panel in Japanese and fails on leftover English. A third language would need its own folder and a place in `Lang`, and the switch, which toggles between two, would have to become a list.
+
 ## Japanese and other scripts
 
-Names can be written in Japanese; the interface is in English. Lines break between words and keep punctuation off the wrong end of a line. Plex Sans JP is fetched only for a project that has Japanese in it: a WOFF2 of about 1.1 MB per weight for the screen, and a TTF of about 2.4 MB per weight when a PDF is made. The TTF and licence files are unmodified from Google Fonts (`google/fonts` at `d50d12f162ef`, `ofl/ibmplexsansjp`); the WOFF2 files are those TTFs compressed with `wawoff2`. This copy has fewer characters than IBM's own release (6,852 kanji against 13,412) and includes all the kanji of JIS X 0208. The print panel warns about names with characters that no embedded font has. After changing a font, run `tsx scripts/glyph-coverage.ts`.
+Names can be written in Japanese, whatever the language of the interface. Lines break between words and keep punctuation off the wrong end of a line. Plex Sans JP is fetched only when the interface is Japanese or the project has Japanese in it: a WOFF2 of about 1.1 MB per weight for the screen, and a TTF of about 2.4 MB per weight when a PDF is made. The TTF and licence files are unmodified from Google Fonts (`google/fonts` at `d50d12f162ef`, `ofl/ibmplexsansjp`); the WOFF2 files are those TTFs compressed with `wawoff2`. This copy has fewer characters than IBM's own release (6,852 kanji against 13,412) and includes all the kanji of JIS X 0208. The print panel warns about names with characters that no embedded font has. After changing a font, run `tsx scripts/glyph-coverage.ts`.
 
 ## Develop
 
