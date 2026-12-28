@@ -29,8 +29,7 @@ export const page = {
   teamToggle: { title: 'Project team', label: 'Project team', text: 'Team' },
   settings: { title: 'Project settings', label: 'Project settings', text: 'Settings' },
   theme: { title: 'Switch between light and dark', label: 'Switch between light and dark', text: 'Theme' },
-  // written in the language it switches to
-  language: { title: '日本語に切り替える', label: '日本語に切り替える', text: '日本語' },
+  language: { label: 'Language' },
   otherTab: { text: 'Open in another tab' },
   useTab: { text: 'Use this tab' },
   main: { label: 'Main' },

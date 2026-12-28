@@ -2,10 +2,9 @@
 import { t, eq, ok, type App } from './harness.js';
 
 // the words that are the same in both languages: product and format names, keys, paper sizes and units
-// (the last four are the language switch's own English words, which it keeps for someone who cannot read Japanese)
 const KEPT = new Set([
   'WBS', 'Builder', 'AI', 'JSON', 'Schema', 'API', 'PDF', 'Ctrl', 'Cmd', 'Insert', 'Shift', 'Delete', 'Enter',
-  'Letter', 'Tabloid', 'pt', 'mm', 'EN', 'English', 'Switch', 'to', 'switch',
+  'Letter', 'Tabloid', 'pt', 'mm', 'EN',
 ]);
 
 // every word in Latin letters that the page shows or says, apart from the ones above
@@ -48,19 +47,33 @@ await t('JPN-04 a Japanese browser gets the interface and the sample in Japanese
 
 await t('JPN-05 the switch changes and remembers the language, and asks before losing undo', async (go) => {
   const a = await go();
-  await a.page.click('#lang-toggle');
+  const current = () => a.page.textContent('#lang-toggle [aria-pressed=true]');
+  eq(await current(), 'EN');
+  await a.page.click('#lang-toggle button[lang=ja]');
   await a.page.waitForSelector('html[lang=ja]');
+  eq(await current(), '日本語');
   await a.page.reload();
   await a.page.waitForSelector('html[lang=ja]');
-  await a.page.click('#lang-toggle');
+  await a.page.click('#lang-toggle button[lang=en]');
   await a.page.waitForSelector('html[lang=en]');
   await a.page.waitForSelector('.node');
   await a.click('Back end');
   await a.page.fill('.node-form input[name=name]', 'Server side');
   await a.page.click('.node-form button[type=submit]');
-  await a.page.click('#lang-toggle');
+  await a.page.click('#lang-toggle button[lang=ja]');
   ok((await a.page.textContent('#message'))!.includes('undo history is lost'), 'switched without asking');
   await a.page.click('#message button:text-is("Change language")');
   await a.page.waitForSelector('html[lang=ja]');
   await a.page.waitForSelector('.node:has-text("Server side")', { state: 'attached' });
+});
+
+// a store that never answers holds the project back, while the interface's own Japanese already asks for the font
+await t('JPN-06 the Japanese font may arrive before the project, and the switch may be used then', async (go) => {
+  const a = await go({ locale: 'ja-JP', init: () => {
+    indexedDB.open = () => ({}) as IDBOpenDBRequest;
+  } });
+  await a.page.reload();
+  await a.page.waitForSelector('#lang-toggle button[aria-pressed=true]');
+  await a.page.click('#lang-toggle button[lang=en]');
+  await a.page.waitForSelector('html[lang=en]');
 });

@@ -60,6 +60,10 @@ body {
 @media (max-width: 1500px) {
   .brand-rest { display: none; }
 }
+/* the narrowest phones have no room for the title beside the switch */
+@media (max-width: 340px) {
+  .brand { display: none; }
+}
 .group { display: flex; align-items: center; gap: 4px; padding-right: 12px; border-right: 1px solid var(--edge-soft); }
 .toolbar { flex-wrap: wrap; }
 .toolbar #theme-toggle { margin-left: 0; }
@@ -168,7 +172,10 @@ body {
    make an English page download the Japanese face */
 .toolbar { position: relative; gap: 6px; padding: 8px 96px 8px 12px; }
 .toolbar .group { padding-right: 6px; }
-.toolbar .lang-toggle { position: absolute; top: 8px; right: 12px; gap: 4px; font: 13px system-ui, sans-serif; }
+.toolbar .lang-toggle { position: absolute; top: 8px; right: 12px; }
+.toolbar .lang-toggle button { font: 13px system-ui, sans-serif; padding: 4px 8px; }
+/* the language in use is filled with the text colour: off-white in the dark theme */
+.toolbar .lang-toggle button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--node); }
 
 /* print panel and sheet-grid preview */
 .print-panel {
@@ -215,7 +222,6 @@ body {
   /* here the switch is in the row, after Menu; the open menu goes below both */
   .toolbar { padding: 6px 12px; gap: 8px; }
   .toolbar .lang-toggle { position: static; }
-  .toolbar .lang-toggle .icon { display: none; }
   .toolbar .group { padding-right: 0; }
   .more { order: 1; }
   .menu-toggle { display: inline-block; margin-left: auto; }

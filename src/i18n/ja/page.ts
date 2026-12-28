@@ -32,7 +32,7 @@ export const page: typeof En = {
   teamToggle: { title: 'プロジェクトチーム', label: 'プロジェクトチーム', text: 'チーム' },
   settings: { title: 'プロジェクト設定', label: 'プロジェクト設定', text: '設定' },
   theme: { title: 'ライト／ダークの切り替え', label: 'ライト／ダークの切り替え', text: 'テーマ' },
-  language: { title: 'Switch to English', label: 'EN: switch to English', text: 'EN' },
+  language: { label: '言語' },
   otherTab: { text: '別のタブで開いています' },
   useTab: { text: 'このタブを使う' },
   main: { label: 'メイン' },

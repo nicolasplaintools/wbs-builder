@@ -51,7 +51,10 @@
     <button id="settings" data-t="settings" type="button" title="Project settings" aria-label="Project settings" aria-expanded="false" aria-controls="side"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8 M16 6h4 M14 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h10 M18 18h2 M16 16v4"/></svg><span class="label">Settings</span></button>
     <button id="theme-toggle" data-t="theme" type="button" title="Switch between light and dark" aria-label="Switch between light and dark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18"/></svg><span class="label">Theme</span></button>
     </div>
-    <button id="lang-toggle" data-t="language" type="button" class="lang-toggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span class="lang-name"></span></button>
+    <div id="lang-toggle" data-t="language" class="seg lang-toggle" role="group">
+      <button type="button" lang="en">EN</button>
+      <button type="button" lang="ja">日本語</button>
+    </div>
   </header>
   <div id="tab-banner" class="message tab-banner" role="status" hidden><span data-t="otherTab">Open in another tab</span> <button id="use-tab" data-t="useTab" type="button">Use this tab</button></div>
   <div id="message" class="message" role="status" hidden></div>

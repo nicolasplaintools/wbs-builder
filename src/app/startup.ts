@@ -55,7 +55,7 @@ function showRestored(app: App, restored: NonNullable<Restored>): void {
 // was edited meanwhile, it replaces the sample
 function adoptLateRestore(app: App, restoring: Promise<Restored> | undefined): void {
   void restoring?.then((late) => {
-    if (late && !app.history.canUndo && !app.dirty) {
+    if (late && !app.hasUndo && !app.dirty) {
       showRestored(app, late);
     }
   });
@@ -105,7 +105,7 @@ function redrawOnJapanese(app: App): void {
   document.fonts.addEventListener('loadingdone', (e) => {
     if (e.fontfaces.some((f) => f.family.includes('Plex Sans JP'))) {
       app.chart.redraw(); // render() alone leaves a node as drawn when only its line breaks would differ
-      redrawWithFonts(app, !app.history.canUndo);
+      redrawWithFonts(app, !app.hasUndo);
     }
   });
 }

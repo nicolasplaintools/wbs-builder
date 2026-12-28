@@ -125,6 +125,12 @@ export class App {
     }
   }
 
+  // false too while the project is still loading, when there is no history yet
+  get hasUndo(): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    return this.history?.canUndo ?? false;
+  }
+
   // takes the project on with an empty undo history; every edit in it marks the file unsaved and redraws
   private startHistory(tree: Tree): void {
     this.tree = tree;

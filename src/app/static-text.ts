@@ -5,7 +5,7 @@ import type { PageText } from '../i18n/en/page.js';
 
 function fill(el: Element, { text, title, label }: PageText): void {
   if (text !== undefined) {
-    (el.querySelector('.label, .lang-name') ?? el).textContent = text;
+    (el.querySelector('.label') ?? el).textContent = text;
   }
   if (title !== undefined) {
     el.setAttribute('title', title);
