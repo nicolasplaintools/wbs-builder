@@ -5,6 +5,7 @@ import { page } from '../src/i18n/en/page.js';
 import { isDefaultElementName, msg, setLang } from '../src/i18n/index.js';
 import { fmtTotal } from '../src/present/format.js';
 import { parseOutline } from '../src/files/formats/outline.js';
+import { parseEffortInput } from '../src/model/calc/effort.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -26,4 +27,11 @@ test('in Japanese the figures, the sample and the errors are Japanese', () => {
   finally {
     setLang('en');
   }
+});
+
+test('full-width digits typed with a Japanese input method are read as numbers', () => {
+  assert.deepEqual(parseEffortInput('４．５'), { value: 4.5 });
+  const { tree } = parseOutline('案件\n  設計\n    - 画面を作る | ４人日');
+  const activity = Object.values(tree?.nodes ?? {}).find((n) => n?.type === 'activity');
+  assert.deepEqual(activity?.type === 'activity' ? activity.effort : null, { value: 4, unit: 'pd' });
 });

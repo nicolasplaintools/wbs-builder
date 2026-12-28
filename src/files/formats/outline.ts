@@ -41,7 +41,7 @@ function splitEffort(body: string): { effort: Effort | null; rest: string } | Fa
   if (bar < 0) {
     return { effort: null, rest: body };
   }
-  const m = EFFORT.exec(body.slice(bar + 1).trim());
+  const m = EFFORT.exec(body.slice(bar + 1).normalize('NFKC').trim()); // full-width digits too
   if (!m) {
     return { error: msg.outline.effortFormat };
   }

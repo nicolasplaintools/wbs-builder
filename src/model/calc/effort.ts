@@ -10,7 +10,8 @@ export const roundHundredths = (v: number): number => Math.round(v * HUNDREDTHS)
 export type EffortInput = { error: string; value?: never } | { error?: undefined; value: number | null };
 
 export function parseEffortInput(text: string | null | undefined): EffortInput {
-  const s = (text ?? '').trim().replace(',', '.');
+  // a Japanese input method may leave full-width digits and points: they are the same numbers
+  const s = (text ?? '').normalize('NFKC').trim().replace(',', '.');
   if (s === '') {
     return { value: null };
   }
