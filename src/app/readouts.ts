@@ -99,7 +99,9 @@ export class Readouts {
   }
 
   private showProgressSummary(tree: Tree): void {
-    $('progress-summary').textContent = tree.view === PROG
+    const text = tree.view === PROG
       ? summaryText(progressOf(tree).get(tree.rootId)!, tree.settings.displayUnit, tree.settings.hoursPerDay) : '';
+    $('progress-summary').textContent = text;
+    $('progress-summary').title = text; // all of it, where a narrow window cuts it off
   }
 }

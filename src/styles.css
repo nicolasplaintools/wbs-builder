@@ -168,6 +168,9 @@ body {
 .statusbar { display: flex; justify-content: space-between; gap: 12px; height: 26px; padding: 2px 16px; background: var(--node); border-top: 1px solid var(--edge-soft); font-size: 12px; align-items: center; }
 .statusbar .status { margin: 0; }
 #saved { margin-left: auto; }
+/* the status bar keeps its height: a summary too long for the window is cut off */
+.statusbar .status { white-space: nowrap; }
+#progress-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* the language switch keeps the top right corner, also when the toolbar wraps. A system font: its Japanese must not
    make an English page download the Japanese face */
 .toolbar { position: relative; gap: 6px; padding: 8px 96px 8px 12px; }
@@ -228,7 +231,9 @@ body {
   .more { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 8px; }
   .more.open { display: flex; }
   .group { border-right: 0; padding-right: 0; }
-  .statusbar { padding: 2px 12px; }
+  /* phones: the summary has a line of its own, kept also in the Plan view so that nothing moves on switching */
+  .statusbar { padding: 2px 12px; flex-wrap: wrap; height: 44px; align-content: center; row-gap: 2px; }
+  #progress-summary { order: -1; flex-basis: 100%; min-height: 1.4em; }
   .print-panel { left: 8px !important; right: 8px !important; top: 8px !important; width: auto; }
 }
 @media (max-width: 720px) {

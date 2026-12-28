@@ -43,7 +43,6 @@
         <button id="view-plan" data-t="viewPlan" type="button" aria-pressed="true" title="Show planned effort">Plan</button>
         <button id="view-progress" data-t="viewProgress" type="button" aria-pressed="false" title="Show work performed and remaining">Progress</button>
       </div>
-      <span id="progress-summary" class="status" aria-live="polite"></span>
     </div>
     <button id="print" data-t="print" type="button" title="Print to PDF" aria-label="Print to PDF"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6 M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2 M7 14h10v7H7z"/></svg><span class="label">Print</span></button>
     <button id="risks-toggle" data-t="risksToggle" type="button" title="Risk register" aria-label="Risk register" aria-expanded="false" aria-controls="risks"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z M12 10v5 M12 18v.5"/></svg><span class="label">Risks</span></button>
@@ -67,6 +66,7 @@
   </div>
   <footer class="statusbar">
     <span id="dirty" class="status dirty" aria-live="polite"></span>
+    <span id="progress-summary" class="status" aria-live="polite"></span>
     <span id="saved" class="status" aria-live="polite"></span>
   </footer>
   <script type="module" src="app.js"></script>
