@@ -5,7 +5,7 @@ import type { NodeFields } from '../model/edit-commands/actions.js';
 import type { NewRisk, RiskPatch } from '../model/edit-commands/risk-commands.js';
 import { codes } from '../model/numbering.js';
 import type { Chart } from '../chart/chart.js';
-import { h } from '../ui/dom.js';
+import { h, isEscape } from '../ui/dom.js';
 import { ConfirmPopup } from './confirm-popup.js';
 import { NodeActions, type ActionHandlers } from './node-actions.js';
 import { NodeForm } from './node-form.js';
@@ -75,7 +75,7 @@ export class NodePanel {
       }
     });
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { // the form handles its own Escape
+      if (isEscape(e)) { // the form handles its own Escape
         this.chart.focus();
       }
     });

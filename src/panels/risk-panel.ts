@@ -4,7 +4,7 @@ import type { NewRisk, RiskPatch } from '../model/edit-commands/risk-commands.js
 import { codes } from '../model/numbering.js';
 import { riskLevel, riskScore } from '../model/risks.js';
 import { subtreeIds, type Risk, type Tree } from '../model/tree.js';
-import { h } from '../ui/dom.js';
+import { h, isEscape } from '../ui/dom.js';
 import { PENCIL, TRASH, icon } from '../ui/icon.js';
 import { ConfirmPopup } from './confirm-popup.js';
 import { RiskForm } from './risk-form.js';
@@ -165,7 +165,7 @@ export class RiskPanel {
     this.toggle.addEventListener('click', () => this.setOpen(!!this.el.hidden));
     this.close.addEventListener('click', () => this.closePanel());
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+      if (isEscape(e)) {
         this.closePanel();
       }
     });

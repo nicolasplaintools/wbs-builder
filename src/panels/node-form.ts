@@ -4,7 +4,7 @@ import type { NodeFields } from '../model/edit-commands/actions.js';
 import { canSetRough, node, type Tree, type WbsNode } from '../model/tree.js';
 import { ACT } from '../model/vocab.js';
 import { button } from '../ui/button.js';
-import { h } from '../ui/dom.js';
+import { h, isEscape } from '../ui/dom.js';
 import { formParts, readForm, type FormParts } from './edit-form.js';
 
 export interface NodeFormDeps {
@@ -37,7 +37,7 @@ export class NodeForm {
       this.dirty = true;
     });
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+      if (isEscape(e)) {
         e.stopPropagation();
         this.cancel();
       }

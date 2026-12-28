@@ -4,7 +4,7 @@
 import { codes } from '../model/numbering.js';
 import { memberUsage } from '../model/team.js';
 import type { Member, Tree } from '../model/tree.js';
-import { h } from '../ui/dom.js';
+import { h, isEscape } from '../ui/dom.js';
 import { PENCIL, TRASH, icon } from '../ui/icon.js';
 import { ConfirmPopup } from './confirm-popup.js';
 import { TeamForm, type MemberInput } from './team-form.js';
@@ -144,7 +144,7 @@ export class TeamPanel {
     this.toggle.addEventListener('click', () => this.setOpen(!!this.el.hidden));
     this.close.addEventListener('click', () => this.closePanel());
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+      if (isEscape(e)) {
         this.closePanel();
       }
     });

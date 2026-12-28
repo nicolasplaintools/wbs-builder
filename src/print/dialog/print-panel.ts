@@ -7,7 +7,7 @@ import { LARGE_SHEETS, defaultScale, plan, suggestSheetsWide, type Orientation, 
   from '../engine/tiling.js';
 import { node, type Tree, type View } from '../../model/tree.js';
 import type { Chart } from '../../chart/chart.js';
-import { h } from '../../ui/dom.js';
+import { h, isEscape } from '../../ui/dom.js';
 import { PanelDragger } from './panel-dragger.js';
 import { buildPanel, defaultOptions, type Controls, type PrintOptions } from './print-controls.js';
 import { glyphWarnings, manySheetsWarnings, tooSmallWarning } from './print-warnings.js';
@@ -80,7 +80,7 @@ class PrintPanel {
 
   // Tab cycles inside the dialog; Escape closes it and focus goes back to where it was opened from
   private onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
+    if (isEscape(e)) {
       e.stopPropagation();
       this.close();
     }

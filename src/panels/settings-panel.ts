@@ -1,7 +1,7 @@
 // The settings side panel: opens on the right of the chart, applies each change as it is made. The checkbox for
 // showing activities lives here too; main.ts wires it (a view option, not saved with the project).
 import type { Settings, Unit } from '../model/tree.js';
-import { h } from '../ui/dom.js';
+import { h, isEscape } from '../ui/dom.js';
 import { PD, PH } from '../model/vocab.js';
 
 interface SettingsDeps {
@@ -62,7 +62,7 @@ export class SettingsPanel {
     this.toggle.addEventListener('click', () => this.setOpen(!!this.el.hidden));
     this.close.addEventListener('click', () => this.closePanel());
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+      if (isEscape(e)) {
         this.closePanel();
       }
     });

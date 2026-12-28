@@ -1,6 +1,6 @@
 // The inline message bar under the toolbar: plain messages, errors and small forms. No modal dialogs.
 
-import { h } from './dom.js';
+import { h, isEscape } from './dom.js';
 
 interface BarField {
   name: string;
@@ -69,7 +69,7 @@ function bindForm(form: HTMLFormElement, inputs: Record<string, Input>, first: B
     first.run?.(values);
   });
   form.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if (isEscape(e)) {
       close();
     }
   });

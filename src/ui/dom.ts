@@ -13,6 +13,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   return e;
 }
 
+// Escape that is meant for the page: while an input method is composing (Japanese input), it only drops the conversion
+export const isEscape = (e: KeyboardEvent): boolean => e.key === 'Escape' && !e.isComposing;
+
 // the ids the code looks up: those of index.html, and the one the settings panel creates. A misspelt id is a compile
 // error; tests/dom-ids.test.ts checks that each one exists.
 export type DomId = 'ai-prompt' | 'ai-schema' | 'canvas' | 'collapse'
