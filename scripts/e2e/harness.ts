@@ -25,14 +25,15 @@ export interface OpenOptions {
   init?: () => void;
   storageState?: BrowserContextOptions['storageState'];
   touch?: boolean; // a phone: touch input and a coarse pointer
+  locale?: string; // the browser's language, which the interface follows
 }
 export type Go = (o?: OpenOptions) => Promise<App>;
 export type App = Awaited<ReturnType<typeof open>>;
 
 async function open(
-  { viewport = { width: 1400, height: 800 }, init, storageState, touch }: OpenOptions = {}) {
-  // the language of the interface follows the browser's: pinned, so that the cases do not depend on the machine's
-  const context = await browser.newContext({ viewport, acceptDownloads: true, locale: 'en-US',
+  { viewport = { width: 1400, height: 800 }, init, storageState, touch, locale = 'en-US' }: OpenOptions = {}) {
+  // the language is pinned (en-US unless a case asks), so that the cases do not depend on the machine's
+  const context = await browser.newContext({ viewport, acceptDownloads: true, locale,
     ...(touch ? { hasTouch: true, isMobile: true } : {}),
     ...(storageState ? { storageState } : {}) });
   await context.addInitScript(() => { // the one-time backup hint would sit over every case that edits something

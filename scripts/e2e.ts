@@ -14,6 +14,7 @@ import './e2e/risks.js';
 import './e2e/team.js';
 import './e2e/node-panel.js';
 import './e2e/journey.js';
+import './e2e/japanese.js';
 
 await browser.close();
 server.close();
