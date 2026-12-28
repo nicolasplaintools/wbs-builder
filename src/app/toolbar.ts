@@ -5,6 +5,7 @@ import { byId as $ } from '../ui/dom.js';
 import { ZOOM_IN, ZOOM_OUT } from '../chart/viewport.js';
 import { installAiActions } from './ai-actions.js';
 import type { App } from './app.js';
+import { installLanguageSwitch } from './language.js';
 import { PLAN, PROG } from '../model/vocab.js';
 import { WHOLE } from '../print/engine/words.js';
 
@@ -55,4 +56,5 @@ export function installToolbar(app: App): void {
   installZoomButtons(app);
   installVisibilityControls(app);
   installAiActions(app.bar);
+  installLanguageSwitch(app);
 }

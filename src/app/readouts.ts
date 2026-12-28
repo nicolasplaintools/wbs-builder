@@ -9,7 +9,7 @@ import { summaryText } from '../present/progress-format.js';
 import { scalePercent, type Viewport } from '../chart/viewport.js';
 import type { App } from './app.js';
 import { PROG } from '../model/vocab.js';
-import { msg } from '../i18n/index.js';
+import { isDefaultElementName, msg } from '../i18n/index.js';
 
 export function openAutosave(): ReturnType<typeof createAutosave> | null {
   try {
@@ -78,7 +78,7 @@ export class Readouts {
   private showEmptyHint(tree: Tree): void {
     const kids = element(tree, tree.rootId).children;
     this.emptyHint.hidden = !(kids.length === 0
-      || (kids.length === 1 && node(tree, kids[0]).name === msg.defaults.element
+      || (kids.length === 1 && isDefaultElementName(node(tree, kids[0]).name)
         && element(tree, kids[0]).children.length === 0));
   }
 

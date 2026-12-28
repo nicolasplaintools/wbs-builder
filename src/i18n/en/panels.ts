@@ -158,4 +158,7 @@ export const app = {
   copyRefused: (what: string): string => `Could not copy ${what}: the browser refused clipboard access.`,
   aiPrompt: 'AI prompt',
   aiSchema: 'JSON Schema',
+  switchQuestion: 'Changing the language reloads the page. Your project is kept, but undo history is lost '
+    + 'and the next Save asks for the file again.',
+  switchNow: 'Change language',
 };

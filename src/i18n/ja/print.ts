@@ -1,0 +1,72 @@
+// Japanese: the print dialog and what the PDF says around the chart.
+import type * as En from '../en/print.js';
+
+export const print: typeof En.print = {
+  title: 'PDFに印刷',
+  drag: 'ドラッグで移動',
+  group: '印刷範囲',
+  whole: 'チャート全体',
+  branch: 'この枝',
+  branchNamed: (name) => `この枝（${name}）`,
+  branchPick: 'この枝（パッケージを選択）',
+  view: '表示',
+  content: '内容',
+  contents: { full: 'アクティビティと工数を含むWBS', effort: '工数付きWBS（アクティビティなし）',
+    names: '名前とコードのみ' },
+  paper: '用紙',
+  landscape: '横',
+  portrait: '縦',
+  scale: '倍率',
+  fitTo: '横',
+  sheetsWideAfter: '枚に収める',
+  sheetsWide: '横の枚数',
+  fixed: '固定',
+  percent: '倍率（%）',
+  overlap: '重ね代',
+  includeRisks: 'リスクを含める',
+  includeRisksCount: (n) => `リスクを含める（${n}件）`,
+  includeRisksNone: 'リスクを含める（該当なし）',
+  create: 'PDFを作成',
+  createMany: (n) => `PDFを作成（${n}枚）`,
+  sheets: (n, cols, rows) => `${n}枚、${cols} × ${rows}`,
+  summary: (sheets, pt) => `${sheets}・最小文字 ${pt} pt`,
+  preparing: '準備中…',
+  progress: (i, n) => `${n}枚中 ${i}枚目…`,
+  created: (name, sheets, riskPages) => {
+    const pages = riskPages ? 'とリスク' + riskPages + 'ページ' : '';
+    return `${name} を作成しました（${sheets}枚${pages}）。`;
+  },
+  cancelled: 'キャンセルしました。ファイルは作成されていません。',
+  failed: (why) => `PDFを作成できませんでした：${why}`,
+  fontFailed: (file, status) => `フォント ${file} を読み込めませんでした（${status}）。`,
+  tooSmall: (pt, min) => `文字が ${pt} pt で印刷されます（最小は ${min} pt）。`,
+  fitSheets: (n) => `横${n}枚に収める`,
+  moreSheets: '枚数を増やすと読みやすくなります：',
+  largerPaper: '大きい用紙を使うか、枝を選んで印刷してください。',
+  manySheets: (n) => `${n}枚になります。時間がかかり、ファイルも大きくなります。`
+    + '横の枚数か倍率を下げるか、枝を選んで印刷すると減らせます。作成中はキャンセルできます。',
+  missingGlyphs: (n, names, more) =>
+    `${n}件の名前（${names.join('、')}${more ? '、…' : ''}）にPDFのフォントにない文字があります。空白で印刷されます。`,
+};
+
+export const sheet: typeof En.sheet = {
+  branchHeading: (branch, path) => `${branch}（${path.join(' › ')}）`,
+  label: (label, date) => `シート ${label}・${date}`,
+  progress: '進捗',
+  branchProgress: 'この枝の進捗',
+  docTitle: (title, progress) => `${title}（${progress ? 'WBS進捗' : 'WBS'}）`,
+  inProgress: '進行中',
+  done: '完了',
+  needsEstimate: '残りの見積もりが必要',
+  barLegend: 'バー：完了の割合（実績 ÷ 見込み）',
+  riskDate: (date) => `リスク・${date}`,
+  register: 'リスク一覧',
+  registerMore: 'リスク一覧（続き）',
+  score: 'スコア',
+  rating: '確率×影響',
+  risk: 'リスク',
+  node: 'ノード',
+  status: '状況',
+  owner: '担当',
+  response: '対応策',
+};

@@ -23,7 +23,7 @@ export type DomId = 'ai-prompt' | 'ai-schema' | 'canvas' | 'collapse'
   | 'more' | 'new' | 'node' | 'open' | 'print' | 'progress-summary' | 'redo' | 'risks' | 'risks-toggle' | 'save'
   | 'saved'
   | 'settings' | 'show-activities'
-  | 'side' | 'tab-banner' | 'team' | 'team-toggle' | 'theme-toggle' | 'undo' | 'use-tab' | 'view-plan'
+  | 'side' | 'tab-banner' | 'team' | 'team-toggle' | 'theme-toggle' | 'lang-toggle' | 'undo' | 'use-tab' | 'view-plan'
   | 'view-progress' | 'zoom-in'
   | 'zoom-out' | 'zoom-reset';
 

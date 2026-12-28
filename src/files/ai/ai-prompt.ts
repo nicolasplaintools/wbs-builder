@@ -48,6 +48,7 @@ export function aiPrompt(): string {
   return `Generate a work breakdown structure (WBS) as a JSON file for the WBS builder.
 
 Output only the JSON document: no markdown fence, no comments, no text before or after it.
+Write the names, risk titles and responses in the language of the project description you are given.
 
 Format: {"format": "${FORMAT}", "version": ${VERSION}, "project": {"rootId", "hoursPerDay", "displayUnit"},
 "nodes": [...], "risks": [...], "team": [...]}

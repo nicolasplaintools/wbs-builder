@@ -13,7 +13,7 @@ import { RiskPages } from './risk-pages.js';
 import { JAPANESE, SANS } from './pdf-text.js';
 import { SheetPainter, type Clock, type SheetCtx } from './sheet-painter.js';
 import { FULL, LAND, PORT } from '../engine/words.js';
-import { msg } from '../../i18n/index.js';
+import { lang, msg } from '../../i18n/index.js';
 
 const FONT_FILES = [
   { family: FONT, style: 'normal', file: 'IBMPlexSansCondensed-Regular.ttf' },
@@ -147,7 +147,7 @@ export async function exportPdf(opts: ExportOptions): Promise<{ blob: Blob; shee
     t[key] += performance.now() - t0;
   };
   let t0 = performance.now();
-  const japanese = needsJapanese(o.title + JSON.stringify([o.tree.nodes, o.tree.risks, o.tree.team]));
+  const japanese = lang === 'ja' || needsJapanese(o.title + JSON.stringify([o.tree.nodes, o.tree.risks, o.tree.team]));
   const fonts = await loadFonts(o.fontBase, japanese);
   clock('fonts', t0);
   const sheet = sheetContext(o, fonts, clock);
