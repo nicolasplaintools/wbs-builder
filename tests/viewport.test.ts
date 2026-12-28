@@ -43,3 +43,23 @@ test('wrapText wraps on words, breaks long words, truncates with an ellipsis', (
   assert.ok(wrapText('x'.repeat(100), 10, m, 3).at(-1)!.endsWith('…'));
   assert.ok(wrapText('x'.repeat(100), 10, m, 3).every((l) => l.length <= 10));
 });
+
+test('wrapText breaks Japanese between words, keeping punctuation off the wrong end of a line', () => {
+  const m = (s: string) => [...s].length;
+  assert.deepEqual(wrapText('設計レビュー', 4, m), ['設計', 'レビュー']);
+  assert.deepEqual(wrapText('設計する。', 4, m), ['設計', 'する。']);
+  assert.deepEqual(wrapText('画面（案）', 3, m), ['画面', '（案）']);
+  assert.deepEqual(wrapText('API の設計', 6, m), ['API の', '設計']);
+  for (const width of [2, 3, 4, 5, 7]) {
+    const lines = wrapText('要件定義、基本設計。（詳細は別紙）テスト計画を作成する。', width, m);
+    assert.ok(lines.every((l) => m(l) <= width), `width ${width}: ${lines.join('|')}`);
+    assert.ok(width < 3 || lines.every((l) => !/^[、。）]|（$/u.test(l)), `width ${width}: ${lines.join('|')}`);
+    assert.equal(lines.join(''), '要件定義、基本設計。（詳細は別紙）テスト計画を作成する。');
+  }
+});
+
+test('wrapText never cuts a character in two', () => {
+  const m = (s: string) => [...s].length;
+  assert.deepEqual(wrapText('𠮷𠮷𠮷', 2, m), ['𠮷𠮷', '𠮷']);
+  assert.ok(wrapText('𠮷'.repeat(20), 3, m, 2).every((l) => !/\p{Surrogate}/u.test(l)));
+});
